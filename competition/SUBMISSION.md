@@ -1,42 +1,22 @@
-# Submission
+# Batched raw-text tokenization for Mistral Small 4
 
-<!-- One page at most. This file says in words what submission.yaml says in fields, so keep the two in step:
-update this file in the same commit as the manifest, and state no number here that the manifest does not hold. -->
+Track: opt-mistral. Category: tokenization. Model: `mistralai/Mistral-Small-4-119B-2603`. Team lead: @Microck.
 
-## Track
-
-- Track: opt-mistral
-- Model: mistralai/Mistral-Small-4-119B-2603
-- Category (optimization tracks): tokenization
-- Reference row (optimization tracks): mistral-small-4-tokenization-cpu16
-- Best-use tracks: <!-- modal, baseten, nebius, openrouter, firecrawl, lovable, white-circle, or none -->
-- Team lead: <!-- @github-handle -->
-- Branch of the public fork that holds the final code: <!-- for example work -->
-
-## What changed and why
-
-<!-- Three to six sentences: what you changed, where in Halo, and why it is better. -->
+Halo now passes up to 512 raw documents per worker to its Hugging Face fast tokenizer. Each document keeps its own truncation limit and trailing EOS. Rejected rows keep their positions until the existing filter drops them.
 
 ## Result
 
-<!-- The headline number without and with your change, the unit, and the conditions that fix it: GPU type and
-count, model, sequence length, batch size, seed, repeats. Then one line per measured point, slowdowns included. -->
+On `mistral-small-4-tokenization-cpu16`, median throughput rose from 5,136,905.6 to 5,574,842.9 text tokens/s (+8.53%). Median launch time fell from 37.2 to 35.8 seconds. The kit matched the output batch digests across five interleaved repeats per side on FineWeb-Edu. The result and the single-observation diagnostic are in [artifacts](artifacts/).
 
 ## How to reproduce
 
 ```bash
-# the one command from run.command in submission.yaml
+python scripts/benchmarks/reference/compare.py measure mistral-small-4-tokenization-cpu16
 ```
 
-<!-- GPUs it needs, the GPU type you measured on, and how many minutes it takes. -->
+## Platforms used
 
-## What it builds on
-
-<!-- Anyone else's published work you reused, with links, or "nothing". The same entries as builds_on. -->
-
-## Limits
-
-<!-- Where it does not help, what it costs, what you did not test. -->
+Modal ran the tests and measurements in `public.ecr.aws/whitecircle/halo:hopper-1.3.0` on H100 nodes. Each launch used 16 pinned CPUs. The official measurements used the existing Hugging Face backend and the row's tokenizer and corpus revisions.
 
 ## Acknowledgment
 
