@@ -1,12 +1,10 @@
-# Batched raw-text tokenization for Mistral Small 4
+# Mistral Small 4 tokenization on 16 CPUs
 
-Track: opt-mistral. Category: tokenization. Model: `mistralai/Mistral-Small-4-119B-2603`. Team lead: @Microck.
+Track: opt-mistral. Category: tokenization. Model: `mistralai/Mistral-Small-4-119B-2603`. Team lead: @Microck. Submission branch: `opt/mistral-batched-tokenization`.
 
-Halo now passes up to 512 raw documents per worker to its Hugging Face fast tokenizer. Each document keeps its own truncation limit and trailing EOS. Rejected rows keep their positions until the existing filter drops them.
+On the pinned FineWeb-Edu sample, median throughput rose from 4,571,303.9 to 6,156,036.7 text tokens/s (+34.67%). Median whole-launch time fell from 40.7 to 33.7 seconds. The reference kit matched the output batch digests across five interleaved repeats per side. [Sweep and paired diagnostic](artifacts/)
 
-## Result
-
-On `mistral-small-4-tokenization-cpu16`, median throughput rose from 5,136,905.6 to 5,574,842.9 text tokens/s (+8.53%). Median launch time fell from 37.2 to 35.8 seconds. The kit matched the output batch digests across five interleaved repeats per side on FineWeb-Edu. The result and the single-observation diagnostic are in [artifacts](artifacts/).
+Each worker sends up to 512 raw documents to the existing Hugging Face fast tokenizer. Each document keeps its own truncation limit and trailing EOS. The offline filter reads token-list lengths and attention masks directly in Arrow. It returns an all-valid split as-is and keeps logical row order when it selects a subset. The timing covers raw-text tokenization, including tokenizer and dataset loads. Packing and VLM processing have no timing claim here.
 
 ## How to reproduce
 
@@ -16,7 +14,7 @@ python scripts/benchmarks/reference/compare.py measure mistral-small-4-tokenizat
 
 ## Platforms used
 
-Modal ran the tests and measurements in `public.ecr.aws/whitecircle/halo:hopper-1.3.0` on H100 nodes. Each launch used 16 pinned CPUs. The official measurements used the existing Hugging Face backend and the row's tokenizer and corpus revisions.
+Modal ran the CPU parity tests, paired diagnostic, five-repeat sweep and four-launch cold rehearsal in `public.ecr.aws/whitecircle/halo:hopper-1.3.0`. Each job used one H100 node and each benchmark launch used 16 pinned CPUs.
 
 ## Acknowledgment
 

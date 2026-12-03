@@ -27,9 +27,9 @@
  ],
  "warm_up": "run",
  "base_commit": "db5cca3f2f529557a50dc9c76d116469dfbbdb32",
- "head_commit": "b22157aab9364feed4a24aeb622e937347848dac",
+ "head_commit": "0b9474523d5581577dd633153e31e61b9d1a5b74",
  "head": {
-  "commit": "b22157aab9364feed4a24aeb622e937347848dac",
+  "commit": "0b9474523d5581577dd633153e31e61b9d1a5b74",
   "modified": false,
   "changes_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
  },
@@ -368,115 +368,115 @@
    "fit_problems": [],
    "base_fits": true,
    "head_fits": true,
-   "base_rate": 5136905.647767987,
+   "base_rate": 4571303.896206218,
    "base_repeats": [
-    5136905.647767987,
-    5058519.205514121,
-    5256907.037737425,
-    5220022.619712516,
-    5134249.398839143
+    4573199.573597047,
+    4573771.876007192,
+    4571303.896206218,
+    4542254.846692333,
+    4252872.068430517
    ],
-   "base_launch_seconds": 37.2,
-   "base_cpu_share": 0.7102102663873092,
+   "base_launch_seconds": 40.7,
+   "base_cpu_share": 0.7067163693189218,
    "base_cgroup_cpu_share": null,
    "base_launches": [
     {
-     "tokens_per_second": 5136905.647767987,
-     "tokenize_s": 20.37,
-     "cpu_seconds": 231.35,
-     "launch_seconds": 37.8,
+     "tokens_per_second": 4573199.573597047,
+     "tokenize_s": 22.881,
+     "cpu_seconds": 259.4,
+     "launch_seconds": 41.5,
      "cgroup_cpu_seconds": null,
-     "dir": "/tmp/mistral-wave1/judge/results/mistral-small-4-tokenization-cpu16/sample/base-1"
+     "dir": "/tmp/mistral-scratch/judge/results/mistral-small-4-tokenization-cpu16/sample/base-1"
     },
     {
-     "tokens_per_second": 5058519.205514121,
-     "tokenize_s": 20.686,
-     "cpu_seconds": 232.19,
-     "launch_seconds": 39.2,
+     "tokens_per_second": 4573771.876007192,
+     "tokenize_s": 22.879,
+     "cpu_seconds": 258.29,
+     "launch_seconds": 39.3,
      "cgroup_cpu_seconds": null,
-     "dir": "/tmp/mistral-wave1/judge/results/mistral-small-4-tokenization-cpu16/sample/base-2"
+     "dir": "/tmp/mistral-scratch/judge/results/mistral-small-4-tokenization-cpu16/sample/base-2"
     },
     {
-     "tokens_per_second": 5256907.037737425,
-     "tokenize_s": 19.905,
-     "cpu_seconds": 226.9,
-     "launch_seconds": 36.9,
+     "tokens_per_second": 4571303.896206218,
+     "tokenize_s": 22.891,
+     "cpu_seconds": 261.39,
+     "launch_seconds": 39.9,
      "cgroup_cpu_seconds": null,
-     "dir": "/tmp/mistral-wave1/judge/results/mistral-small-4-tokenization-cpu16/sample/base-3"
+     "dir": "/tmp/mistral-scratch/judge/results/mistral-small-4-tokenization-cpu16/sample/base-3"
     },
     {
-     "tokens_per_second": 5220022.619712516,
-     "tokenize_s": 20.046,
-     "cpu_seconds": 227.79,
-     "launch_seconds": 37.2,
+     "tokens_per_second": 4542254.846692333,
+     "tokenize_s": 23.037,
+     "cpu_seconds": 260.49,
+     "launch_seconds": 40.7,
      "cgroup_cpu_seconds": null,
-     "dir": "/tmp/mistral-wave1/judge/results/mistral-small-4-tokenization-cpu16/sample/base-4"
+     "dir": "/tmp/mistral-scratch/judge/results/mistral-small-4-tokenization-cpu16/sample/base-4"
     },
     {
-     "tokens_per_second": 5134249.398839143,
-     "tokenize_s": 20.381,
-     "cpu_seconds": 232.11,
-     "launch_seconds": 37.2,
+     "tokens_per_second": 4252872.068430517,
+     "tokenize_s": 24.605,
+     "cpu_seconds": 269.74,
+     "launch_seconds": 42.7,
      "cgroup_cpu_seconds": null,
-     "dir": "/tmp/mistral-wave1/judge/results/mistral-small-4-tokenization-cpu16/sample/base-5"
+     "dir": "/tmp/mistral-scratch/judge/results/mistral-small-4-tokenization-cpu16/sample/base-5"
     }
    ],
-   "head_rate": 5574842.8969884375,
+   "head_rate": 6156036.73933885,
    "head_repeats": [
-    5514004.096296494,
-    5618492.256770549,
-    5338255.464678686,
-    5574842.8969884375,
-    5607698.16464796
+    6213972.408003915,
+    6031875.65247734,
+    5868020.558921679,
+    6156036.73933885,
+    6186202.903391396
    ],
-   "head_launch_seconds": 35.8,
-   "head_cpu_share": 0.6911627597229622,
+   "head_launch_seconds": 33.7,
+   "head_cpu_share": 0.6673579244617013,
    "head_cgroup_cpu_share": null,
    "head_launches": [
     {
-     "tokens_per_second": 5514004.096296494,
-     "tokenize_s": 18.977,
-     "cpu_seconds": 211.09,
-     "launch_seconds": 36.8,
+     "tokens_per_second": 6213972.408003915,
+     "tokenize_s": 16.84,
+     "cpu_seconds": 180.18,
+     "launch_seconds": 33.5,
      "cgroup_cpu_seconds": null,
-     "dir": "/tmp/mistral-wave1/judge/results/mistral-small-4-tokenization-cpu16/sample/head-1"
+     "dir": "/tmp/mistral-scratch/judge/results/mistral-small-4-tokenization-cpu16/sample/head-1"
     },
     {
-     "tokens_per_second": 5618492.256770549,
-     "tokenize_s": 18.624,
-     "cpu_seconds": 209.52,
-     "launch_seconds": 35.3,
+     "tokens_per_second": 6031875.65247734,
+     "tokenize_s": 17.348,
+     "cpu_seconds": 181.73,
+     "launch_seconds": 33.6,
      "cgroup_cpu_seconds": null,
-     "dir": "/tmp/mistral-wave1/judge/results/mistral-small-4-tokenization-cpu16/sample/head-2"
+     "dir": "/tmp/mistral-scratch/judge/results/mistral-small-4-tokenization-cpu16/sample/head-2"
     },
     {
-     "tokens_per_second": 5338255.464678686,
-     "tokenize_s": 19.602,
-     "cpu_seconds": 214.24,
-     "launch_seconds": 36.7,
+     "tokens_per_second": 5868020.558921679,
+     "tokenize_s": 17.832,
+     "cpu_seconds": 183.28,
+     "launch_seconds": 34.2,
      "cgroup_cpu_seconds": null,
-     "dir": "/tmp/mistral-wave1/judge/results/mistral-small-4-tokenization-cpu16/sample/head-3"
+     "dir": "/tmp/mistral-scratch/judge/results/mistral-small-4-tokenization-cpu16/sample/head-3"
     },
     {
-     "tokens_per_second": 5574842.8969884375,
-     "tokenize_s": 18.77,
-     "cpu_seconds": 207.57,
-     "launch_seconds": 35.8,
+     "tokens_per_second": 6156036.73933885,
+     "tokenize_s": 16.998,
+     "cpu_seconds": 181.5,
+     "launch_seconds": 33.7,
      "cgroup_cpu_seconds": null,
-     "dir": "/tmp/mistral-wave1/judge/results/mistral-small-4-tokenization-cpu16/sample/head-4"
+     "dir": "/tmp/mistral-scratch/judge/results/mistral-small-4-tokenization-cpu16/sample/head-4"
     },
     {
-     "tokens_per_second": 5607698.16464796,
-     "tokenize_s": 18.66,
-     "cpu_seconds": 204.27,
-     "launch_seconds": 34.8,
+     "tokens_per_second": 6186202.903391396,
+     "tokenize_s": 16.915,
+     "cpu_seconds": 183.16,
+     "launch_seconds": 34.9,
      "cgroup_cpu_seconds": null,
-     "dir": "/tmp/mistral-wave1/judge/results/mistral-small-4-tokenization-cpu16/sample/head-5"
+     "dir": "/tmp/mistral-scratch/judge/results/mistral-small-4-tokenization-cpu16/sample/head-5"
     }
    ],
-   "noise_margin": 0.05234512779922805,
+   "noise_margin": 0.03153169788601521,
    "within_noise": false,
-   "speedup": 1.0852531230373554,
+   "speedup": 1.3466697640574326,
    "checks": {
     "inputs": {
      "pass": true,
@@ -515,25 +515,25 @@
     "cold_launches": {
      "limit": 4.0,
      "base": {
-      "warm_up_s": 20.829,
-      "measured_median_s": 20.37,
-      "ratio": 1.023,
-      "warm_up_launch_s": 37.4
+      "warm_up_s": 23.482,
+      "measured_median_s": 22.891,
+      "ratio": 1.026,
+      "warm_up_launch_s": 41.0
      },
      "head": {
-      "warm_up_s": 18.892,
-      "measured_median_s": 18.77,
-      "ratio": 1.006,
-      "warm_up_launch_s": 35.1
+      "warm_up_s": 17.435,
+      "measured_median_s": 16.998,
+      "ratio": 1.026,
+      "warm_up_launch_s": 34.6
      },
      "problems": [],
      "pass": true
     },
     "whole_launch": {
-     "clock_saved_s": 1.6,
-     "launch_saved_s": 1.4,
-     "needed_s": -8.8,
-     "margin_s": 10.2,
+     "clock_saved_s": 5.89,
+     "launch_saved_s": 7.0,
+     "needed_s": -5.58,
+     "margin_s": 12.58,
      "problems": [],
      "pass": true
     }
@@ -541,14 +541,14 @@
   }
  ],
  "verdict": {
-  "gain": 1.0852531230373554,
+  "gain": 1.3466697640574326,
   "points_measured": 1,
   "points_outside_noise": 1,
   "points_fit_on_head_only": [],
   "failed": [],
   "pass": true
  },
- "wall_seconds": 515.8,
- "launch_seconds": 440.2,
+ "wall_seconds": 570.1,
+ "launch_seconds": 449.6,
  "launches": 12
 }

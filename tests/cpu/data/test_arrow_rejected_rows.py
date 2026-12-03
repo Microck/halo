@@ -87,3 +87,7 @@ def test_fixed_size_boolean_masks():
     masks = pa.array([[False, False], [None, True], None], type=pa.list_(pa.bool_(), 2))
     dataset = Dataset(pa.table({"input_ids": [[1], [2], [3]], "attention_mask": masks}))
     assert list(select_valid_token_rows(dataset)) == [dataset[1], dataset[2]]
+
+
+if __name__ == "__main__":
+    raise SystemExit(pytest.main([__file__, "-v"]))

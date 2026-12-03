@@ -71,3 +71,7 @@ def test_dataset_and_packed_digests(tmp_path, monkeypatch, pack):
         expected = coordinated_pack(expected, 4, split="reference", num_proc=2)
         assert actual.to_dict() == expected.to_dict()
         assert digest_rows(actual, ["input_ids", "seq_lengths"]) == digest_rows(expected, ["input_ids", "seq_lengths"])
+
+
+if __name__ == "__main__":
+    raise SystemExit(pytest.main([__file__, "-v"]))
