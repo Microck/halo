@@ -304,8 +304,12 @@ def _chunk_bwd_hopper(
         return chunk_bwd_dqkwg_torch(
             q, k, v, do, h, dh, w, g, g_gamma, dv, scale, state_v_first, cu_seqlens, chunk_size, chunk_indices
         )
-    if cu_seqlens is not None and chunk_indices is None:
-        chunk_indices = prepare_chunk_indices(cu_seqlens, chunk_size)
+    if cu_seqlens is not None:
+        cu_seqlens = cu_seqlens.contiguous()
+        if chunk_indices is None:
+            chunk_indices = prepare_chunk_indices(cu_seqlens, chunk_size)
+        else:
+            chunk_indices = chunk_indices.contiguous()
     chunks = batch * triton.cdiv(length, chunk_size) if cu_seqlens is None else len(chunk_indices)
     scale = width**-0.5 if scale is None else scale
     dq = q.new_empty(batch, length, value_heads, width)

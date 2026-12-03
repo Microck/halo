@@ -10,7 +10,7 @@ from tests.common.harness import gpu_test_main, record_check
 from tests.common.rank_log import log
 
 
-def _check(device, packed, v_first):
+def _check(device, packed, v_first, strided=False):
     # Partial chunks on either side of an empty segment expose reads from a neighbouring document.
     batch, length, chunks = (1, 202, 5) if packed else (2, 101, 2)
     heads, value_heads, width = 2, 4, 128
@@ -26,6 +26,11 @@ def _check(device, packed, v_first):
     call["state_v_first"] = v_first
     if packed:
         call["cu_seqlens"] = torch.tensor([0, 7, 7, 140, 202], dtype=torch.int32, device=device)
+    if strided:
+        # Metadata views carry padding between entries, while the kernels read flat arrays.
+        call["cu_seqlens"] = call["cu_seqlens"].repeat_interleave(2)[::2]
+        indices = torch.tensor([[0, 0], [2, 0], [2, 1], [2, 2], [3, 0]], dtype=torch.int32, device=device)
+        call["chunk_indices"] = indices.repeat_interleave(2, dim=1)[:, ::2]
     expected = chunk_bwd_dqkwg_torch(**call)
     with torch.profiler.profile(activities=[torch.profiler.ProfilerActivity.CUDA]) as profile:
         got = chunk_bwd_dqkwg(**call)
@@ -45,6 +50,7 @@ def run(ctx):
         apply_fla_launch_options()
         for packed, v_first in ((False, False), (True, True)):
             record_check(checks, f"packed_{packed}_v_first_{v_first}", lambda: _check(ctx.device, packed, v_first))
+        record_check(checks, "strided_packed_metadata", lambda: _check(ctx.device, True, False, strided=True))
     return {"checks": checks}
 
 
