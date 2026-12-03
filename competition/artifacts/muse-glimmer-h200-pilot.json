@@ -1,0 +1,167 @@
+{
+  "row": "muse-glimmer-30b-sft-lora-1gpu",
+  "gpu": "NVIDIA H200",
+  "image": "hopper-1.3.0",
+  "model_revision": "1297fd7dfeac4598948a5d15886968435c81c2b7",
+  "unit": "tokens/s/GPU",
+  "profile_commit": "9183df2c886bd090d94e9b0bf04cbd177ad5f131",
+  "candidate_commit": "f9aad4812eb848354fba189052d7a4a09d7eed42",
+  "profile_method": "Stock compare.py measure with a device trace on optimizer step 4, including recomputation and backward. The kit reports throughput over steps 6 through 25. Each point has one recording.",
+  "stock_profile": [
+    {
+      "point": "1024x1",
+      "rate": 1315.9454922081472,
+      "seconds": 88.5,
+      "peak_mem_allocated_gib": 61.05186128616333,
+      "peak_mem_reserved_gib": 61.9609375,
+      "time_to_first_step_s": 65.57389235496521,
+      "batch_digests_sha256": "914d3582cfde4ba553fe591810666495c4a9e84274484741dcc48e12b95f3401",
+      "step1_loss": 0.9757155179977417,
+      "last_loss": 1.1866686344146729,
+      "last_step": 25,
+      "traced_device_ms": {
+        "other": 125.764741,
+        "backbone": 184.743674,
+        "plain_norm": 12.954589,
+        "centered_norm": 76.850723,
+        "sliding": 5.130276,
+        "gate": 2.144297,
+        "swiglu": 10.210325,
+        "full": 1.706662,
+        "head_projection": 7.127032,
+        "head_transform": 2.5219,
+        "ce": 1.826119
+      },
+      "unresolved_backward_links": 0
+    },
+    {
+      "point": "4096x1",
+      "rate": 2333.5568759470993,
+      "seconds": 99.2,
+      "peak_mem_allocated_gib": 71.2029767036438,
+      "peak_mem_reserved_gib": 73.525390625,
+      "time_to_first_step_s": 52.99768877029419,
+      "batch_digests_sha256": "b9797a680eb998c685961d4468ef7b9e2c3bc27115f35142cec61874e1d0de64",
+      "step1_loss": 1.06813645362854,
+      "last_loss": 0.8559572100639343,
+      "last_step": 25,
+      "traced_device_ms": {
+        "other": 433.039714,
+        "backbone": 696.273941,
+        "plain_norm": 47.252967,
+        "centered_norm": 289.811973,
+        "sliding": 40.251256,
+        "gate": 8.56895,
+        "swiglu": 39.582917,
+        "full": 15.41123,
+        "head_projection": 28.663002,
+        "head_transform": 10.278877,
+        "ce": 7.270526
+      },
+      "unresolved_backward_links": 0
+    },
+    {
+      "point": "8192x1",
+      "rate": 2470.919696139337,
+      "seconds": 134.5,
+      "peak_mem_allocated_gib": 84.73779726028442,
+      "peak_mem_reserved_gib": 88.912109375,
+      "time_to_first_step_s": 49.77697968482971,
+      "batch_digests_sha256": "99e025dbe7688a2e5a63f0159f2d9e836257c1b4756806c9c558ad7efa2c4573",
+      "step1_loss": 1.004688024520874,
+      "last_loss": 1.0467069149017334,
+      "last_step": 25,
+      "traced_device_ms": {
+        "other": 843.076621,
+        "backbone": 1387.54234,
+        "norm": 659.312316,
+        "sliding": 90.223516,
+        "gate": 16.570866,
+        "swiglu": 79.082162,
+        "full": 56.44366,
+        "head_projection": 57.891609,
+        "head_transform": 21.443057,
+        "ce": 14.669613
+      },
+      "unresolved_backward_links": 0
+    },
+    {
+      "point": "16384x1",
+      "rate": 2465.7672509846834,
+      "seconds": 218.8,
+      "peak_mem_allocated_gib": 111.80743837356567,
+      "peak_mem_reserved_gib": 119.5234375,
+      "time_to_first_step_s": 53.75500679016113,
+      "batch_digests_sha256": "74e1ec685fa1b959ac94d2d37220340e8baea6ec95ac57e7ec0069084377006f",
+      "step1_loss": 0.8824526071548462,
+      "last_loss": 0.9605950713157654,
+      "last_step": 25,
+      "traced_device_ms": {
+        "other": 1656.183528,
+        "backbone": 2817.515179,
+        "norm": 1309.983413,
+        "sliding": 195.663424,
+        "gate": 32.446555,
+        "swiglu": 158.07001,
+        "full": 218.446435,
+        "head_projection": 120.389727,
+        "head_transform": 43.406655,
+        "ce": 29.039862
+      },
+      "unresolved_backward_links": 0
+    }
+  ],
+  "candidate_pilots": [
+    {
+      "point": "1024x1",
+      "rate": 1637.347961625583,
+      "seconds": 85.4,
+      "peak_mem_allocated_gib": 61.05186128616333,
+      "peak_mem_reserved_gib": 61.90234375,
+      "time_to_first_step_s": 67.93680739402771,
+      "batch_digests_sha256": "914d3582cfde4ba553fe591810666495c4a9e84274484741dcc48e12b95f3401",
+      "step1_loss": 0.9750311970710754,
+      "last_loss": 1.1854476928710938,
+      "last_step": 25
+    },
+    {
+      "point": "4096x1",
+      "rate": 2614.691449490548,
+      "seconds": 92.2,
+      "peak_mem_allocated_gib": 71.2029767036438,
+      "peak_mem_reserved_gib": 73.466796875,
+      "time_to_first_step_s": 51.74081611633301,
+      "batch_digests_sha256": "b9797a680eb998c685961d4468ef7b9e2c3bc27115f35142cec61874e1d0de64",
+      "step1_loss": 1.0682618618011475,
+      "last_loss": 0.8568347096443176,
+      "last_step": 25
+    },
+    {
+      "point": "16384x1",
+      "rate": 2717.0259227924935,
+      "seconds": 202.1,
+      "peak_mem_allocated_gib": 111.80743837356567,
+      "peak_mem_reserved_gib": 119.328125,
+      "time_to_first_step_s": 54.50442886352539,
+      "batch_digests_sha256": "74e1ec685fa1b959ac94d2d37220340e8baea6ec95ac57e7ec0069084377006f",
+      "step1_loss": 0.8826999068260193,
+      "last_loss": 0.9616569876670837,
+      "last_step": 25
+    }
+  ],
+  "gpu_parity": {
+    "status": "pass",
+    "checks": {
+      "torch.float32/256/False": true,
+      "torch.float32/256/True": true,
+      "torch.float32/6656/False": true,
+      "torch.float32/6656/True": true,
+      "torch.bfloat16/256/False": true,
+      "torch.bfloat16/256/True": true,
+      "torch.bfloat16/6656/False": true,
+      "torch.bfloat16/6656/True": true,
+      "finite gradients for 25 updates": true
+    },
+    "metrics": {}
+  }
+}
