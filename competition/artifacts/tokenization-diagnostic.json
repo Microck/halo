@@ -55,5 +55,30 @@
       "content_sha256": "2302182d59ddcbff38381957cfbe464e72e473f94ac58835da16a0c783154a82",
       "total_tokens": 104641091
     }
+  },
+  "iteration_3": {
+    "candidate_commit": "2b4afe6e3765c73592aa2dbb5845d0a70860d0a5",
+    "tests_passed": 32,
+    "batch_digests_matched": 391,
+    "measure_100000": {
+      "base": {
+        "tokenize_s": 22.265,
+        "load_s": 2.492,
+        "tokens_per_second": 4699712.815477523,
+        "content_sha256": "2302182d59ddcbff38381957cfbe464e72e473f94ac58835da16a0c783154a82",
+        "total_tokens": 104641091,
+        "seconds": 39.1,
+        "batch_digests_sha256": "e9d042ae40e72f0aa2ef4b7bd7c3b31da081e2de6c58326f3dcd733cc5b410d9"
+      },
+      "head": {
+        "tokenize_s": 16.3,
+        "load_s": 2.537,
+        "tokens_per_second": 6419659.358570744,
+        "content_sha256": "2302182d59ddcbff38381957cfbe464e72e473f94ac58835da16a0c783154a82",
+        "total_tokens": 104641091,
+        "seconds": 32.8,
+        "batch_digests_sha256": "e9d042ae40e72f0aa2ef4b7bd7c3b31da081e2de6c58326f3dcd733cc5b410d9"
+      }
+    }
   }
 }
