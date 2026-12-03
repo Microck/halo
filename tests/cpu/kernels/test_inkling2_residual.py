@@ -47,7 +47,8 @@ def check(label, kernel, reference, inputs, tolerance):
         if k.requires_grad:
             pairs.append((f"grad {i}", k.grad, r.grad))
     for name, got, want in pairs:
-        gap = ((got.double() - want).abs().max() / want.abs().max()).item()
+        # The leading states the slice drops get a zero gradient, so a zero-block stack's reference is all zeros.
+        gap = ((got.double() - want).abs().max() / want.abs().max().clamp_min(1e-30)).item()
         if not gap < tolerance:
             findings.append(f"{label} {name}: {gap:.2e}")
 

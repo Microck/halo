@@ -98,7 +98,7 @@ def check_block_residual_matches_eager() -> None:
     )
     for tokens, blocks, queries, hidden, partial_dtype, trains in cases:
         block_states = torch.randn(2, tokens, blocks, hidden, device=DEV, generator=generator).bfloat16()
-        block_states.requires_grad_()
+        block_states.requires_grad_(blocks > 0)  # an empty stack has no gradient to compare
         partial = (torch.randn(2, tokens, hidden, device=DEV, generator=generator) * 3).to(partial_dtype)
         partial.requires_grad_()
         query = torch.randn(queries, hidden, device=DEV, generator=generator).requires_grad_(trains)
