@@ -15,7 +15,7 @@ update this file in the same commit as the manifest, and state no number here th
 
 ## What changed and why
 
-<!-- Three to six sentences: what you changed, where in Halo, and why it is better. -->
+The Muse Glimmer text decoder uses a Triton kernel to compute centered RMSNorm and add its result to the residual. After attention the same kernel also computes the pre-MLP norm. The backward pass combines the gradients from both residual paths and preserves the activation rounding at their junction.
 
 ## Result
 
@@ -25,10 +25,10 @@ count, model, sequence length, batch size, seed, repeats. Then one line per meas
 ## How to reproduce
 
 ```bash
-# the one command from run.command in submission.yaml
+python scripts/benchmarks/reference/compare.py measure muse-glimmer-30b-sft-lora-1gpu --point 4096x1
 ```
 
-<!-- GPUs it needs, the GPU type you measured on, and how many minutes it takes. -->
+Hardware: one NVIDIA H200.
 
 ## What it builds on
 
