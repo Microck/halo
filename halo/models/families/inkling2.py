@@ -1,6 +1,8 @@
 """Inkling 2's patched forwards, on its classes and on Inkling-2-Mini's copies of them: the router and Mini's message
 gates at the run dtype, the compact relative logits ``inkling2_relative_flex`` reads, short convolutions whose taps
-stop at the start of each packed document, and the block and message attention residuals as plain matmuls."""
+stop at the start of each packed document, and the block and message attention residuals as plain matmuls. On CUDA the
+attention residuals and the message gate's elementwise halves run as fused Triton kernels
+(:mod:`halo.kernels.inkling2_residual`); the matmul forms are the CPU path and the kernels' reference."""
 
 from __future__ import annotations
 
@@ -13,6 +15,7 @@ import torch.nn.functional as F
 import transformers.models.inkling2.modeling_inkling2 as inkling2_modeling
 import transformers.models.inkling2_loop.modeling_inkling2_loop as inkling2_loop_modeling
 
+from halo.kernels.inkling2_residual import block_attention_residual, message_gate_input, message_gate_mix
 from halo.models.attention.inkling2_relative_flex import INKLING2_RELATIVE_FLEX
 from halo.models.gradient_checkpointing import patch_layer_forward
 from halo.models.introspection.param_roles import FP32_INTERLAYER_RESIDUAL_ATTR
@@ -49,11 +52,15 @@ def _block_attention_residual_forward(self, block_states, partial_block_states):
     """Each position's queries attend over its block states, as two matmuls and a softmax over the blocks. Under SDPA the
     memory-efficient kernel's backward holds a gradient tile of a whole query block per position, three times this peak
     at Inkling-2-Small's width; upstream's attention interface runs the eager attention for this family, the same two
-    matmuls."""
+    matmuls. On CUDA one fused kernel computes them per token in fp32 without the fp32 stack of the states."""
+    hidden_size = partial_block_states.shape[-1]
+    queries = self.query.float().view(-1, hidden_size)
+    if partial_block_states.is_cuda:
+        return block_attention_residual(
+            block_states, partial_block_states, queries, self.norm.eps, hidden_size**-0.5
+        ).unbind(-2)
     stacked_states = torch.cat([block_states, partial_block_states.unsqueeze(-2)], dim=-2).float()
     stacked_states = self.norm(stacked_states)
-    hidden_size = stacked_states.shape[-1]
-    queries = self.query.float().view(-1, hidden_size)
     # [..., blocks, queries], normalized over the blocks
     weights = (stacked_states @ queries.T * hidden_size**-0.5).softmax(dim=-2)
     return (weights.transpose(-1, -2) @ stacked_states).unbind(-2)
@@ -70,21 +77,29 @@ def _message_gate_forward(self, hidden_states: torch.Tensor, message: torch.Tens
     """Inkling-2-Mini's ``(1 - forget) * hidden + gain * message``. Upstream runs the two gate projections on fp32
     inputs against the weights it pins to fp32, which the run dtype casts."""
     hidden_states, message = hidden_states.float(), message.float()
-    gate_hidden_states = torch.cat([self.norm(hidden_states), self.norm(message)], dim=-1)
+    fused = hidden_states.is_cuda
+    if fused:
+        gate_hidden_states = message_gate_input(hidden_states, message, self.norm.eps, self.down_proj.weight.dtype)
+    else:
+        gate_hidden_states = torch.cat([self.norm(hidden_states), self.norm(message)], dim=-1)
     gate_hidden_states = self.down_proj(gate_hidden_states.to(self.down_proj.weight.dtype)).float()
-    forget_gate = torch.tanh(_gate_projection(self.forget_gate_proj, gate_hidden_states))
-    message_gate = torch.tanh(_gate_projection(self.message_gate_proj, gate_hidden_states))
-    return (1 - forget_gate) * hidden_states + message_gate * message
+    forget_logits = _gate_projection(self.forget_gate_proj, gate_hidden_states)
+    message_logits = _gate_projection(self.message_gate_proj, gate_hidden_states)
+    if fused:
+        return message_gate_mix(hidden_states, message, forget_logits, message_logits)
+    return (1 - torch.tanh(forget_logits)) * hidden_states + torch.tanh(message_logits) * message
 
 
 def _message_attention_residual_forward(self, block_states, partial_block_states, loop_layer_idx):
     """Inkling-2-Mini's messages: a looped layer's four queries (query, key, value, MLP) attend over the previous
     pass's block states, as :func:`_block_attention_residual_forward`. Upstream hands them to the attention interface,
     which under ``inkling2_relative_flex`` would run the toolkit kernel on a call that has no heads."""
+    hidden_size = partial_block_states.shape[-1]
+    queries = self.query[loop_layer_idx].float()
+    if partial_block_states.is_cuda:
+        return block_attention_residual(block_states, partial_block_states, queries, self.norm.eps, hidden_size**-0.5)
     stacked_states = torch.cat([block_states, partial_block_states.unsqueeze(-2)], dim=-2).float()
     stacked_states = self.norm(stacked_states)
-    hidden_size = stacked_states.shape[-1]
-    queries = self.query[loop_layer_idx].float()
     # [..., blocks, 4], normalized over the blocks -> [..., 4, hidden]
     weights = (stacked_states @ queries.T * hidden_size**-0.5).softmax(dim=-2)
     return weights.transpose(-1, -2) @ stacked_states

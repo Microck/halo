@@ -3,8 +3,9 @@
 batch whose rows outrun the sliding window and the relative extent and one of which is left-padded, at 48 and at 300
 tokens; a packed row of three documents scores each document as that document alone, in its logits and its gradients;
 the tiny Inkling-2-Mini, whose looped layers run three times, does both at 48 tokens;
-one Inkling-2-Small attention call at 8,192 tokens runs forward and backward faster and in less memory than eager; and
-at 2,048 tokens its bf16 gradients are no further from the fp64 eager attention's than the bf16 eager attention's."""
+one Inkling-2-Small attention call at 8,192 tokens runs forward and backward faster and in less memory than eager; at
+2,048 tokens its bf16 gradients are no further from the fp64 eager attention's than the bf16 eager attention's; and a
+padded bf16 batch of 16 rows, one call, matches each row's own call bit for bit, forward and backward, in less time."""
 
 import time
 
@@ -229,6 +230,58 @@ def check_bf16_against_fp64() -> None:
     )
 
 
+def check_batch_matches_rows() -> None:
+    """16 rows of 1,024 tokens at Inkling-2-Small's head shape in bf16, two of them left-padded: the batch's one call
+    against each row's own one-row call."""
+    heads, kv_heads, head_dim, extent, rows, length = 48, 8, 128, 1024, 16, 1024
+    generator = torch.Generator(device=DEV).manual_seed(5)
+
+    def tensor(*shape):
+        return torch.randn(*shape, device=DEV, dtype=torch.bfloat16, generator=generator)
+
+    inputs = {
+        "query": tensor(rows, heads, length, head_dim),
+        "key": tensor(rows, kv_heads, length, head_dim),
+        "value": tensor(rows, kv_heads, length, head_dim),
+        # As the relative-logits patch emits it, a transposed [batch, q_len, heads, rel_extent].
+        "position_bias": tensor(rows, length, heads, extent).transpose(1, 2),
+        "sinks": tensor(rows, heads, length, 1),
+    }
+    padding = torch.ones(rows, length, dtype=torch.long, device=DEV)
+    padding[3, :100] = 0
+    padding[9, :517] = 0
+    probe = tensor(rows, length, heads, head_dim)
+
+    def call(row_slice, mask):
+        leaves = {name: t[row_slice].detach().requires_grad_() for name, t in inputs.items()}
+        out, _ = inkling2_relative_flex_attention(
+            _Layer(),
+            leaves["query"],
+            leaves["key"],
+            leaves["value"],
+            mask,
+            scaling=head_dim**-0.5,
+            position_bias=leaves["position_bias"],
+            sinks=leaves["sinks"],
+        )
+        (out.float() * probe[row_slice].float()).sum().backward()
+        return [out.detach(), *(leaf.grad for leaf in leaves.values())]
+
+    batched = call(slice(None), padding)
+    by_row = [call(slice(row, row + 1), padding[row : row + 1]) for row in range(rows)]
+    for index, name in enumerate(["output", *inputs]):
+        per_row = torch.cat([row[index] for row in by_row])
+        assert torch.equal(batched[index], per_row), f"{name}: the batch's call differs from the rows' calls"
+
+    def timed(fn):
+        return _time_and_peak(fn)[0]
+
+    batch_ms = timed(lambda: call(slice(None), padding))
+    rows_ms = timed(lambda: [call(slice(row, row + 1), padding[row : row + 1]) for row in range(rows)])
+    log(f"  {rows} rows of {length:,} tokens fwd+bwd: one call {batch_ms:.1f} ms, a call per row {rows_ms:.1f} ms")
+    assert batch_ms < rows_ms, "the batch's one call is slower than a call per row"
+
+
 @gpu_test_main(exact_world_size=1, prefix="inkling2_relative_flex", partial_state=False)
 def run(ctx) -> dict:
     apply_inkling2_patches()
@@ -243,6 +296,7 @@ def run(ctx) -> dict:
     )
     record_check(checks, "speed_and_memory", check_speed_and_memory)
     record_check(checks, "bf16_against_fp64", check_bf16_against_fp64)
+    record_check(checks, "batch_matches_rows", check_batch_matches_rows)
     return {"checks": checks}
 
 
