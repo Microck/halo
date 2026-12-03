@@ -1,0 +1,59 @@
+{
+  "row": "mistral-small-4-tokenization-cpu16",
+  "base_commit": "db5cca3f2f529557a50dc9c76d116469dfbbdb32",
+  "candidate_commit": "509c5249e45846e650c93e2f8c50289384cc4516",
+  "gpu": "NVIDIA H100 80GB HBM3",
+  "cpus": 16,
+  "batch_size": 512,
+  "image": "public.ecr.aws/whitecircle/halo:hopper-1.3.0",
+  "dataset": "HuggingFaceFW/fineweb-edu",
+  "revision": "87f09149ef4734204d70ed1d046ddc9ca3f2b8f9",
+  "subset": "sample-10BT",
+  "backend": "hf",
+  "tests": {
+    "command": "python -m pytest -q --disable-warnings tests/cpu/data/test_batched_text_tokenization.py tests/cpu/data/test_rejection_sentinels.py",
+    "passed": 22
+  },
+  "pilot_10000": {
+    "base": {
+      "tokenize_s": 6.006,
+      "load_s": 1.069,
+      "tokens_per_second": 1730996.4278785824,
+      "content_sha256": "696342b13205d2d6191e0bcd25227194a15e9a5bc538f58458fe2251f1df561e",
+      "total_tokens": 10397101,
+      "input_rows": 10000,
+      "workers": 16,
+      "whole_s": 21.156314586999997
+    },
+    "head": {
+      "tokenize_s": 5.561,
+      "load_s": 1.106,
+      "tokens_per_second": 1869569.6804196883,
+      "content_sha256": "696342b13205d2d6191e0bcd25227194a15e9a5bc538f58458fe2251f1df561e",
+      "total_tokens": 10397101,
+      "input_rows": 10000,
+      "workers": 16,
+      "whole_s": 20.918227193999996
+    }
+  },
+  "measure_100000": {
+    "base": {
+      "rate": 4765884.272603258,
+      "seconds": 39.6,
+      "batch_digests_sha256": "e9d042ae40e72f0aa2ef4b7bd7c3b31da081e2de6c58326f3dcd733cc5b410d9",
+      "tokenize_s": 21.956,
+      "load_s": 2.037,
+      "content_sha256": "2302182d59ddcbff38381957cfbe464e72e473f94ac58835da16a0c783154a82",
+      "total_tokens": 104641091
+    },
+    "head": {
+      "rate": 5494358.204273068,
+      "seconds": 37.3,
+      "batch_digests_sha256": "e9d042ae40e72f0aa2ef4b7bd7c3b31da081e2de6c58326f3dcd733cc5b410d9",
+      "tokenize_s": 19.045,
+      "load_s": 1.935,
+      "content_sha256": "2302182d59ddcbff38381957cfbe464e72e473f94ac58835da16a0c783154a82",
+      "total_tokens": 104641091
+    }
+  }
+}
