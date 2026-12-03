@@ -15,6 +15,7 @@ from halo.checkpoint.weights_source import LOADED_WEIGHTS_FROM_ATTR, LOADED_WEIG
 from halo.distributed.expert_parallel.parallelize import apply_ep_layers
 from halo.distributed.parallelism_config import ParallelismConfig
 from halo.distributed.rank_uniform_env import agree_rank_uniform_env
+from halo.env import env_flag
 from halo.model_loading.dtype import configure_float32_matmul_precision
 from halo.model_loading.liger.dispatch import apply_liger_kernel
 from halo.model_loading.model_preparation import (
@@ -55,6 +56,7 @@ from halo.models.attention.selection import (
     select_supported_attn_implementation,
     supports_fa4_backward,
 )
+from halo.models.families.muse_glimmer import fuse_glimmer_decoder
 from halo.models.introspection.config_access import apply_config_overrides, text_config
 from halo.models.moe import family_specs
 from halo.models.mtp.spec import MtpHeadRequest
@@ -455,6 +457,12 @@ def load_distributed_model(
         attn_implementation=attn_implementation,
         sinks_pretrained=not sinks_drawn,
     )
+    if (
+        model_config.model_type == "muse_glimmer"
+        and parallelism_config.world_size == 1
+        and env_flag("HALO_MUSE_FUSED_KERNELS", True)
+    ):
+        fuse_glimmer_decoder(model)
     if parallelism_config.lowp.enabled:
         apply_lowp_compute(
             model, parallelism_config.lowp, expert_weight_cacheable=not parallelism_config.experts_fsdp_managed

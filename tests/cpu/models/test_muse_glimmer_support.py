@@ -63,6 +63,7 @@ from halo.model_loading.liger.applier import LigerApplier
 from halo.model_loading.model_preparation import resolve_auto_model_class
 from halo.model_loading.parallel import tp as tp_loading
 from halo.model_loading.parallel.peft_setup import build_peft_config
+from halo.models.families.muse_glimmer import fuse_glimmer_decoder
 from halo.models.head_transform import HeadTransform, resolve_head_transform
 from halo.models.introspection.modality import is_vlm_model
 from halo.models.introspection.module_tree import backbone_with_layers
@@ -120,6 +121,18 @@ def _model(**text_overrides) -> torch.nn.Module:
 def _ids(model, batch: int = 2, seq: int = SEQ) -> torch.Tensor:
     vocab = model.config.get_text_config().vocab_size
     return torch.randint(0, vocab, (batch, seq), generator=torch.Generator().manual_seed(3))
+
+
+def test_fusing_the_text_decoder_preserves_its_parameters_and_cpu_forward():
+    model = _model()
+    ids = _ids(model)
+    parameters = dict(model.named_parameters())
+    with torch.no_grad():
+        expected = model(input_ids=ids, use_cache=False).logits
+        fuse_glimmer_decoder(model)
+        torch.testing.assert_close(model(input_ids=ids, use_cache=False).logits, expected, rtol=0, atol=0)
+    assert parameters.keys() == dict(model.named_parameters()).keys()
+    assert all(parameters[name] is parameter for name, parameter in model.named_parameters())
 
 
 def test_the_tiny_family_keeps_the_release_layout():
