@@ -134,3 +134,119 @@ class _NormResidual(torch.autograd.Function):
 def norm_residual(x, residual, weight, eps, pre_weight=None, pre_eps=0.0):
     """Return the residual sum and, when requested, its pre-MLP normalization. The affine weights must be frozen."""
     return _NormResidual.apply(x, residual, weight, eps, pre_weight, pre_eps)
+
+
+@triton.jit
+def _row_norm(
+    X,
+    W,
+    S,
+    Y,
+    DY,
+    rows,
+    width: tl.constexpr,
+    eps: tl.constexpr,
+    BACKWARD: tl.constexpr,
+    ROWS: tl.constexpr,
+    BLOCK: tl.constexpr,
+):
+    row = tl.program_id(0).to(tl.int64) * ROWS + tl.arange(0, ROWS)
+    col = tl.arange(0, BLOCK)
+    idx = row[:, None] * width + col[None, :]
+    mask = (row[:, None] < rows) & (col[None, :] < width)
+    x = tl.load(X + idx, mask, 0).to(tl.float32)
+    if W is not None:
+        scale = 1.0 + tl.load(W + col, col < width, 0).to(tl.float32)
+    if BACKWARD:
+        inv = tl.load(S + row, row < rows, 0)
+        g = tl.load(DY + idx, mask, 0).to(tl.float32)
+        if W is not None:
+            g *= scale[None, :]
+        dot = tl.sum(x * g, 1)
+        out = g * inv[:, None] - x * ((dot / width) * inv * inv * inv)[:, None]
+    else:
+        inv = tl.rsqrt(tl.sum(x * x, 1) / width + eps)
+        tl.store(S + row, inv, row < rows)
+        out = x * inv[:, None]
+        if W is not None:
+            out *= scale[None, :]
+    tl.store(Y + idx, out, mask)
+
+
+class _RowNorm(torch.autograd.Function):
+    @staticmethod
+    def forward(ctx, x, weight, eps):
+        x = x.contiguous()
+        width = x.shape[-1]
+        rows = x.numel() // width
+        # Narrow attention heads share a program to amortize the row reductions.
+        tile = 16 if width <= 256 else 1
+        ctx.grid = (triton.cdiv(rows, tile),)
+        ctx.params = (rows, width, eps)
+        ctx.tile = (tile, triton.next_power_of_2(width))
+        inv = x.new_empty(rows, dtype=torch.float32)
+        out = torch.empty_like(x)
+        _row_norm[ctx.grid](x, weight, inv, out, None, *ctx.params, False, *ctx.tile, enable_fp_fusion=False)
+        ctx.save_for_backward(x, weight, inv)
+        return out
+
+    @staticmethod
+    @once_differentiable
+    def backward(ctx, grad):
+        x, weight, inv = ctx.saved_tensors
+        dx = torch.empty_like(x)
+        _row_norm[ctx.grid](
+            x, weight, inv, dx, grad.contiguous(), *ctx.params, True, *ctx.tile, enable_fp_fusion=False
+        )
+        return dx, None, None
+
+
+def row_norm(x, eps, centered_weight=None):
+    """Normalize the last dimension, optionally applying a frozen centered weight."""
+    # The attention projections transpose sequence and heads. Work in physical
+    # row order so neither direction needs a whole-activation layout copy.
+    if x.ndim == 4 and not x.is_contiguous() and x.transpose(1, 2).is_contiguous():
+        return _RowNorm.apply(x.transpose(1, 2), centered_weight, eps).transpose(1, 2)
+    return _RowNorm.apply(x, centered_weight, eps)
+
+
+@triton.jit
+def _swiglu(G, U, Y, DY, DU, n, BACKWARD: tl.constexpr, BLOCK: tl.constexpr):
+    i = tl.program_id(0).to(tl.int64) * BLOCK + tl.arange(0, BLOCK)
+    g = tl.load(G + i, i < n, 0).to(tl.float32)
+    u = tl.load(U + i, i < n, 0).to(tl.float32)
+    s = tl.sigmoid(g)
+    activated = (g * s).to(G.dtype.element_ty).to(tl.float32)
+    if BACKWARD:
+        grad = tl.load(DY + i, i < n, 0).to(tl.float32)
+        # Match the activation-dtype gradient between stock mul and SiLU.
+        dact = (grad * u).to(G.dtype.element_ty).to(tl.float32)
+        out = dact * (s * (1.0 + g * (1.0 - s)))
+        tl.store(DU + i, grad * activated, i < n)
+    else:
+        out = activated * u
+    tl.store(Y + i, out, i < n)
+
+
+class _SwiGLU(torch.autograd.Function):
+    @staticmethod
+    def forward(ctx, gate, up):
+        gate, up = gate.contiguous(), up.contiguous()
+        out = torch.empty_like(gate)
+        ctx.grid = (triton.cdiv(gate.numel(), 512),)
+        _swiglu[ctx.grid](gate, up, out, None, None, gate.numel(), False, 512, enable_fp_fusion=False)
+        ctx.save_for_backward(gate, up)
+        return out
+
+    @staticmethod
+    @once_differentiable
+    def backward(ctx, grad):
+        gate, up = ctx.saved_tensors
+        dg, du = torch.empty_like(gate), torch.empty_like(up)
+        _swiglu[ctx.grid](gate, up, dg, grad.contiguous(), du, gate.numel(), True, 512, enable_fp_fusion=False)
+        return dg, du
+
+
+def swiglu(gate, up):
+    """Multiply SiLU(gate) by up with the projection dtype's intermediate rounding."""
+    return _SwiGLU.apply(gate, up)
