@@ -3,8 +3,11 @@
 import logging
 from typing import Any
 
+import pyarrow as pa
+import pyarrow.compute as pc
 from datasets import Dataset, DatasetDict
 
+from halo.data.pipeline.map_cache_key import carry_cache_key
 from halo.runtime.ranks import is_local_main_process
 
 logger = logging.getLogger(__name__)
@@ -61,6 +64,43 @@ def is_valid_example(row: dict[str, Any], filter_field: str = "input_ids") -> bo
         return False
     mask = row.get("attention_mask")
     return mask is None or any(mask)
+
+
+def _valid_attention_masks(masks: pa.Array) -> pa.BooleanArray:
+    """A missing mask passes. A present mask needs at least one nonzero child."""
+    lengths = pc.fill_null(pc.list_value_length(masks), 0)
+    bits = pc.fill_null(pc.cast(pc.list_flatten(masks), pa.bool_()), False)
+    if pc.all(bits).as_py():
+        has_attention = pc.greater(lengths, 0)
+    else:
+        # Count set bits up to each list boundary. Flatten and lengths both exclude null lists,
+        # including sliced lists with physical children behind a null.
+        ends = pc.cumulative_sum(pc.cast(lengths, pa.int64()))
+        counts = pa.concat_arrays([pa.array([0]), pc.cumulative_sum(pc.cast(bits, pa.int64()))])
+        has_attention = pc.not_equal(pc.take(counts, ends), pc.take(counts, pc.subtract(ends, lengths)))
+    return pc.or_(pc.is_null(masks), has_attention)
+
+
+def select_valid_token_rows(dataset: Dataset) -> Dataset:
+    """Apply the tokenized-row predicate to Arrow columns, preserving an all-valid dataset's storage and identity."""
+    if not len(dataset):
+        return dataset
+    table = dataset.data
+    if "input_ids" not in table.column_names or pa.types.is_null(table["input_ids"].type):
+        return carry_cache_key(dataset, dataset.select([]), "valid-token-rows")
+    valid = pc.fill_null(pc.greater(pc.list_value_length(table["input_ids"]), 0), False)
+    if "attention_mask" in table.column_names:
+        masks = table["attention_mask"]
+        if not pa.types.is_null(masks.type):
+            valid = pc.and_(
+                valid, pa.chunked_array([_valid_attention_masks(chunk) for chunk in masks.chunks], type=pa.bool_())
+            )
+    # HF selections can reorder or repeat physical rows. Gather only validity bits before selecting logical rows.
+    if dataset._indices is not None:
+        valid = pc.take(valid, dataset._indices.column(0))
+    if pc.all(valid).as_py():
+        return dataset
+    return carry_cache_key(dataset, dataset.select(pc.indices_nonzero(valid).to_numpy()), "valid-token-rows")
 
 
 def dataset_total_size(dataset: Dataset | DatasetDict) -> int:
