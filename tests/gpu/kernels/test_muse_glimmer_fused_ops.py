@@ -1,6 +1,7 @@
 """Muse Glimmer residual junctions against the stock forward and its autograd derivatives."""
 
 import torch
+from transformers.models.muse_glimmer.modeling_muse_glimmer import MuseGlimmerRMSNorm
 
 from halo.kernels.muse_glimmer_ops import norm_residual, row_norm, swiglu
 from tests.common.harness import gpu_test_main, record_check
@@ -39,7 +40,7 @@ def _check_activation(dtype, kind, device="cuda"):
     if kind == "qk":
         v = x.transpose(1, 2)
         out = row_norm(v, 1e-6)
-        ref = (v.float() * torch.pow(v.float().square().mean(-1, keepdim=True) + 1e-6, -0.5)).to(dtype)
+        ref = MuseGlimmerRMSNorm(eps=1e-6, with_scale=False)(v)
     elif kind == "input":
         w = torch.randn(width, device=device, dtype=dtype) / 4
         out, ref = row_norm(x, 1e-6, w), _norm(x, w, 1e-6)
