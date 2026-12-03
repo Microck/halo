@@ -1,9 +1,12 @@
 #!/usr/bin/env python
 """Inkling 2's fused residual kernels (``halo/kernels/inkling2_residual.py``) under Triton's interpreter in a fresh
 process, forward and every input gradient against the eager forms in fp64: the block attention residual over no, one
-and four finished blocks, one and four queries, a strided slice of a larger stack and a trained query; the message
-gate's normed input and its tanh mix. ``tests/gpu/kernels/test_inkling2_residual.py`` holds the compiled kernels to the
-eager forms' own error and times them."""
+and four finished blocks, one and four queries, a strided slice of a larger stack and a trained query; and the message
+gate's normed input. The tanh mix calls libdevice's ``tanh``, which the interpreter does not run, so only
+``tests/gpu/kernels/test_inkling2_residual.py`` covers it; that file also holds every compiled kernel to the eager
+forms' own error and times them."""
+
+import pytest
 
 from tests.common.repo import probe_findings
 
@@ -14,7 +17,7 @@ _PROBE = (
 import os
 os.environ["TRITON_INTERPRET"] = "1"
 import torch
-from halo.kernels.inkling2_residual import block_attention_residual, message_gate_input, message_gate_mix
+from halo.kernels.inkling2_residual import block_attention_residual, message_gate_input
 
 EPS = 1e-6
 findings = []
@@ -71,14 +74,6 @@ check(
     [hidden_states, messages],
     1e-5,
 )
-logits = [(torch.randn(1, 7, 1000, generator=generator) * 2).requires_grad_() for _ in range(2)]
-check(
-    "gate mix",
-    lambda h, m, f, g: message_gate_mix(h, m[..., 2, :], f, g),
-    lambda h, m, f, g: (1 - torch.tanh(f)) * h + torch.tanh(g) * m[..., 2, :],
-    [hidden_states, messages, *logits],
-    1e-5,
-)
 print(MARKER + "|".join(findings))
 """
 )
@@ -86,3 +81,7 @@ print(MARKER + "|".join(findings))
 
 def test_the_kernels_match_the_eager_forms_in_fp64():
     assert probe_findings(_PROBE, _MARKER) == []
+
+
+if __name__ == "__main__":
+    raise SystemExit(pytest.main([__file__, "-v"]))
