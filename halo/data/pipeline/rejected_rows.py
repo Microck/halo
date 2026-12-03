@@ -100,7 +100,9 @@ def select_valid_token_rows(dataset: Dataset) -> Dataset:
         valid = pc.take(valid, dataset._indices.column(0))
     if pc.all(valid).as_py():
         return dataset
-    return carry_cache_key(dataset, dataset.select(pc.indices_nonzero(valid).to_numpy()), "valid-token-rows")
+    # HF interpolates positions against signed Arrow table offsets when the selected rows are contiguous.
+    positions = pc.cast(pc.indices_nonzero(valid), pa.int64()).to_numpy()
+    return carry_cache_key(dataset, dataset.select(positions), "valid-token-rows")
 
 
 def dataset_total_size(dataset: Dataset | DatasetDict) -> int:
