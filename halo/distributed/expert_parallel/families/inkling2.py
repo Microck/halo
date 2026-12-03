@@ -9,14 +9,15 @@ import torch.nn.functional as F
 
 from halo.distributed.expert_parallel.moe_layer.frozen_banks import EPFrozenBankMixin
 from halo.distributed.expert_parallel.moe_layer.shared_experts_layer import EPGroupLimitedMoELayerBase
+from halo.kernels.fused_glu import resolve_softcapped_glu_mul
 from halo.models.moe.family_specs import INKLING2, INKLING2_LOOP
 
 
 class EPInkling2MoELayer(EPFrozenBankMixin, EPGroupLimitedMoELayerBase):
     """``Inkling2TopKRouter`` selects top-k on ``sigmoid(logits)`` plus ``e_score_correction_bias``, renormalizes the
     unbiased scores and scales them by ``route_scale``: the group-limited template at one group. The expert activation
-    takes gate and up together, so it is latched as the combine. Experts are bf16 parameters, or, under
-    ``frozen_quantized_experts``, frozen banks in the release's NVFP4/MXFP8 layout."""
+    takes gate and up together, so it is latched as the combine, the fused softcapped SwiGLU kernel. Experts are bf16
+    parameters, or, under ``frozen_quantized_experts``, frozen banks in the release's NVFP4/MXFP8 layout."""
 
     HF_MODULE_NAMES = ("Inkling2SparseMoeBlock",)
     FAMILY = INKLING2
@@ -31,10 +32,12 @@ class EPInkling2MoELayer(EPFrozenBankMixin, EPGroupLimitedMoELayerBase):
             return F.linear(self._router_input(flat).float(), self.gate.weight.float())
 
     def _adopt_expert_compute(self, original_layer: nn.Module, experts: nn.Module) -> None:
-        """``Inkling2SoftcappedSwiGLU(gate, up)`` is the whole combine. The latch takes the bound ``forward``: assigning
-        the module would register it as a submodule and leave the class-level ``None`` latch in place."""
-        self.act_fn = experts.act_fn
-        self._fused_glu_mul = experts.act_fn.forward
+        """``Inkling2SoftcappedSwiGLU(gate, up)`` is the whole combine, latched as the fused softcapped kernel at the
+        module's own caps once a probe shows the module computes it; otherwise the latch takes the bound ``forward``
+        (assigning the module would register it as a submodule and leave the class-level ``None`` latch in place)."""
+        self.act_fn = act_fn = experts.act_fn
+        fused = resolve_softcapped_glu_mul(act_fn, act_fn.gate_softcap.softcap, act_fn.up_softcap.softcap)
+        self._fused_glu_mul = fused if fused is not None else act_fn.forward
 
 
 class EPInkling2LoopMoELayer(EPInkling2MoELayer):

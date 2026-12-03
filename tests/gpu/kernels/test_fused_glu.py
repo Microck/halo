@@ -19,6 +19,7 @@ from halo.kernels.fused_glu import (
     gptoss_glu_eager,
     silu_mul_eager,
     silu_then_clamp_mul_eager,
+    softcapped_silu_mul_eager,
 )
 from tests.common.harness import gpu_test_main, record_check
 from tests.common.numerics import max_abs_rel_err
@@ -99,6 +100,56 @@ def test_packed_clamped_glu_is_bit_identical_to_the_separate_halves(combine, dty
         separate_out.backward(grad)
         assert torch.equal(packed_out, separate_out)
         assert torch.equal(packed_in.grad, torch.cat([gate.grad, up.grad], dim=-1))
+
+
+# Inkling 2's release caps, and its widths: Mini's 1152, Small's 2304, and an odd one for the column mask.
+SOFTCAP_GATE, SOFTCAP_UP = 4.0, 25.0
+SOFTCAPPED = GluCombine.softcapped_silu(SOFTCAP_GATE, SOFTCAP_UP)
+SOFTCAPPED_WIDTHS = (1152, 2304, 5)
+# Unit-scale inputs; x30, where the gate's tanh and sigmoid and the up half's tanh saturate; and x1000, where every
+# gradient factor but one is exactly 0 or 1 in fp32.
+SOFTCAPPED_SCALES = (1.0, 30.0, 1000.0)
+SOFTCAPPED_DTYPE_TOLS = ((torch.float32, 1e-5), (torch.bfloat16, 2e-2))
+
+
+def test_softcapped_glu_matches_fp64(dtype, tol, width, scale):
+    """Packed and strided halves against the fp64 reference, output and ``(d_gate, d_up)``; each also no further from
+    fp64 than upstream's eager form at the run dtype (2x plus an fp32 ulp of slack), which is what the training loss
+    sees today. Zero rows return empty outputs and gradients."""
+    generator = torch.Generator(device="cuda").manual_seed(width)
+    for n in (0, 1, 333, 4099):
+        base = torch.randn(n, 2 * width, generator=generator, device="cuda", dtype=dtype) * scale
+        grad = torch.randn(n, width, generator=generator, device="cuda", dtype=dtype)
+        reference = base.double().requires_grad_(True)
+        expected = softcapped_silu_mul_eager(*reference.chunk(2, dim=-1), SOFTCAP_GATE, SOFTCAP_UP)
+        expected.backward(grad.double())
+        eager_in = base.clone().requires_grad_(True)
+        eager_out = softcapped_silu_mul_eager(*eager_in.chunk(2, dim=-1), SOFTCAP_GATE, SOFTCAP_UP)
+        eager_out.backward(grad)
+        for call in (SOFTCAPPED.packed, lambda gu: SOFTCAPPED(*gu.chunk(2, dim=-1))):
+            gate_up = base.clone().requires_grad_(True)
+            out = call(gate_up)
+            out.backward(grad)
+            assert out.shape == (n, width) and out.dtype == dtype and gate_up.grad.shape == gate_up.shape
+            if n == 0:
+                continue
+            for got, eager, want in ((out, eager_out, expected), (gate_up.grad, eager_in.grad, reference.grad)):
+                assert torch.isfinite(got).all()
+                err, eager_err = max_abs_rel_err(got, want), max_abs_rel_err(eager, want)
+                case = f"n={n} width={width} x{scale} [{dtype}]"
+                assert err < tol, f"{case} rel err {err:.2e} vs fp64"
+                assert err <= 2 * eager_err + 1e-6, f"{case} rel err {err:.2e}, eager's {eager_err:.2e}"
+
+
+def test_softcapped_glu_reads_its_caps_at_runtime():
+    """Both caps are runtime arguments of one compilation: after the release's caps, other caps (swapped too) must
+    compute at those caps, and an off-by-one cap swap shows on asymmetric inputs."""
+    generator = torch.Generator(device="cuda").manual_seed(0)
+    gate = torch.randn(65, 96, generator=generator, device="cuda") * 6
+    up = torch.randn(65, 96, generator=generator, device="cuda") * 6
+    for gate_cap, up_cap in ((4.0, 25.0), (25.0, 4.0), (0.5, 0.3), (4.0, 25.0)):
+        got = GluCombine.softcapped_silu(gate_cap, up_cap)(gate, up)
+        torch.testing.assert_close(got, softcapped_silu_mul_eager(gate, up, gate_cap, up_cap), rtol=1e-5, atol=1e-6)
 
 
 def test_packed_glu_keeps_leading_dims():
@@ -236,6 +287,7 @@ def test_the_switch_runs_every_combine_eagerly_on_cuda():
         GluCombine.clamped_silu(LIMIT): clamped_silu_mul_eager(gate, up, LIMIT),
         GluCombine.clamped_silu(LIMIT, clamp_activated=True): silu_then_clamp_mul_eager(gate, up, LIMIT),
         GluCombine.gptoss(ALPHA, LIMIT): gptoss_glu_eager(gate, up, ALPHA, LIMIT),
+        SOFTCAPPED: softcapped_silu_mul_eager(gate, up, SOFTCAP_GATE, SOFTCAP_UP),
     }
     assert {combine.name for combine in eager_forms} == {
         "silu",
@@ -243,6 +295,7 @@ def test_the_switch_runs_every_combine_eagerly_on_cuda():
         "clamped_silu",
         "silu_then_clamp",
         "gptoss",
+        "softcapped_silu",
     }
 
     def no_kernel(*_args):
@@ -316,6 +369,21 @@ def run(ctx) -> dict:
                     f"packed_clamped_glu_is_bit_identical_to_the_separate_halves[{combine.name}-{dtype}-{width}]",
                     lambda: test_packed_clamped_glu_is_bit_identical_to_the_separate_halves(combine, dtype, width),
                 )
+    for dtype, tol in SOFTCAPPED_DTYPE_TOLS:
+        for width in SOFTCAPPED_WIDTHS:
+            for scale in SOFTCAPPED_SCALES:
+                record_check(
+                    checks,
+                    f"softcapped_glu_matches_fp64[{dtype}-{width}-x{scale:g}]",
+                    lambda: test_softcapped_glu_matches_fp64(dtype, tol, width, scale),
+                )
+        for width in (1152, 5):
+            record_check(
+                checks,
+                f"packed_softcapped_glu_is_bit_identical_to_the_separate_halves[{dtype}-{width}]",
+                lambda: test_packed_clamped_glu_is_bit_identical_to_the_separate_halves(SOFTCAPPED, dtype, width),
+            )
+    record_check(checks, "softcapped_glu_reads_its_caps_at_runtime", test_softcapped_glu_reads_its_caps_at_runtime)
     record_check(checks, "packed_glu_keeps_leading_dims", test_packed_glu_keeps_leading_dims)
     record_check(checks, "gptoss_fp32_matches_eager", test_gptoss_fp32_matches_eager)
     record_check(checks, "gptoss_bf16_matches_eager", test_gptoss_bf16_matches_eager)
