@@ -1,0 +1,422 @@
+{
+  "description": "Isolated Qwen3_5MoeGatedDeltaNet block forward and backward; excludes the MoE, full attention, optimizer and distributed communication.",
+  "source_commit": "182486a047cc46a474109f36dfd058dbc33d727c",
+  "base_commit": "db5cca3f2f529557a50dc9c76d116469dfbbdb32",
+  "hardware": "1x NVIDIA H200",
+  "image": "public.ecr.aws/whitecircle/halo:hopper-1.3.0",
+  "torch": "2.11.0+cu130",
+  "triton": "3.6.0",
+  "seed": 4263,
+  "input": "One random batch, hidden size 2048, 16 key heads, 32 value heads, key and value width 128, FP32 parameters under BF16 autocast. Each row is one causal sequence with offsets [0, length].",
+  "procedure": "Seven synchronized CUDA-event samples after three warm-ups on each side. Base calls Halo's eager operation, head calls the registered candidate, base-repeat restores the eager control. The layer and its inputs are shared. Backward starts from the same random output gradient each time. allocated_gib is peak PyTorch allocated memory, including resident parameters and inputs.",
+  "measurements": [
+    {
+      "length": 1024,
+      "side": "base",
+      "step_ms": 6.878111839294434,
+      "kernel_ms": 2.1837759017944336,
+      "allocated_gib": 0.5956063270568848,
+      "samples": [
+        {
+          "step_ms": 6.717376232147217,
+          "kernel_ms": 2.1392641067504883,
+          "allocated_gib": 0.5956063270568848
+        },
+        {
+          "step_ms": 6.764927864074707,
+          "kernel_ms": 2.2834560871124268,
+          "allocated_gib": 0.5956063270568848
+        },
+        {
+          "step_ms": 7.130144119262695,
+          "kernel_ms": 2.104640007019043,
+          "allocated_gib": 0.5956063270568848
+        },
+        {
+          "step_ms": 7.453023910522461,
+          "kernel_ms": 2.360095977783203,
+          "allocated_gib": 0.5956063270568848
+        },
+        {
+          "step_ms": 6.68828821182251,
+          "kernel_ms": 2.1837759017944336,
+          "allocated_gib": 0.5956063270568848
+        },
+        {
+          "step_ms": 7.060959815979004,
+          "kernel_ms": 2.1247360706329346,
+          "allocated_gib": 0.5956063270568848
+        },
+        {
+          "step_ms": 6.878111839294434,
+          "kernel_ms": 2.243743896484375,
+          "allocated_gib": 0.5956063270568848
+        }
+      ]
+    },
+    {
+      "length": 1024,
+      "side": "head",
+      "step_ms": 4.758687973022461,
+      "kernel_ms": 0.1958719938993454,
+      "allocated_gib": 0.43921756744384766,
+      "samples": [
+        {
+          "step_ms": 4.814911842346191,
+          "kernel_ms": 0.19948799908161163,
+          "allocated_gib": 0.43921756744384766
+        },
+        {
+          "step_ms": 5.2603840827941895,
+          "kernel_ms": 0.22182400524616241,
+          "allocated_gib": 0.43921756744384766
+        },
+        {
+          "step_ms": 4.6594557762146,
+          "kernel_ms": 0.19459199905395508,
+          "allocated_gib": 0.43921756744384766
+        },
+        {
+          "step_ms": 4.665952205657959,
+          "kernel_ms": 0.1939840018749237,
+          "allocated_gib": 0.43921756744384766
+        },
+        {
+          "step_ms": 4.758687973022461,
+          "kernel_ms": 0.1958719938993454,
+          "allocated_gib": 0.43921756744384766
+        },
+        {
+          "step_ms": 4.731232166290283,
+          "kernel_ms": 0.19884799420833588,
+          "allocated_gib": 0.43921756744384766
+        },
+        {
+          "step_ms": 4.794943809509277,
+          "kernel_ms": 0.1942719966173172,
+          "allocated_gib": 0.43921756744384766
+        }
+      ]
+    },
+    {
+      "length": 1024,
+      "side": "base-repeat",
+      "step_ms": 7.183072090148926,
+      "kernel_ms": 2.1748158931732178,
+      "allocated_gib": 0.5956063270568848,
+      "samples": [
+        {
+          "step_ms": 7.360479831695557,
+          "kernel_ms": 2.2255680561065674,
+          "allocated_gib": 0.5956063270568848
+        },
+        {
+          "step_ms": 6.6757121086120605,
+          "kernel_ms": 2.1769919395446777,
+          "allocated_gib": 0.5956063270568848
+        },
+        {
+          "step_ms": 7.601920127868652,
+          "kernel_ms": 2.1344640254974365,
+          "allocated_gib": 0.5956063270568848
+        },
+        {
+          "step_ms": 6.636960029602051,
+          "kernel_ms": 2.132607936859131,
+          "allocated_gib": 0.5956063270568848
+        },
+        {
+          "step_ms": 6.910336017608643,
+          "kernel_ms": 2.1748158931732178,
+          "allocated_gib": 0.5956063270568848
+        },
+        {
+          "step_ms": 7.183072090148926,
+          "kernel_ms": 2.1624319553375244,
+          "allocated_gib": 0.5956063270568848
+        },
+        {
+          "step_ms": 7.326303958892822,
+          "kernel_ms": 2.8809280395507812,
+          "allocated_gib": 0.5956063270568848
+        }
+      ]
+    },
+    {
+      "length": 4096,
+      "side": "base",
+      "step_ms": 9.446975708007812,
+      "kernel_ms": 4.209440231323242,
+      "allocated_gib": 1.5829615592956543,
+      "samples": [
+        {
+          "step_ms": 9.99561595916748,
+          "kernel_ms": 4.196928024291992,
+          "allocated_gib": 1.5829615592956543
+        },
+        {
+          "step_ms": 9.446975708007812,
+          "kernel_ms": 4.209440231323242,
+          "allocated_gib": 1.5829615592956543
+        },
+        {
+          "step_ms": 9.401823997497559,
+          "kernel_ms": 4.21670389175415,
+          "allocated_gib": 1.5829615592956543
+        },
+        {
+          "step_ms": 9.547904014587402,
+          "kernel_ms": 4.2435197830200195,
+          "allocated_gib": 1.5829615592956543
+        },
+        {
+          "step_ms": 9.646464347839355,
+          "kernel_ms": 4.218560218811035,
+          "allocated_gib": 1.5829615592956543
+        },
+        {
+          "step_ms": 9.405823707580566,
+          "kernel_ms": 4.200767993927002,
+          "allocated_gib": 1.5829615592956543
+        },
+        {
+          "step_ms": 9.386943817138672,
+          "kernel_ms": 4.20908784866333,
+          "allocated_gib": 1.5829615592956543
+        }
+      ]
+    },
+    {
+      "length": 4096,
+      "side": "head",
+      "step_ms": 5.1842241287231445,
+      "kernel_ms": 0.376800000667572,
+      "allocated_gib": 0.9574193954467773,
+      "samples": [
+        {
+          "step_ms": 5.055391788482666,
+          "kernel_ms": 0.3741759955883026,
+          "allocated_gib": 0.9574193954467773
+        },
+        {
+          "step_ms": 5.5415358543396,
+          "kernel_ms": 0.37859201431274414,
+          "allocated_gib": 0.9574193954467773
+        },
+        {
+          "step_ms": 5.1842241287231445,
+          "kernel_ms": 0.3757439851760864,
+          "allocated_gib": 0.9574193954467773
+        },
+        {
+          "step_ms": 5.115359783172607,
+          "kernel_ms": 0.3787199854850769,
+          "allocated_gib": 0.9574193954467773
+        },
+        {
+          "step_ms": 5.105535984039307,
+          "kernel_ms": 0.376800000667572,
+          "allocated_gib": 0.9574193954467773
+        },
+        {
+          "step_ms": 5.217184066772461,
+          "kernel_ms": 0.3781439960002899,
+          "allocated_gib": 0.9574193954467773
+        },
+        {
+          "step_ms": 5.478879928588867,
+          "kernel_ms": 0.3758080005645752,
+          "allocated_gib": 0.9574193954467773
+        }
+      ]
+    },
+    {
+      "length": 4096,
+      "side": "base-repeat",
+      "step_ms": 9.456416130065918,
+      "kernel_ms": 4.225152015686035,
+      "allocated_gib": 1.5829615592956543,
+      "samples": [
+        {
+          "step_ms": 10.11081600189209,
+          "kernel_ms": 4.3851518630981445,
+          "allocated_gib": 1.5829615592956543
+        },
+        {
+          "step_ms": 9.64022445678711,
+          "kernel_ms": 4.218656063079834,
+          "allocated_gib": 1.5829615592956543
+        },
+        {
+          "step_ms": 9.455743789672852,
+          "kernel_ms": 4.226816177368164,
+          "allocated_gib": 1.5829615592956543
+        },
+        {
+          "step_ms": 9.406559944152832,
+          "kernel_ms": 4.196224212646484,
+          "allocated_gib": 1.5829615592956543
+        },
+        {
+          "step_ms": 9.456416130065918,
+          "kernel_ms": 4.225152015686035,
+          "allocated_gib": 1.5829615592956543
+        },
+        {
+          "step_ms": 9.377087593078613,
+          "kernel_ms": 4.20963191986084,
+          "allocated_gib": 1.5829615592956543
+        },
+        {
+          "step_ms": 11.188511848449707,
+          "kernel_ms": 4.683167934417725,
+          "allocated_gib": 1.5829615592956543
+        }
+      ]
+    },
+    {
+      "length": 8192,
+      "side": "base",
+      "step_ms": 16.339807510375977,
+      "kernel_ms": 8.389472007751465,
+      "allocated_gib": 2.3674678802490234,
+      "samples": [
+        {
+          "step_ms": 16.339807510375977,
+          "kernel_ms": 8.352895736694336,
+          "allocated_gib": 2.3674678802490234
+        },
+        {
+          "step_ms": 16.18707275390625,
+          "kernel_ms": 8.357312202453613,
+          "allocated_gib": 2.3674678802490234
+        },
+        {
+          "step_ms": 16.184127807617188,
+          "kernel_ms": 8.389472007751465,
+          "allocated_gib": 2.3674678802490234
+        },
+        {
+          "step_ms": 16.402591705322266,
+          "kernel_ms": 8.426912307739258,
+          "allocated_gib": 2.3674678802490234
+        },
+        {
+          "step_ms": 16.42697525024414,
+          "kernel_ms": 8.430432319641113,
+          "allocated_gib": 2.3674678802490234
+        },
+        {
+          "step_ms": 16.104511260986328,
+          "kernel_ms": 8.352224349975586,
+          "allocated_gib": 2.3674678802490234
+        },
+        {
+          "step_ms": 16.49977684020996,
+          "kernel_ms": 8.451807975769043,
+          "allocated_gib": 2.3674678802490234
+        }
+      ]
+    },
+    {
+      "length": 8192,
+      "side": "head",
+      "step_ms": 8.36070442199707,
+      "kernel_ms": 0.7208960056304932,
+      "allocated_gib": 1.6483550071716309,
+      "samples": [
+        {
+          "step_ms": 8.386367797851562,
+          "kernel_ms": 0.72188800573349,
+          "allocated_gib": 1.6483550071716309
+        },
+        {
+          "step_ms": 8.415552139282227,
+          "kernel_ms": 0.7196800112724304,
+          "allocated_gib": 1.6483550071716309
+        },
+        {
+          "step_ms": 8.337504386901855,
+          "kernel_ms": 0.7202879786491394,
+          "allocated_gib": 1.6483550071716309
+        },
+        {
+          "step_ms": 8.379648208618164,
+          "kernel_ms": 0.7208960056304932,
+          "allocated_gib": 1.6483550071716309
+        },
+        {
+          "step_ms": 8.352319717407227,
+          "kernel_ms": 0.7210879921913147,
+          "allocated_gib": 1.6483550071716309
+        },
+        {
+          "step_ms": 8.336959838867188,
+          "kernel_ms": 0.7192959785461426,
+          "allocated_gib": 1.6483550071716309
+        },
+        {
+          "step_ms": 8.36070442199707,
+          "kernel_ms": 0.7242559790611267,
+          "allocated_gib": 1.6483550071716309
+        }
+      ]
+    },
+    {
+      "length": 8192,
+      "side": "base-repeat",
+      "step_ms": 16.131263732910156,
+      "kernel_ms": 8.366239547729492,
+      "allocated_gib": 2.3674678802490234,
+      "samples": [
+        {
+          "step_ms": 16.093568801879883,
+          "kernel_ms": 8.334464073181152,
+          "allocated_gib": 2.3674678802490234
+        },
+        {
+          "step_ms": 16.053600311279297,
+          "kernel_ms": 8.391743659973145,
+          "allocated_gib": 2.3674678802490234
+        },
+        {
+          "step_ms": 16.168895721435547,
+          "kernel_ms": 8.388352394104004,
+          "allocated_gib": 2.3674678802490234
+        },
+        {
+          "step_ms": 16.131263732910156,
+          "kernel_ms": 8.390687942504883,
+          "allocated_gib": 2.3674678802490234
+        },
+        {
+          "step_ms": 16.13580894470215,
+          "kernel_ms": 8.351167678833008,
+          "allocated_gib": 2.3674678802490234
+        },
+        {
+          "step_ms": 16.020416259765625,
+          "kernel_ms": 8.366239547729492,
+          "allocated_gib": 2.3674678802490234
+        },
+        {
+          "step_ms": 16.19055938720703,
+          "kernel_ms": 8.364480018615723,
+          "allocated_gib": 2.3674678802490234
+        }
+      ]
+    }
+  ],
+  "parity": {
+    "reference": "Halo eager with FP32 arithmetic at the operator's casts; separate token-by-token FP32 recurrence",
+    "max_direct_relative_l2": 2.90409e-05,
+    "direct_cases": [
+      "dense",
+      "packed with value-first state",
+      "strided packed metadata"
+    ],
+    "minimum_recurrence_gradient_cosine": 0.99999,
+    "worst_recurrence_gradient_relative_l2": 0.00456,
+    "worst_recurrence_gradient": "dk"
+  }
+}
