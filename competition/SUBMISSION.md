@@ -15,7 +15,7 @@ update this file in the same commit as the manifest, and state no number here th
 
 ## What changed and why
 
-The Muse Glimmer text decoder uses a Triton kernel to compute centered RMSNorm and add its result to the residual. After attention the same kernel also computes the pre-MLP norm. The backward pass combines the gradients from both residual paths and preserves the activation rounding at their junction.
+The Muse Glimmer text decoder uses a Triton kernel to compute centered RMSNorm and add its result to the residual. After attention the same kernel also computes the pre-MLP norm. The backward pass combines both residual gradients and preserves activation rounding at their junction. Additional kernels normalize the decoder input, queries and keys, and compute the SiLU gate multiplication in the MLP.
 
 ## Result
 

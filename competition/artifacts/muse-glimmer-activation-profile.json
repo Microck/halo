@@ -1,0 +1,78 @@
+{
+  "gpu": "NVIDIA H200",
+  "row": "muse-glimmer-30b-sft-lora-1gpu",
+  "base_commit": "db5cca3f2f529557a50dc9c76d116469dfbbdb32",
+  "candidate_commit": "819d0e707bcbfdc1078141957932fcae9e19ce69",
+  "previous_candidate_commit": "f9aad4812eb848354fba189052d7a4a09d7eed42",
+  "gpu_parity": {
+    "status": "pass",
+    "checks": {
+      "torch.float32/qk": true,
+      "torch.float32/input": true,
+      "torch.float32/swiglu": true,
+      "torch.float32/256/False": true,
+      "torch.float32/256/True": true,
+      "torch.float32/6656/False": true,
+      "torch.float32/6656/True": true,
+      "torch.bfloat16/qk": true,
+      "torch.bfloat16/input": true,
+      "torch.bfloat16/swiglu": true,
+      "torch.bfloat16/256/False": true,
+      "torch.bfloat16/256/True": true,
+      "torch.bfloat16/6656/False": true,
+      "torch.bfloat16/6656/True": true,
+      "finite gradients for 25 updates": true
+    },
+    "metrics": {}
+  },
+  "training_step_profile": {
+    "source": "Stock optimizer step 4, including checkpoint replay and autograd backward. The original trace is summarized in muse-glimmer-h200-pilot.json. GEMM roles follow the decoder linear calls in the initial and replayed forwards and Kineto forward/backward flow links.",
+    "point": "8192x1",
+    "previously_reported_device_ms": 995.636799,
+    "additional_device_ms": {
+      "copy/cast/memset": 8.381821,
+      "other elementwise and reductions": 319.726802,
+      "gemm-forward-base": 543.477908,
+      "dropout": 135.438599,
+      "gemm-forward-A": 15.075934,
+      "gemm-forward-B": 16.427668,
+      "optimizer": 14.878628,
+      "gemm-recompute-base": 543.730165,
+      "gemm-recompute-A": 14.988536,
+      "gemm-recompute-B": 16.359414,
+      "gemm-backward-B": 29.098919,
+      "gemm-backward-A": 30.326975,
+      "gemm-backward-base": 542.707592
+    },
+    "trace_device_union_ms": 3225.941,
+    "trace_first_to_last_device_activity_ms": 3364.792
+  },
+  "short_point_pilot": {
+    "point": "1024x1",
+    "scope": "Separate stock and candidate measure processes with two reserved CPU cores. Diagnostic hooks are absent from both interleaved comparisons.",
+    "observations": {
+      "base": {
+        "generation_2_gc_s_by_step": {
+          "15": 0.6310878920000107
+        },
+        "step_1_triton_compiles": 2,
+        "step_1_triton_compile_s": 1.4562202070000012,
+        "measured_window_triton_compiles": 0,
+        "measured_window_dataloader_next_s": 0.003858332999953973,
+        "allocation_retries": 0
+      },
+      "head": {
+        "generation_2_gc_s_by_step": {
+          "17": 0.5784746470000073
+        },
+        "step_1_triton_compiles": 12,
+        "step_1_triton_compile_s": 2.8298564920000047,
+        "measured_window_triton_compiles": 0,
+        "measured_window_dataloader_next_s": 0.0028681949999622702,
+        "allocation_retries": 0
+      }
+    }
+  },
+  "comparison_cpu_cores": 4,
+  "comparison_thread_limit": 2
+}

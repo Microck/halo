@@ -31,10 +31,10 @@ track: "opt-meta"
 partner_tracks: []
 
 # One line naming what you did, for example "Fused MoE router removes two host syncs per layer".
-title: "Fused centered RMSNorm and residual additions for Muse Glimmer LoRA"
+title: "Fused decoder norms, residual additions and SwiGLU for Muse Glimmer LoRA"
 
 # What you changed, where, and why it is better. Anyone can read it once you push this file to your public fork.
-description: "Triton computes frozen centered RMSNorm and the residual add together, including the optional pre-MLP norm. The custom backward preserves the residual gradient."
+description: "Triton combines centered RMSNorm with the decoder residual additions and pre-MLP norm. Custom forward and backward kernels also handle frozen input normalization, unweighted query/key normalization and SwiGLU."
 
 # The commit of whitecircle/halo's competition branch that your work starts from: 40 lowercase hex
 # characters. It has to be a Halo commit, not one of your own. setup.sh fills it in. Everything between it
@@ -158,6 +158,8 @@ writeup: ""         # address of your writeup on your HuggingFace Space or on Lo
 artifacts:
   - "competition/artifacts/muse-glimmer-h200-pilot.json"
   - "competition/artifacts/muse-glimmer-h200-two-point.json"
+  - "competition/artifacts/muse-glimmer-activation-profile.json"
+  - "competition/artifacts/muse-glimmer-h200-iteration-two.json"
 agents: []          # coding agents used: - {name: "Claude Code", model: "..."}
 notes: ""           # free form: anything else the judges should know
 limitations: ""     # free form: where it does not help, what it costs, what you did not test
