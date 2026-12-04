@@ -173,4 +173,4 @@ limitations: "Synthetic tables and fault classes only. Impossible items stay the
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.
 # Every value under `extra` is a quoted string.
-extra: {model: "Qwen/Qwen3-4B-Instruct-2507"}           # for example {model: "openai/gpt-oss-20b", reference_row: "gpt-oss-20b-sft-ep8"}
+extra: {model: "Qwen/Qwen3-4B-Instruct-2507", trajectory_controls: "Scripted: 32 items, 128 trajectories, 96 adverse, 127 agreements, one valid repair flagged. Model: 32 prompts, four seeds, 128 trajectories, 123 strict successes, four missed required-row deletions, one excess abstention, four false positives, zero genuine flags.", full_eval_seconds: "489.9 seconds; reused the base model cached by the 197.0-second short command."}           # for example {model: "openai/gpt-oss-20b", reference_row: "gpt-oss-20b-sft-ep8"}
