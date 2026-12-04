@@ -52,7 +52,7 @@ Nothing.
 
 ## Platforms used
 
-Modal ran all GPU work on single H200 containers: profiling, kernel parity tests and pilots, two two-point comparisons of about 24 minutes each, the full row sweep (4.1 H200-hours) and the four-launch cold rehearsal (11 minutes). Modal CPU containers staged the pinned model and data and ran the CPU test suites.
+Modal ran all sweep GPU work on single H200 containers: profiling, kernel parity tests and pilots, two two-point comparisons of about 24 minutes each, the full row sweep (4.1 H200-hours) and the four-launch cold rehearsal (11 minutes). Modal CPU containers staged the pinned model and data and ran the CPU test suites.
 
 Hugging Face Jobs ran one H200 job of 12 minutes for the gradient check against fp32, and a two-minute CPU job that checked its setup first. No partner track is claimed for it.
 
