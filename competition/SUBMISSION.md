@@ -54,6 +54,8 @@ Nothing.
 
 Modal ran all GPU work on single H200 containers: profiling, kernel parity tests and pilots, two two-point comparisons of about 24 minutes each, the full row sweep (4.1 H200-hours) and the four-launch cold rehearsal (11 minutes). Modal CPU containers staged the pinned model and data and ran the CPU test suites.
 
+Hugging Face Jobs ran one H200 job of 12 minutes for the gradient check against fp32, and a two-minute CPU job that checked its setup first. No partner track is claimed for it.
+
 ## Limits
 
 The row has 12 entries and nine distinct shapes were measured. At 16384 tokens, batch 1 was the largest fitting batch, so both 16384 entries are one launch. At 32768 tokens, both checkouts exceeded H200 memory even at batch 1.
@@ -62,7 +64,11 @@ The kernels run only on one GPU in float32 or bfloat16, and the decoder-norm ker
 
 The cold rehearsal ran the command above twice per side, interleaved, on one H200 from an empty scratch root and Hugging Face cache, in 660 s.
 
-The kit checks compare data, batch digests, step-1 loss and the loss trajectory; they do not compare gradients. The printed step-1 gradient norm matches the base at 1024x1, 2048x1 and 4096x1 but is lower on the head at the other six shapes, for example 4.3 against 1.1 at 16384x1, while mean losses and median gradient norms over the 25 steps agree.
+The kit checks compare data, batch digests, step-1 loss and the loss trajectory; they do not compare gradients. The printed step-1 gradient norm differs from the base's at six of the nine shapes (for example 1.1 on the head against 4.3 on the base at 16384x1), while mean losses and median gradient norms over the 25 steps agree.
+
+A separate run on one H200 compared the step-1 LoRA gradients on the first batch with an fp32 reference at 8192x1, 16384x1 and 8192x2 (`competition/artifacts/gradient-parity-model-scale.json`, described in the `.md` beside it). With dropout on, the fused gradients were closer to the reference than the stock bf16 ones at all three: relative L2 0.40, 0.53 and 0.70 against 1.51, 3.87 and 0.86, and cosine 0.93, 0.85 and 0.71 against 0.50, 0.20 and 0.62. With dropout off the result was the same. Neither bf16 path matches fp32, and the reference keeps the attention core in bf16.
+
+The repository's CPU test of the fused decoder runs only the stock fallback, since the kernels need a GPU, and the GPU parity tests use small random inputs. The run above is the model-scale evidence.
 
 ## Acknowledgment
 
