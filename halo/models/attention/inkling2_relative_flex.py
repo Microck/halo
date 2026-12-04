@@ -44,9 +44,9 @@ _TILE = 128
 _MIN_ROW_LENGTH = _TILE + 1
 
 # Every call has one shape family per attention signature (heads, widths, relative extent and scaling of the layer; all
-# inputs requiring grad or none) and per batch class (one row, several), so it compiles twice per signature, a training
-# and a forward-only graph, both at warm-up for one row; a run of several rows per batch compiles its pair at its first
-# step. Dynamic, so each micro-batch's length and batch size reuse the graph.
+# inputs requiring grad or none) and per batch class (one row, several), so it compiles a training and a forward-only
+# graph per signature and batch class, all four at warm-up (``warm_inkling2_relative_flex_kernels``). Dynamic, so each
+# micro-batch's length and batch size reuse the graph.
 _compiled_flex = torch.compile(flex_attention, dynamic=True)
 # Compiled, the mask function fuses into the block reduction, so no dense ``[q_len, kv_len]`` mask is built.
 _compiled_block_mask = torch.compile(create_block_mask, dynamic=True)

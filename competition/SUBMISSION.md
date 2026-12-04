@@ -12,9 +12,11 @@
 
 ## What changed and why
 
-Four Triton kernels replace chains of eager ops in the Inkling 2 family, each as one forward and one closed-form backward in fp32. `halo/kernels/fused_glu.py` computes the softcapped SwiGLU over the packed `[gate | up]` expert output; the expert-parallel MoE layers use it once a bit-exact probe shows the module computes that formula. `halo/kernels/inkling2_residual.py` fuses the block and message attention residuals over the stacked block states, so the RMS-normed stack is never materialized, and fuses the Mini message gate's normed input and its tanh mix. In `halo/models/attention/inkling2_relative_flex.py`, a padded batch makes one FlexAttention call with a per-batch block mask instead of one call per row. Fewer kernel launches and fewer materialized intermediates make each step faster and lower peak memory at every measured point.
+Four Triton kernels replace chains of eager ops in the Inkling 2 family, each as one forward and one closed-form backward in fp32. `halo/kernels/fused_glu.py` computes the softcapped SwiGLU over the packed `[gate | up]` expert output; the expert-parallel MoE layers use it once a bit-exact probe shows the module computes that formula. `halo/kernels/inkling2_residual.py` fuses the block and message attention residuals over the stacked block states, so the RMS-normed stack is never materialized, and fuses the Mini message gate's normed input and its tanh mix. In `halo/models/attention/inkling2_relative_flex.py`, a padded batch makes one FlexAttention call with a per-batch block mask instead of one call per row. The design expects fewer kernel launches and fewer materialized intermediates to make each step faster and lower peak memory; the table below gives the measured rate and memory at each point.
 
-In an earlier B200 run at 1024x1 with routing and gate weights pinned, the head matches the base bit for bit when its kernels run their eager forms. Against an fp64 reference, the step-1 LoRA gradient has relative L2 1.488 on the base eager path and 0.399 on the fused head.
+In an earlier B200 run at 1024x1 with routing and gate weights pinned, the head matches the base bit for bit when its kernels run their eager forms. Against an fp64 reference, the step-1 LoRA gradient has relative L2 1.488 on the base eager path and 0.399 on the fused head. The raw output of that run and a profiler summary of the base are in `competition/artifacts/dev-b200/`; neither is part of the judged result.
+
+The change's own CPU test files (`tests/cpu/kernels/test_inkling2_residual.py`, `tests/cpu/models/test_inkling2_softcapped_glu.py`, `tests/cpu/models/test_inkling2_relative_flex.py`) hold 45 tests. With the other five Inkling 2 CPU test files, 88 tests pass in the Halo image.
 
 ## Result
 
@@ -41,7 +43,7 @@ No point is slower. The full report and per-launch result are in `competition/ar
 python scripts/benchmarks/reference/compare.py measure inkling2-mini-sft-lora-1gpu --point 4096x1
 ```
 
-One H200. From an empty Hub cache and scratch root the first launch, with the 19 GB model download, the data build and kernel compiles, took 190 s; later launches take about 90 to 100 s.
+`compare.py measure` runs one launch of one tree, the checkout it is run from, so run it once in a base checkout and once in a head checkout. One H200. From an empty Hub cache and scratch root the first launch, with the 19 GB model download, the data build and kernel compiles, took 190 s; later launches take about 90 to 100 s. `competition/artifacts/cold-rehearsal.json` records that rehearsal: base, head and base again, with seconds, rate, peak memory and losses for each launch.
 
 ## What it builds on
 

@@ -1,0 +1,99 @@
+{
+ "what": "Cold rehearsal of the manifest's run.command on one H200, from an empty Hugging Face cache and an empty scratch root, with no Hugging Face token in the environment. Taken from the job's own output files (per-launch measure.json, the step record and nvidia-smi).",
+ "row": "inkling2-mini-sft-lora-1gpu",
+ "point": "4096x1",
+ "command": "python scripts/benchmarks/reference/compare.py measure inkling2-mini-sft-lora-1gpu --point 4096x1",
+ "image": "Halo public hopper image 1.3.0",
+ "hardware": {
+  "gpu": "NVIDIA H200",
+  "memory_total": "143771 MiB",
+  "driver": "595.112.13",
+  "count": 1
+ },
+ "commits": {
+  "base": "db5cca3f2f529557a50dc9c76d116469dfbbdb32",
+  "head": "6d3c7d27165699d1317ad257269e4a6a51659145"
+ },
+ "start_state": {
+  "model_cached": false,
+  "scratch_root": "empty",
+  "hf_token": "absent"
+ },
+ "launches": [
+  {
+   "order": 1,
+   "launch": "base-1",
+   "tree": "base",
+   "rc": 0,
+   "command_seconds": 189.6,
+   "measure_seconds": 122.9,
+   "rate_tokens_per_s": 2676.71369032835,
+   "time_to_first_step_s": 82.46,
+   "peak_mem_allocated_gib": 66.7356,
+   "peak_mem_reserved_gib": 68.5195,
+   "step1_loss": 1.2130169868469238,
+   "last_step": 25,
+   "last_loss": 0.5624438524246216,
+   "batch_digests_sha256": "979e095fce3753e625767aaad8a5210691398d2d988b078601aea163f21d0756",
+   "data_sha256": {
+    "4096": "23bf9867b820d52e14d26c253c8aa59d031240f31ccdff0e8cfe6c70fcd667f0"
+   },
+   "gpu_name": "NVIDIA H200",
+   "world_size": 1
+  },
+  {
+   "order": 2,
+   "launch": "head-1",
+   "tree": "head",
+   "rc": 0,
+   "command_seconds": 97.9,
+   "measure_seconds": 94.6,
+   "rate_tokens_per_s": 3989.0838539165297,
+   "time_to_first_step_s": 65.78,
+   "peak_mem_allocated_gib": 63.0579,
+   "peak_mem_reserved_gib": 64.7891,
+   "step1_loss": 1.2128641605377197,
+   "last_step": 25,
+   "last_loss": 0.5625267028808594,
+   "batch_digests_sha256": "979e095fce3753e625767aaad8a5210691398d2d988b078601aea163f21d0756",
+   "data_sha256": {
+    "4096": "23bf9867b820d52e14d26c253c8aa59d031240f31ccdff0e8cfe6c70fcd667f0"
+   },
+   "gpu_name": "NVIDIA H200",
+   "world_size": 1
+  },
+  {
+   "order": 3,
+   "launch": "base-2",
+   "tree": "base",
+   "rc": 0,
+   "command_seconds": 89.1,
+   "measure_seconds": 85.9,
+   "rate_tokens_per_s": 2677.5510016974977,
+   "time_to_first_step_s": 45.68,
+   "peak_mem_allocated_gib": 66.7356,
+   "peak_mem_reserved_gib": 68.5391,
+   "step1_loss": 1.2130169868469238,
+   "last_step": 25,
+   "last_loss": 0.5624438524246216,
+   "batch_digests_sha256": "979e095fce3753e625767aaad8a5210691398d2d988b078601aea163f21d0756",
+   "data_sha256": {
+    "4096": "23bf9867b820d52e14d26c253c8aa59d031240f31ccdff0e8cfe6c70fcd667f0"
+   },
+   "gpu_name": "NVIDIA H200",
+   "world_size": 1
+  }
+ ],
+ "checks": {
+  "same_batch_digests_all_launches": true,
+  "same_kit_hashes_all_launches": true,
+  "base_runs_identical_losses": true,
+  "note": "compare.py measure does not run the kit's loss checks (compare.py run does); the losses and digests are recorded here as measured."
+ },
+ "not_run": [
+  {
+   "launch": "head-2",
+   "reason": "skipped by the job's time guard: 73 s of budget left, 110 s required; deliberately not rerun"
+  }
+ ]
+}
