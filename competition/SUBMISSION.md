@@ -14,7 +14,7 @@
 
 Four Triton kernels replace chains of eager ops in the Inkling 2 family, each as one forward and one closed-form backward in fp32. `halo/kernels/fused_glu.py` computes the softcapped SwiGLU over the packed `[gate | up]` expert output; the expert-parallel MoE layers use it once a bit-exact probe shows the module computes that formula. `halo/kernels/inkling2_residual.py` fuses the block and message attention residuals over the stacked block states, so the RMS-normed stack is never materialized, and fuses the Mini message gate's normed input and its tanh mix. In `halo/models/attention/inkling2_relative_flex.py`, a padded batch makes one FlexAttention call with a per-batch block mask instead of one call per row. Fewer kernel launches and fewer materialized intermediates make each step faster and lower peak memory at every measured point.
 
-With routing and gate weights pinned on one B200 at 1024x1, the head matches the base bit for bit when its kernels run their eager forms. Against an fp64 reference, the step-1 LoRA gradient has relative L2 1.488 on the base eager path and 0.399 on the fused head.
+In an earlier B200 run at 1024x1 with routing and gate weights pinned, the head matches the base bit for bit when its kernels run their eager forms. Against an fp64 reference, the step-1 LoRA gradient has relative L2 1.488 on the base eager path and 0.399 on the fused head.
 
 ## Result
 
@@ -41,7 +41,7 @@ No point is slower. The full report and per-launch result are in `competition/ar
 python scripts/benchmarks/reference/compare.py measure inkling2-mini-sft-lora-1gpu --point 4096x1
 ```
 
-One H200. About 4 minutes from a cold start.
+One H200. From an empty Hub cache and scratch root the first launch, with the 19 GB model download, the data build and kernel compiles, took 190 s; later launches take about 90 to 100 s.
 
 ## What it builds on
 
@@ -49,7 +49,7 @@ Nothing.
 
 ## Limits
 
-seq 32k does not fit on one H200 on the base or the head, so it is not measured. Only H200 is measured for this result. The 4-minute figure is an estimate: no cold 4096x1 rehearsal has run on H200, and a warm 4096x1 launch takes 85 s on the base and 73 s on the head. The batched FlexAttention path only runs at batch 2 and above.
+The row names 12 points. seq 32k fits on one H200 on neither the base nor the head, so it is not measured, and seq 16k fits only at batch 1, so its largest-batch point is the same launch. The gain is the geometric mean over the 9 distinct points both sides fit. Only H200 is measured for this result. The gradient parity figures above come from an earlier B200 run that is not part of the result; on H200 every repeat passed the kit's loss checks. The batched FlexAttention path only runs at batch 2 and above. The fused residual kernels have no switch to turn them off on CUDA; `HALO_FUSED_GLU=0` turns off the GLU kernel only.
 
 ## Acknowledgment
 
