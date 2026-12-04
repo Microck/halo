@@ -1,15 +1,6 @@
-"""Triton kernels for Inkling 2's fp32 residual paths, each an autograd function:
-
-- the block (and Inkling-2-Mini's message) attention residual, where every token's learned queries attend over its
-  RMS-normed block states, and
-- Inkling-2-Mini's message gate, ``(1 - tanh(forget)) * hidden + tanh(gain) * message``, as its two elementwise halves
-  around the gate projections: the normed ``[hidden | message]`` input and the tanh mix.
-
-The eager forms materialize the stacked states in fp32, their norm and every product as tensors of their own, and keep
-them for the backward. Here one program reads a token's inputs and writes its output, every intermediate in fp32
-registers, and the backward recomputes the norms and softmax weights from the inputs the graph already holds. Every
-token is one program's work with no atomic, so a run is repeatable; the hidden size is a runtime argument, so one
-compile serves every width and row count."""
+"""Triton autograd kernels for Inkling 2 block attention residuals and the Inkling-2-Mini message gate.
+Each program computes one token's residual in fp32 registers. The backward pass recomputes norms and attention
+weights from the saved inputs. The hidden width is a runtime argument."""
 
 from __future__ import annotations
 
