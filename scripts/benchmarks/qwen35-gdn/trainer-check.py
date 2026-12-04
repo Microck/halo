@@ -31,6 +31,8 @@ ROW = {
         "revision": "8049631c405ae6576f93f445c6b8166f76f5505a",
     },
     "nproc": 1,
+    # One fixed point, so the kit sizes the canonical rows for exactly its batch.
+    "max_batch_probe": 1,
 }
 ORDER = ("base", "head", "head", "base", "base", "head")
 
