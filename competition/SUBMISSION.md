@@ -1,15 +1,15 @@
 # Qwen3.5 gated delta backward on Hopper
 
-The custom Qwen3.5-0.8B SFT workload reached **1.299× the baseline throughput** across twelve points on one H200. This is the geometric mean after applying Halo’s per-point timing-noise rule, and every point cleared its timing-noise margin. Each launch is scored by the median time of updates 3–8 and each point by the median of three launches. The sweep ran when launches were scored by the mean of updates 3–8, which gave 1.307×; `scripts/benchmarks/qwen35-gdn/rescore.py` rebuilds every number in the manifest from the same per-update times in the sweep logs. The table gives the median-scored reductions in whole-step time.
+The custom Qwen3.5-0.8B SFT workload reached **1.2995× the baseline throughput** across twelve points on one H200. This is the geometric mean after applying Halo’s per-point timing-noise rule, and every point cleared its timing-noise margin. Each launch is scored by the median time of updates 3–8 and each point by the median of three launches. The sweep ran when launches were scored by the mean of updates 3–8, which gave 1.307×; `scripts/benchmarks/qwen35-gdn/rescore.py` rebuilds every number in the manifest from the same per-update times in the sweep logs. The table gives the median-scored reductions in whole-step time.
 
 | Tokens | Batch 1 time saved | Largest base batch | Time saved at that batch |
 |---:|---:|---:|---:|
-| 1,024 | 17.2% | 91 | 24.8% |
-| 2,048 | 16.1% | 46 | 24.1% |
-| 4,096 | 18.6% | 23 | 23.3% |
-| 8,192 | 32.3% | 11 | 23.7% |
-| 16,384 | 27.4% | 5 | 21.1% |
-| 32,768 | 22.7% | 2 | 23.2% |
+| 1,024 | 17.2% | 91 | 24.9% |
+| 2,048 | 16.2% | 46 | 24.1% |
+| 4,096 | 18.7% | 23 | 23.4% |
+| 8,192 | 32.3% | 11 | 23.8% |
+| 16,384 | 27.5% | 5 | 21.1% |
+| 32,768 | 22.8% | 2 | 23.2% |
 
 The FLA release in the Hopper image refuses its fused gated delta backward on SM90. Halo’s baseline uses eager Torch at that call. The replacement computes the causal score gradient once per chunk and value head. A second Triton kernel reuses it across key tiles. FLA retains control of dispatch on other hardware.
 
