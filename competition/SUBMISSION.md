@@ -11,7 +11,7 @@ update this file in the same commit as the manifest, and state no number here th
 - Reference row (optimization tracks): muse-glimmer-30b-sft-lora-1gpu
 - Best-use tracks: modal
 - Team lead: @Microck
-- Branch of the public fork that holds the final code: <!-- for example work -->
+- Branch of the public fork that holds the final code: opt/meta-glimmer-fused-kernels
 
 ## What changed and why
 
@@ -48,13 +48,21 @@ Hardware: one NVIDIA H200.
 
 <!-- Anyone else's published work you reused, with links, or "nothing". The same entries as builds_on. -->
 
+Nothing.
+
 ## Platforms used
 
-Modal supplied CPU containers for staging and an H200 for the single-container sweep. A separate H200 ran the four cold-rehearsal launches.
+Modal ran all GPU work on single H200 containers: profiling, kernel parity tests and pilots, two two-point comparisons of about 24 minutes each, the full row sweep (4.1 H200-hours) and the four-launch cold rehearsal (11 minutes). Modal CPU containers staged the pinned model and data and ran the CPU test suites.
 
 ## Limits
 
-At 32768 tokens, both checkouts exceeded H200 memory even at batch 1. At 16384 tokens, batch 1 was the largest fitting batch.
+The row has 12 entries and nine distinct shapes were measured. At 16384 tokens, batch 1 was the largest fitting batch, so both 16384 entries are one launch. At 32768 tokens, both checkouts exceeded H200 memory even at batch 1.
+
+The kernels run only on one GPU in float32 or bfloat16, and the decoder-norm kernels also need frozen norm weights. Other cases fall back to the stock code, and `HALO_MUSE_FUSED_KERNELS=0` turns the kernels off. Full fine-tuning of the norms, multi-GPU layouts and float16 were not measured.
+
+The cold rehearsal ran the command above twice per side, interleaved, on one H200 from an empty scratch root and Hugging Face cache, in 660 s.
+
+The kit checks compare data, batch digests, step-1 loss and the loss trajectory; they do not compare gradients. The printed step-1 gradient norm matches the base at 1024x1, 2048x1 and 4096x1 but is lower on the head at the other six shapes, for example 4.3 against 1.1 at 16384x1, while mean losses and median gradient norms over the 25 steps agree.
 
 ## Acknowledgment
 
