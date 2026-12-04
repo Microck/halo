@@ -6,7 +6,7 @@ Halo trained a Qwen LoRA adapter on 2,000 procedural expert traces. The model in
 
 On one H200 in the Halo vLLM image, strict success rose from **36.67% to 82.50%** on independently generated fresh families and from **49.33% to 96.17%** on held-out families. Both arms used seeds 1, 2 and 3, temperature 0.7, top-p 0.8, up to 20 turns and 2,048 tokens per turn. The paired gains were +45.8 points (95% interval 39.3 to 52.4) and +46.8 (41.2 to 52.5). GSM8K fell from 94.67% to 93.73% on its first 250 items (interval -3.6 to +1.7 points). [Halo-image results](artifacts/csv-repair-stage1-halo-vllm.json) · [Earlier A100](artifacts/csv-repair-stage1-eval.json) · [Upstream-image H200](artifacts/csv-repair-stage1-h200.json)
 
-The tables and faults were synthetic. On held-out items, 49% of notes phrases and 24% of ticket phrases also occurred in training, against about 0% on fresh items. Impossible-case success fell from 85.6% on held-out families to 65.6% on fresh ones. The experiment included no ablation, IFEval measurement or attached coding trajectories.
+The tables and faults were synthetic. On held-out items, 49% of notes phrases and 24% of ticket phrases also occurred in training, against about 0% on fresh items. Impossible-case success fell from 85.6% on held-out families to 65.6% on fresh ones. The experiment included no ablation or IFEval measurement.
 
 ## Why training stopped at Stage 1
 
