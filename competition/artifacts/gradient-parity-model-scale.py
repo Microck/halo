@@ -21,6 +21,7 @@ import sys
 import time
 
 import torch
+import torch.nn.functional as F
 
 REVISION = "1297fd7dfeac4598948a5d15886968435c81c2b7"
 VARIANTS = [
@@ -58,9 +59,9 @@ class Modes:
     """Switches the loaded model between the fused, stock and fp32 variants and LoRA dropout on or off."""
 
     def __init__(self, model):
-        from transformers.modeling_utils import ALL_ATTENTION_FUNCTIONS
+        from transformers.modeling_utils import ALL_ATTENTION_FUNCTIONS  # noqa: PLC0415
 
-        from halo.models.families import muse_glimmer as fam
+        from halo.models.families import muse_glimmer as fam  # noqa: PLC0415
 
         fused = (fam._FusedGlimmerLayer, fam._FusedGlimmerMLP, fam._FusedQKNorm)
         self.swapped = [(m, type(m)) for m in model.modules() if type(m) in fused]
@@ -85,8 +86,6 @@ class Modes:
             self._fp32_on()
 
     def _fp32_on(self):
-        import torch.nn.functional as F
-
         orig_linear = F.linear
 
         def linear(x, w, b=None):
@@ -144,7 +143,7 @@ def compare(a, b):
 
 
 def install(trainer, out_path, result):
-    from transformers import TrainerCallback
+    from transformers import TrainerCallback  # noqa: PLC0415
 
     model = trainer.model
     modes = Modes(model)
@@ -181,7 +180,7 @@ def install(trainer, out_path, result):
             for _, p in modes.trainable:
                 p.grad = None
             torch.cuda.empty_cache()
-            print(f"DIAG variant {k} OOM: {str(error)[:200]}", flush=True)
+            print(f"DIAG variant {k} OOM: {str(error)[:200]}", flush=True)  # noqa: T201
             return torch.zeros((), device=batch["input_ids"].device)
         torch.cuda.synchronize()
         state["steps"].append(
@@ -216,7 +215,7 @@ def install(trainer, out_path, result):
                 for n, p in modes.trainable:
                     p.data = state["snap"][n].clone()
             modes.set(*VARIANTS[k])
-            print(f"DIAG step {k} variant {result['variants'][k]}", flush=True)
+            print(f"DIAG step {k} variant {result['variants'][k]}", flush=True)  # noqa: T201
 
         def on_pre_optimizer_step(self, args, st, control, **kwargs):
             k = st.global_step
@@ -271,7 +270,7 @@ def install(trainer, out_path, result):
         result["comparisons"] = {key: compare(g[a], g[b]) for key, (a, b) in pairs.items() if a in g and b in g}
         with open(out_path, "w") as f:
             json.dump(result, f, indent=1)
-        print("DIAG wrote", out_path, flush=True)
+        print("DIAG wrote", out_path, flush=True)  # noqa: T201
 
     return finish
 
@@ -280,17 +279,18 @@ def main():
     if sys.argv[1] == "--check":
         cfg = sys.argv[2]
         mod = load_sft()
-        from transformers import TrainerCallback  # noqa: F401
-        from transformers.modeling_utils import ALL_ATTENTION_FUNCTIONS  # noqa: F401
+        from transformers import TrainerCallback  # noqa: F401, PLC0415
+        from transformers.modeling_utils import ALL_ATTENTION_FUNCTIONS  # noqa: F401, PLC0415
 
-        from halo.models.families import muse_glimmer as fam
+        from halo.models.families import muse_glimmer as fam  # noqa: PLC0415
 
         for cls in (fam._FusedGlimmerLayer, fam._FusedGlimmerMLP, fam._FusedQKNorm):
             assert cls.__mro__[1].__module__.startswith("transformers.models.muse_glimmer"), cls
         assert callable(torch.get_float32_matmul_precision)
-        text = open(cfg).read()
+        with open(cfg) as f:
+            text = f.read()
         assert "${" not in text and "max_steps: 6" in text, cfg
-        print("CHECK ok", mod.__name__, len(text), flush=True)
+        print("CHECK ok", mod.__name__, len(text), flush=True)  # noqa: T201
         return
     cfg, out_path = sys.argv[1], sys.argv[2]
     mod = load_sft()
