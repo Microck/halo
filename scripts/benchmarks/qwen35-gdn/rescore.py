@@ -62,7 +62,9 @@ def main(directory: Path) -> None:
         arms = launches[(point["seq"], point["batch"], point["kind"])]
         assert [len(arms[side]) for side in ("base", "head")] == [3, 3]
         # The logs must hold the launches result.json scored: same samples, same mean-scored gain.
-        assert all(r["samples"] == s["samples"] for side in arms for r, s in zip(arms[side], point["runs"][side]))
+        assert all(
+            r["samples"] == s["samples"] for side in arms for r, s in zip(arms[side], point["runs"][side], strict=True)
+        )
         assert math.isclose(judge(arms, statistics.mean)["gain"], point["gain"], rel_tol=1e-12)
         losses = {side: [[s["loss"] for s in r["samples"]] for r in runs] for side, runs in arms.items()}
         checks_pass = (
@@ -72,8 +74,14 @@ def main(directory: Path) -> None:
             and len({r["batch_sha256"] for runs in arms.values() for r in runs}) == 1
         )
         points.append(
-            {"seq": point["seq"], "batch": point["batch"], "kind": point["kind"], "checks_pass": checks_pass,
-             "median_scored": judge(arms, statistics.median), "mean_scored": judge(arms, statistics.mean)}
+            {
+                "seq": point["seq"],
+                "batch": point["batch"],
+                "kind": point["kind"],
+                "checks_pass": checks_pass,
+                "median_scored": judge(arms, statistics.median),
+                "mean_scored": judge(arms, statistics.mean),
+            }
         )
     summary = {
         "scoring": "median of updates 3 to 8 per launch, median of 3 launches per side, kit noise rule",

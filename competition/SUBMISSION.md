@@ -1,15 +1,15 @@
 # Qwen3.5 gated delta backward on Hopper
 
-The custom Qwen3.5-0.8B SFT workload reached **1.307× the baseline throughput** across twelve points on one H200. This is the geometric mean after applying Halo’s per-point timing-noise rule. Every point cleared its timing-noise margin. The table gives raw reductions in whole-step time.
+The custom Qwen3.5-0.8B SFT workload reached **1.299× the baseline throughput** across twelve points on one H200. This is the geometric mean after applying Halo’s per-point timing-noise rule, and every point cleared its timing-noise margin. Each launch is scored by the median time of updates 3–8 and each point by the median of three launches. The sweep ran when launches were scored by the mean of updates 3–8, which gave 1.306×; `scripts/benchmarks/qwen35-gdn/rescore.py` rebuilds every number in the manifest from the same per-update times in the sweep logs. The table gives the median-scored reductions in whole-step time.
 
 | Tokens | Batch 1 time saved | Largest base batch | Time saved at that batch |
 |---:|---:|---:|---:|
-| 1,024 | 17.1% | 91 | 26.6% |
-| 2,048 | 14.9% | 46 | 25.5% |
-| 4,096 | 18.7% | 23 | 24.5% |
-| 8,192 | 32.0% | 11 | 25.5% |
-| 16,384 | 27.5% | 5 | 21.9% |
-| 32,768 | 22.8% | 2 | 23.2% |
+| 1,024 | 17.2% | 91 | 24.8% |
+| 2,048 | 16.1% | 46 | 24.1% |
+| 4,096 | 18.6% | 23 | 23.3% |
+| 8,192 | 32.3% | 11 | 23.7% |
+| 16,384 | 27.4% | 5 | 21.1% |
+| 32,768 | 22.7% | 2 | 23.2% |
 
 The FLA release in the Hopper image refuses its fused gated delta backward on SM90. Halo’s baseline uses eager Torch at that call. The replacement computes the causal score gradient once per chunk and value head. A second Triton kernel reuses it across key tiles. FLA retains control of dispatch on other hardware.
 
@@ -19,7 +19,9 @@ Each checkout trained rank-16 attention LoRA on identical masked UltraChat rows.
 
 The checkpoint was chosen after a pilot of one launch per side at 1,024 and 8,192 tokens, batch one, on three Qwen3.5 checkpoints without a reference row. Whole-step time fell 30.2% and 32.2% on 0.8B, 18.5% and 22.2% on 4B, and 20.3% and 14.8% on 27B. The sweep used 0.8B, which had the largest gain and the shortest launches. The pilot records are in `competition/artifacts/dense-sft/selection.json`.
 
-The representative 8,192-token, batch-one command is in `competition/submission.yaml`. It runs from either clean checkout in `public.ecr.aws/whitecircle/halo:hopper-1.3.0`. The two base and two candidate cold launches took 8.44 minutes in total. Each cold launch started from an empty cache and built its corpus in the same process. Their mean times over updates 3–8 were 351 and 348 ms on the base and 413 and 259 ms on the candidate, and their per-launch median update times were 312 and 307 ms against 229 and 217 ms. Update 7 was slow in all four cold launches, and update 8 of the first candidate launch took 1.13 s. The complete sweep driver and pinned workload are in `scripts/benchmarks/qwen35-gdn/`. Raw rates, losses, timing samples, memory probes and logs are in `competition/artifacts/dense-sft/`.
+The representative 8,192-token, batch-one command is in `competition/submission.yaml`. It runs from either clean checkout in `public.ecr.aws/whitecircle/halo:hopper-1.3.0`. A cold rehearsal ran it three times on each checkout, alternating base and candidate, each launch with empty Hugging Face, Triton and CUDA caches and its corpus built in the same process. The six launches took 10.8 minutes. The candidate ran at 1.413× the base throughput, against a timing-noise margin of 4.7%, and median update times were 284 to 290 ms on the base and 198 to 203 ms on the candidate. Update 7 was slow in every cold launch, by about 200 ms on both checkouts, and median scoring leaves it out. An earlier cold rehearsal of the mean-scored command, two launches per checkout, gave mean times of 351 and 348 ms on the base and 413 and 259 ms on the candidate, because one candidate launch had a 1.13 s update 8; that result is kept in `competition/artifacts/dense-sft/cold.json`. The complete sweep driver and pinned workload are in `scripts/benchmarks/qwen35-gdn/`. Raw rates, losses, timing samples, memory probes and logs are in `competition/artifacts/dense-sft/`.
+
+The same point also ran through Halo’s own trainer: `scripts/training/sft.py`, unchanged on each checkout, under the kit’s `recording.py`, with the config in `scripts/benchmarks/qwen35-gdn/trainer-lora.yaml` and canonical rows built by the kit’s `data.py` (`scripts/benchmarks/qwen35-gdn/trainer-check.py`). It used the same model and LoRA targets, 8,192 tokens at batch one and 25 steps per launch, timed from step 6 as on a reference row, with three launches per checkout in one job. The candidate ran at 1.451× the base throughput (35,894 to 36,236 against 24,480 to 25,539 tokens per second), against a timing-noise margin of 5.7%. Batch digests matched, and the step-one loss, per-step loss band and mean-loss checks passed. Results and logs are in `competition/artifacts/dense-sft/trainer-check.json` and `trainer-check-logs.tar.gz`.
 
 ## Transfer and scope
 

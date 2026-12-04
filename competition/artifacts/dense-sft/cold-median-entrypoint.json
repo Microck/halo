@@ -1,0 +1,12 @@
+[
+  {
+    "checkout": "base",
+    "command_sha256": "7b3ee90c1111013259bb095aa986e11bacf1d92ec5efa6750a1b1e76ea2cc665",
+    "reached_cuda_boundary": true
+  },
+  {
+    "checkout": "head",
+    "command_sha256": "7b3ee90c1111013259bb095aa986e11bacf1d92ec5efa6750a1b1e76ea2cc665",
+    "reached_cuda_boundary": true
+  }
+]
