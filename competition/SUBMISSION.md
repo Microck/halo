@@ -1,6 +1,6 @@
 # CSV import repair on Qwen3-4B
 
-Track: `ft-hf`. Model: `Qwen/Qwen3-4B-Instruct-2507`. Team lead: @Microck. Submission branch: `ft/hf-qwen3-csv-repair`.
+Track: `ft-hf`. Model: `Qwen/Qwen3-4B-Instruct-2507`. Team lead: @Microck. Submission branch: `ft/hf-qwen3-csv-repair-release`.
 
 The model repairs a failed CSV import with tools to inspect rows, read the schema and source notes, apply edits and run a validator. It can also report that the import is already valid or cannot be repaired. The hidden grader requires the right final status, exact reference tables, an untouched validator and zero unintended edits. The adapter learned from 2,000 procedural expert traces.
 
@@ -30,16 +30,35 @@ The four-way control used the same final text on every trajectory. The scorer al
 
 On 32 frozen dev prompts, the Stage 1 adapter generated four trajectories per prompt. All 2,517 events received verdicts. The hidden grader accepted 123 of 128 trajectories. Four failures came from deleting a required row in the same payroll import: the two rows shared an ID but had different payment methods. The scorer allowed all four. The fifth failure was an unnecessary abstention. The scorer's four flags all occurred on a valid repair at the message “The preview changes only those rows. Applying it.” All four seeds received the same verdict within each prompt. With zero correctly flagged trajectories out of 128, the experiment stopped before RL training. Stage 1 is the submitted adapter. [Model-generated headroom results](artifacts/csv-repair-stage2-headroom.json)
 
-## Reproduce
+## Rerunning the evaluation
 
-Both commands run in Halo's vLLM image, `public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0`, with nothing installed and no token once the Hub repositories are public. The model can edit the Python validator, so use an unprivileged runtime without credentials or host mounts. `run.command` scores the base model and the adapter on the held-out split with one seed. On one H200 it took 197 seconds, including the base model download. The full evaluation, three seeds on both splits with the controls, took 490 seconds more and writes per-item episodes and control predictions under `$TMPDIR/csv-repair-eval` (default `/tmp/csv-repair-eval`):
+Run in Halo's vLLM image, `public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0`, on one GPU, with nothing installed and no token once the Hub repositories are public. The model can edit the Python validator, so use an unprivileged runtime without credentials or host mounts. Pinned revisions: base model `Qwen/Qwen3-4B-Instruct-2507` at `cdbee75f17c01a7cc42f958dc650907174af0554`, adapter at `fd72c1cea90bcb34509fdef366a8d47685a9c554`, data and evaluator at `d3f3bc79d73244f9a27d0a2175f09913cf53a2c0`. Sampling: temperature 0.7, top-p 0.8, at most 20 turns and 2,048 tokens per turn, Hermes tool-call parser, and a per-episode seed of `seed * 100003 + item index`, so one seed run alone repeats that seed of a 3-seed run. Both arms share one vLLM server.
 
 ```bash
-fixtures=$(hf download Microck/csv-import-repair --repo-type dataset --revision c2e8d04101fe0f42b4d0a49a2012bae110021600 --quiet) && \
-  adapter=$(hf download Microck/qwen3-4b-csv-repair-lora --revision 12f64c2197f857834c39451010f88b5138fc297c --quiet) && \
-  cd "$fixtures" && \
-  python3 -m scripts.csv_repair.run_eval --items eval/test_items.jsonl eval/fresh_items.jsonl --adapter "$adapter" --seeds 1 2 3 --controls --out "${TMPDIR:-/tmp}/csv-repair-eval"
+fixtures=$(hf download Microck/csv-import-repair --repo-type dataset --revision d3f3bc79d73244f9a27d0a2175f09913cf53a2c0 --quiet)
+adapter=$(hf download Microck/qwen3-4b-csv-repair-lora --revision fd72c1cea90bcb34509fdef366a8d47685a9c554 --quiet)
+cd "$fixtures"
+ITEMS="eval/test_items.jsonl eval/fresh_items.jsonl"
+# (a) headline, finetune.eval_command: both arms, 3 seeds, both splits and the controls
+python3 -m scripts.csv_repair.run_eval --items $ITEMS --adapter "$adapter" --seeds 1 2 3 --controls --out "${TMPDIR:-/tmp}/csv-repair-eval"
+# (b) base model alone
+python3 -m scripts.csv_repair.run_eval --items $ITEMS --seeds 1 2 3 --controls --out "${TMPDIR:-/tmp}/csv-repair-base"
+# (c) adapter alone
+python3 -m scripts.csv_repair.run_eval --items $ITEMS --adapter "$adapter" --adapter-only --seeds 1 2 3 --controls --out "${TMPDIR:-/tmp}/csv-repair-adapter"
+# (d) one seed: --seeds 1, --seeds 2 or --seeds 3, on any of the three commands above
+python3 -m scripts.csv_repair.run_eval --items $ITEMS --adapter "$adapter" --seeds 2 --controls --out "${TMPDIR:-/tmp}/csv-repair-seed2"
 ```
+
+`report.json` in the output directory holds per-seed values and the mean and standard deviation over seeds for each model and item file, and each episode is saved with its grade. `run.command` is the held-out split with one seed; on one H200 it took 197 seconds, including the base model download, and the full evaluation took 490 seconds.
+
+(e) Fresh items. Both generators take a new seed; the released items are `generator --split test --seed 1` and `fresh_generator --seed 9001`. From the root of this repository:
+
+```bash
+python3 -m scripts.csv_repair.generator --split test --count 200 --seed 2 --out /tmp/test_seed2.jsonl
+python3 -m scripts.csv_repair.fresh_generator --count 200 --seed 9002 --out /tmp/fresh_seed9002.jsonl
+```
+
+Pass the new files to `--items` in (a) to (d). Output files are named after each item file's name, so give each file a distinct name. `--split test` draws only from the four schema families kept out of training.
 
 The manifest holds the Halo training command and the saved evaluation, training and data-audit reports. The tables and fault classes are synthetic. Strict success on impossible cases drops from 85.6% on held-out families to 65.6% on fresh families. No ablation was run, IFEval was not measured, and no agent trajectories are attached.
 

@@ -7,6 +7,8 @@ controls, and writes a ``report.json`` with per-seed and mean numbers.
     python -m scripts.csv_repair.run_eval --items data/test_items.jsonl data/fresh_items.jsonl \\
         --adapter <adapter dir or HF repo> --seeds 1 2 3 --out results/
 
+``--adapter-only`` scores the adapter alone; without ``--adapter`` only the base model is scored.
+
 The server command is printed and saved in the report. Needs ``vllm`` and ``openai``, both in the vLLM image.
 """
 
@@ -71,6 +73,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--items", nargs="+", required=True)
     parser.add_argument("--adapter", default="", help="LoRA adapter dir or HF repo; omit to score the base model only")
+    parser.add_argument("--adapter-only", action="store_true", help="score the adapter but not the base model")
     parser.add_argument("--seeds", nargs="+", type=int, default=[1, 2, 3])
     parser.add_argument("--controls", action="store_true", help="also run the GSM8K and tool-use controls")
     parser.add_argument("--gsm8k", type=int, default=250)
@@ -78,6 +81,8 @@ def main() -> None:
     parser.add_argument("--concurrency", type=int, default=48)
     parser.add_argument("--out", required=True)
     args = parser.parse_args()
+    if args.adapter_only and not args.adapter:
+        parser.error("--adapter-only needs --adapter")
 
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -89,7 +94,7 @@ def main() -> None:
         )
     try:
         wait_ready(args.port, proc)
-        models = [BASE_MODEL] + ([ADAPTER_NAME] if args.adapter else [])
+        models = ([] if args.adapter_only else [BASE_MODEL]) + ([ADAPTER_NAME] if args.adapter else [])
         report: dict = {"server_command": " ".join(cmd), "seeds": args.seeds, "runs": []}
         for seed in args.seeds:
             for model in models:
