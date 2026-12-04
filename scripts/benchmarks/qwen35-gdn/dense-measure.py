@@ -98,7 +98,8 @@ def measure(model, revision, corpus, seq, batch, steps):
                 "peak_gib": torch.cuda.max_memory_allocated() / 2**30,
             }
         )
-    seconds = statistics.mean(s["seconds"] for s in samples[2:]) if steps > 2 else samples[-1]["seconds"]
+    # Median of updates 3 onward, so one slow update (cold caches, host noise) cannot move the score.
+    seconds = statistics.median(s["seconds"] for s in samples[2:]) if steps > 2 else samples[-1]["seconds"]
     return {
         "model": model,
         "revision": revision,
