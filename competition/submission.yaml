@@ -154,7 +154,7 @@ final_review: false
 #   3. Upload the archive to a Hugging Face repository, public by your final submission, and list its
 #      https://huggingface.co/ address here. An archive under 10 MB can be committed instead: list its path,
 #      for example trajectories.tar.gz.
-trajectories: []
+trajectories: ["competition/trajectories.tar.gz"]
 builds_on: []       # anyone else's published work you reused. You only get credit for what you add on top.
 writeup: ""         # address of your writeup on your HuggingFace Space or on Lovable, open to anyone
                     # without signing in. Required with final_review: true. Keep it online until results
@@ -162,9 +162,9 @@ writeup: ""         # address of your writeup on your HuggingFace Space or on Lo
                     # reproduce, third-party materials, your team lead (Team lead: @your-github-handle), and
                     # a "Platforms used" section.
 artifacts: ["competition/artifacts/tokenization-diagnostic.json", "competition/artifacts/result.json", "competition/artifacts/report.txt", "competition/artifacts/benchmark-transcript.log"]
-agents: [{name: "Codex", model: "GPT-6.2 Astra"}]
+agents: [{name: "Codex", model: "GPT-6.2 Astra"}, {name: "Claude Code", model: "claude-opus-5-5"}, {name: "Claude Code", model: "claude-fable-5-2"}]
 notes: ""           # free form: anything else the judges should know
-limitations: ""     # free form: where it does not help, what it costs, what you did not test
+limitations: "Measured on one reference row: the Mistral Small 4 tokenizer, the first 100,000 rows of FineWeb-Edu sample-10BT, 16 map workers on 16 pinned CPUs and batches of 512 documents. Other tokenizers, worker counts, batch sizes and datasets were not measured. Batching applies only in text mode with the hf tokenizer backend and a fast tokenizer; chat mode, VLM rows and the other backends keep the per-row path and gain nothing from it. The Arrow filter replaces the row filter in every mode, but its speed was measured only on this row. The tokenizer and sample loads stay in the clock unchanged, and packing runs outside the clock with no timing claim. Memory was not measured: each worker now holds the token IDs of up to 512 untruncated documents at once."
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.
 # Every value under `extra` is a quoted string.
