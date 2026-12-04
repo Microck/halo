@@ -17,7 +17,9 @@ The FLA release in the Hopper image refuses its fused gated delta backward on SM
 
 Each checkout trained rank-16 attention LoRA on identical masked UltraChat rows. Each point has three fresh launches per side with the same seed. The timed window covers updates 3–8, including gradient clipping and AdamW. Per-step loss bands, mean-loss checks and input digests passed at every point. Each maximum batch has a recorded base OOM at the next integer batch.
 
-The representative 8,192-token, batch-one command is in `competition/submission.yaml`. It runs from either clean checkout in `public.ecr.aws/whitecircle/halo:hopper-1.3.0`. The two base and two candidate cold launches took 8.44 minutes in total. The complete sweep driver and pinned workload are in `scripts/benchmarks/qwen35-gdn/`. Raw rates, losses, timing samples, memory probes and logs are in `competition/artifacts/dense-sft/`.
+The checkpoint was chosen after a pilot of one launch per side at 1,024 and 8,192 tokens, batch one, on three Qwen3.5 checkpoints without a reference row. Whole-step time fell 30.2% and 32.2% on 0.8B, 18.5% and 22.2% on 4B, and 20.3% and 14.8% on 27B. The sweep used 0.8B, which had the largest gain and the shortest launches. The pilot records are in `competition/artifacts/dense-sft/selection.json`.
+
+The representative 8,192-token, batch-one command is in `competition/submission.yaml`. It runs from either clean checkout in `public.ecr.aws/whitecircle/halo:hopper-1.3.0`. The two base and two candidate cold launches took 8.44 minutes in total. Each cold launch started from an empty cache and built its corpus in the same process. Their mean times over updates 3–8 were 351 and 348 ms on the base and 413 and 259 ms on the candidate, and their per-launch median update times were 312 and 307 ms against 229 and 217 ms. Update 7 was slow in all four cold launches, and update 8 of the first candidate launch took 1.13 s. The complete sweep driver and pinned workload are in `scripts/benchmarks/qwen35-gdn/`. Raw rates, losses, timing samples, memory probes and logs are in `competition/artifacts/dense-sft/`.
 
 ## Transfer and scope
 

@@ -302,7 +302,7 @@ writeup: ""         # address of your writeup on your HuggingFace Space or on Lo
                     # reproduce, third-party materials, your team lead (Team lead: @your-github-handle), and
                     # a "Platforms used" section.
 artifacts: ["competition/artifacts/dense-sft/cold-entrypoint.json", "competition/artifacts/dense-sft/cold.json", "competition/artifacts/dense-sft/launch-logs.tar.gz", "competition/artifacts/dense-sft/result.json", "competition/artifacts/dense-sft/selection.json", "competition/artifacts/dense-sft/transfer-35b.json", "competition/artifacts/gdn-layer-profile.json"]
-agents: [{name: "Codex", model: "gpt-6.2-astra"}]          # coding agents used: - {name: "Claude Code", model: "..."}
+agents: [{name: "Codex", model: "gpt-6.2-astra"}, {name: "Claude Code", model: "claude-opus-5-5"}]          # coding agents used: - {name: "Claude Code", model: "..."}
 notes: "The representative command includes the benchmark source inline so it runs from an isolated checkout of either commit. Its copy in scripts/benchmarks/qwen35-gdn/dense-measure.py is the source used for the sweep."
 limitations: "Measured on one H200 with the public Hopper 1.3.0 image. The fast path covers BF16 or FP16 input heads of width 128, FP32 gates and 64-token chunks. The transfer measurement uses a frozen base with LoRA on one rank. Full fine-tuning with EP8 was outside this experiment."
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
