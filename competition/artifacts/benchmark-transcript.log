@@ -1,0 +1,49 @@
+Five-repeat benchmark
+HARDWARE NVIDIA H100 80GB HBM3, 620.70.06, 81089 MiB CPUS [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+CGROUP /sys/fs/cgroup/cpu/cpu.cfs_quota_us 1600000
+CGROUP /sys/fs/cgroup/cpu/cpu.cfs_period_us 100000
+OVERLAY 0b9474523d5581577dd633153e31e61b9d1a5b74 db5cca3f2f529557a50dc9c76d116469dfbbdb32 /workspace/halo/__init__.py
+OVERLAY db5cca3f2f529557a50dc9c76d116469dfbbdb32 db5cca3f2f529557a50dc9c76d116469dfbbdb32 /workspace/halo/__init__.py
+OVERLAY 0b9474523d5581577dd633153e31e61b9d1a5b74 db5cca3f2f529557a50dc9c76d116469dfbbdb32 /workspace/halo/__init__.py
+START sweep
+DONE sweep 573.202
+START report
+DONE report 3.184
+sample/base-1 {'tokenize_s': 22.881, 'load_s': 2.744, 'tokens_per_second': 4573199.573597047, 'content_sha256': '2302182d59ddcbff38381957cfbe464e72e473f94ac58835da16a0c783154a82', 'total_tokens': 104641091}
+sample/base-2 {'tokenize_s': 22.879, 'load_s': 2.78, 'tokens_per_second': 4573771.876007192, 'content_sha256': '2302182d59ddcbff38381957cfbe464e72e473f94ac58835da16a0c783154a82', 'total_tokens': 104641091}
+sample/base-3 {'tokenize_s': 22.891, 'load_s': 2.669, 'tokens_per_second': 4571303.896206218, 'content_sha256': '2302182d59ddcbff38381957cfbe464e72e473f94ac58835da16a0c783154a82', 'total_tokens': 104641091}
+sample/base-4 {'tokenize_s': 23.037, 'load_s': 2.667, 'tokens_per_second': 4542254.846692333, 'content_sha256': '2302182d59ddcbff38381957cfbe464e72e473f94ac58835da16a0c783154a82', 'total_tokens': 104641091}
+sample/base-5 {'tokenize_s': 24.605, 'load_s': 2.877, 'tokens_per_second': 4252872.068430517, 'content_sha256': '2302182d59ddcbff38381957cfbe464e72e473f94ac58835da16a0c783154a82', 'total_tokens': 104641091}
+sample/head-1 {'tokenize_s': 16.84, 'load_s': 2.594, 'tokens_per_second': 6213972.408003915, 'content_sha256': '2302182d59ddcbff38381957cfbe464e72e473f94ac58835da16a0c783154a82', 'total_tokens': 104641091}
+sample/head-2 {'tokenize_s': 17.348, 'load_s': 2.615, 'tokens_per_second': 6031875.65247734, 'content_sha256': '2302182d59ddcbff38381957cfbe464e72e473f94ac58835da16a0c783154a82', 'total_tokens': 104641091}
+sample/head-3 {'tokenize_s': 17.832, 'load_s': 2.921, 'tokens_per_second': 5868020.558921679, 'content_sha256': '2302182d59ddcbff38381957cfbe464e72e473f94ac58835da16a0c783154a82', 'total_tokens': 104641091}
+sample/head-4 {'tokenize_s': 16.998, 'load_s': 2.833, 'tokens_per_second': 6156036.73933885, 'content_sha256': '2302182d59ddcbff38381957cfbe464e72e473f94ac58835da16a0c783154a82', 'total_tokens': 104641091}
+sample/head-5 {'tokenize_s': 16.915, 'load_s': 2.627, 'tokens_per_second': 6186202.903391396, 'content_sha256': '2302182d59ddcbff38381957cfbe464e72e473f94ac58835da16a0c783154a82', 'total_tokens': 104641091}
+sample/warm-up-base {'tokenize_s': 23.482, 'load_s': 2.924, 'tokens_per_second': 4456152.527375591, 'content_sha256': '2302182d59ddcbff38381957cfbe464e72e473f94ac58835da16a0c783154a82', 'total_tokens': 104641091}
+sample/warm-up-head {'tokenize_s': 17.435, 'load_s': 2.785, 'tokens_per_second': 6001622.683973962, 'content_sha256': '2302182d59ddcbff38381957cfbe464e72e473f94ac58835da16a0c783154a82', 'total_tokens': 104641091}
+START conventions and preprocessing tests
+The sweep and report completed. The separate conventions and preprocessing tests reached the job timeout after both artifacts were written.
+
+Four-launch cold rehearsal
+HARDWARE NVIDIA H100 80GB HBM3, 620.70.06, 81089 MiB CPUS [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+CGROUP /sys/fs/cgroup/cpu/cpu.cfs_quota_us 1600000
+CGROUP /sys/fs/cgroup/cpu/cpu.cfs_period_us 100000
+OVERLAY 0b9474523d5581577dd633153e31e61b9d1a5b74 db5cca3f2f529557a50dc9c76d116469dfbbdb32 /workspace/halo/__init__.py
+OVERLAY 0b9474523d5581577dd633153e31e61b9d1a5b74 db5cca3f2f529557a50dc9c76d116469dfbbdb32 /workspace/halo/__init__.py
+START head-1
+DONE head-1 65.371
+head-1 {'tokenize_s': 16.026, 'load_s': 2.265, 'tokens_per_second': 6529653.589994596, 'content_sha256': '2302182d59ddcbff38381957cfbe464e72e473f94ac58835da16a0c783154a82', 'total_tokens': 104641091, 'seconds': 32.4, 'batch_digests_sha256': 'e9d042ae40e72f0aa2ef4b7bd7c3b31da081e2de6c58326f3dcd733cc5b410d9'}
+OVERLAY db5cca3f2f529557a50dc9c76d116469dfbbdb32 db5cca3f2f529557a50dc9c76d116469dfbbdb32 /workspace/halo/__init__.py
+START base-1
+DONE base-1 39.967
+base-1 {'tokenize_s': 20.639, 'load_s': 2.205, 'tokens_per_second': 5070126.495496391, 'content_sha256': '2302182d59ddcbff38381957cfbe464e72e473f94ac58835da16a0c783154a82', 'total_tokens': 104641091, 'seconds': 36.9, 'batch_digests_sha256': 'e9d042ae40e72f0aa2ef4b7bd7c3b31da081e2de6c58326f3dcd733cc5b410d9'}
+OVERLAY 0b9474523d5581577dd633153e31e61b9d1a5b74 db5cca3f2f529557a50dc9c76d116469dfbbdb32 /workspace/halo/__init__.py
+START head-2
+DONE head-2 35.539
+head-2 {'tokenize_s': 16.326, 'load_s': 2.223, 'tokens_per_second': 6409588.431747888, 'content_sha256': '2302182d59ddcbff38381957cfbe464e72e473f94ac58835da16a0c783154a82', 'total_tokens': 104641091, 'seconds': 32.5, 'batch_digests_sha256': 'e9d042ae40e72f0aa2ef4b7bd7c3b31da081e2de6c58326f3dcd733cc5b410d9'}
+OVERLAY db5cca3f2f529557a50dc9c76d116469dfbbdb32 db5cca3f2f529557a50dc9c76d116469dfbbdb32 /workspace/halo/__init__.py
+START base-2
+DONE base-2 41.572
+base-2 {'tokenize_s': 21.566, 'load_s': 2.381, 'tokens_per_second': 4852178.026499674, 'content_sha256': '2302182d59ddcbff38381957cfbe464e72e473f94ac58835da16a0c783154a82', 'total_tokens': 104641091, 'seconds': 38.4, 'batch_digests_sha256': 'e9d042ae40e72f0aa2ef4b7bd7c3b31da081e2de6c58326f3dcd733cc5b410d9'}
+
+Client wall time including startup and downloads: 236.290046 s

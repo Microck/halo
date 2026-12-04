@@ -161,7 +161,7 @@ writeup: ""         # address of your writeup on your HuggingFace Space or on Lo
                     # are out. Cover: what you did and why, method, results, how to
                     # reproduce, third-party materials, your team lead (Team lead: @your-github-handle), and
                     # a "Platforms used" section.
-artifacts: ["competition/artifacts/tokenization-diagnostic.json", "competition/artifacts/result.json", "competition/artifacts/report.txt"]
+artifacts: ["competition/artifacts/tokenization-diagnostic.json", "competition/artifacts/result.json", "competition/artifacts/report.txt", "competition/artifacts/benchmark-transcript.log"]
 agents: [{name: "Codex", model: "GPT-6.2 Astra"}]
 notes: ""           # free form: anything else the judges should know
 limitations: ""     # free form: where it does not help, what it costs, what you did not test
