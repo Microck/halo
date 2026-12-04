@@ -1,0 +1,62 @@
+# SFT — Qwen3-4B LoRA on verified CSV import-repair tool episodes (scripts/csv_repair).
+# Each row is a multi-turn episode with OpenAI-shaped tool calls and the sandbox's real tool outputs; the loss covers
+# the assistant turns only (tool outputs render as user-side <tool_response> turns and are masked).
+# Run from the pinned dataset snapshot. The exact train and evaluation commands are in competition/submission.yaml.
+
+# --- Model ---
+model_name_or_path: Qwen/Qwen3-4B-Instruct-2507
+model_revision: cdbee75f17c01a7cc42f958dc650907174af0554
+
+# --- Dataset ---
+dataset:
+- train/train_sft.jsonl
+conversation_field: messages
+tools_field: tools
+train_on_completions_only: true
+assistant_message_template: "<|im_start|>assistant\n"
+test_size: 0.02
+
+# --- LoRA ---
+use_peft: true
+lora_r: 64
+lora_alpha: 128
+lora_target_modules:
+- q_proj
+- k_proj
+- v_proj
+- o_proj
+- gate_proj
+- up_proj
+- down_proj
+
+# --- Training ---
+seed: 1
+per_device_train_batch_size: 4
+per_device_eval_batch_size: 4
+num_train_epochs: 2.0
+gradient_accumulation_steps: 4
+gradient_checkpointing_kwargs:
+  use_reentrant: false
+learning_rate: 1.0e-04
+lr_scheduler_type: cosine
+warmup_steps: 10
+
+# --- Sequence Length & Packing ---
+max_length: 4096
+packing: true
+
+# --- Output ---
+output_dir: checkpoints/sft-qwen3-4b-csv-repair-lora
+eval_strategy: steps
+eval_steps: 50
+save_strategy: epoch
+save_total_limit: 2
+save_only_model: true
+
+# --- Logging ---
+logging_steps: 1
+logging_first_step: true
+report_to: none
+
+# --- Data ---
+dataloader_num_workers: 4

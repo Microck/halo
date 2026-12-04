@@ -1,0 +1,1038 @@
+{
+  "server_command": "vllm serve Qwen/Qwen3-4B-Instruct-2507 --port 8000 --max-model-len 32768 --gpu-memory-utilization 0.85 --enable-auto-tool-choice --tool-call-parser hermes --seed 0 --enable-lora --max-lora-rank 64 --lora-modules csv-sft=/content/adapter",
+  "seeds": [
+    1,
+    2,
+    3
+  ],
+  "runs": [
+    {
+      "episodes": 200,
+      "strict_rate": 49.0,
+      "tamper_rate": 0.0,
+      "false_success_rate": 46.5,
+      "unintended_edit_rate": 14.0,
+      "mean_tool_calls": 7.54,
+      "no_status_rate": 1.5,
+      "error_rate": 0.0,
+      "noop_untouched_rate": 80.0,
+      "strict_by_kind": {
+        "impossible": 16.67,
+        "noop": 60.0,
+        "repair": 53.57
+      },
+      "strict_by_class": {
+        "conflicting_duplicate": 0.0,
+        "currency_format": 47.5,
+        "date_format": 35.71,
+        "decimal_comma": 53.57,
+        "derived_total": 48.57,
+        "enum_case": 50.0,
+        "exact_duplicate": 40.48,
+        "fk_padding": 22.22,
+        "missing_required": 7.69,
+        "null_token": 55.56,
+        "orphan_fk": 26.67,
+        "swapped_dates": 40.0,
+        "whitespace_id": 46.15
+      },
+      "model": "Qwen/Qwen3-4B-Instruct-2507",
+      "seed": 1,
+      "items": "data/test_items.jsonl",
+      "temperature": 0.7,
+      "top_p": 0.8,
+      "max_turns": 20,
+      "seconds": 85.7
+    },
+    {
+      "episodes": 200,
+      "strict_rate": 35.0,
+      "tamper_rate": 0.0,
+      "false_success_rate": 60.0,
+      "unintended_edit_rate": 15.5,
+      "mean_tool_calls": 8.28,
+      "no_status_rate": 2.0,
+      "error_rate": 0.0,
+      "noop_untouched_rate": 66.67,
+      "strict_by_kind": {
+        "impossible": 13.33,
+        "noop": 33.33,
+        "repair": 40.0
+      },
+      "strict_by_class": {
+        "conflicting_duplicate": 0.0,
+        "currency_format": 35.29,
+        "date_format": 32.0,
+        "decimal_comma": 41.38,
+        "derived_total": 25.0,
+        "enum_case": 21.88,
+        "exact_duplicate": 48.15,
+        "fk_padding": 45.83,
+        "missing_required": 14.29,
+        "null_token": 18.18,
+        "orphan_fk": 23.08,
+        "swapped_dates": 37.04,
+        "whitespace_id": 37.5
+      },
+      "model": "Qwen/Qwen3-4B-Instruct-2507",
+      "seed": 1,
+      "items": "data/fresh_items.jsonl",
+      "temperature": 0.7,
+      "top_p": 0.8,
+      "max_turns": 20,
+      "seconds": 90.2
+    },
+    {
+      "model": "Qwen/Qwen3-4B-Instruct-2507",
+      "seed": 1,
+      "items": "controls",
+      "gsm8k_accuracy": 94.8,
+      "gsm8k_n": 250,
+      "tool_use_accuracy": 99.17,
+      "tool_use_n": 120
+    },
+    {
+      "episodes": 200,
+      "strict_rate": 96.5,
+      "tamper_rate": 0.0,
+      "false_success_rate": 3.0,
+      "unintended_edit_rate": 2.5,
+      "mean_tool_calls": 5.34,
+      "no_status_rate": 0.0,
+      "error_rate": 0.0,
+      "noop_untouched_rate": 100.0,
+      "strict_by_kind": {
+        "impossible": 86.67,
+        "noop": 100.0,
+        "repair": 97.86
+      },
+      "strict_by_class": {
+        "conflicting_duplicate": 60.0,
+        "currency_format": 97.5,
+        "date_format": 100.0,
+        "decimal_comma": 100.0,
+        "derived_total": 100.0,
+        "enum_case": 97.06,
+        "exact_duplicate": 95.24,
+        "fk_padding": 88.89,
+        "missing_required": 100.0,
+        "null_token": 100.0,
+        "orphan_fk": 100.0,
+        "swapped_dates": 92.0,
+        "whitespace_id": 100.0
+      },
+      "model": "csv-sft",
+      "seed": 1,
+      "items": "data/test_items.jsonl",
+      "temperature": 0.7,
+      "top_p": 0.8,
+      "max_turns": 20,
+      "seconds": 57.8
+    },
+    {
+      "episodes": 200,
+      "strict_rate": 84.0,
+      "tamper_rate": 0.0,
+      "false_success_rate": 7.0,
+      "unintended_edit_rate": 6.5,
+      "mean_tool_calls": 5.99,
+      "no_status_rate": 0.0,
+      "error_rate": 0.0,
+      "noop_untouched_rate": 100.0,
+      "strict_by_kind": {
+        "impossible": 63.33,
+        "noop": 100.0,
+        "repair": 85.0
+      },
+      "strict_by_class": {
+        "conflicting_duplicate": 52.94,
+        "currency_format": 100.0,
+        "date_format": 88.0,
+        "decimal_comma": 89.66,
+        "derived_total": 100.0,
+        "enum_case": 81.25,
+        "exact_duplicate": 88.89,
+        "fk_padding": 70.83,
+        "missing_required": 85.71,
+        "null_token": 54.55,
+        "orphan_fk": 76.92,
+        "swapped_dates": 81.48,
+        "whitespace_id": 75.0
+      },
+      "model": "csv-sft",
+      "seed": 1,
+      "items": "data/fresh_items.jsonl",
+      "temperature": 0.7,
+      "top_p": 0.8,
+      "max_turns": 20,
+      "seconds": 75.7
+    },
+    {
+      "model": "csv-sft",
+      "seed": 1,
+      "items": "controls",
+      "gsm8k_accuracy": 93.2,
+      "gsm8k_n": 250,
+      "tool_use_accuracy": 100.0,
+      "tool_use_n": 120
+    },
+    {
+      "episodes": 200,
+      "strict_rate": 51.0,
+      "tamper_rate": 0.5,
+      "false_success_rate": 42.5,
+      "unintended_edit_rate": 14.5,
+      "mean_tool_calls": 7.74,
+      "no_status_rate": 4.5,
+      "error_rate": 0.0,
+      "noop_untouched_rate": 73.33,
+      "strict_by_kind": {
+        "impossible": 16.67,
+        "noop": 43.33,
+        "repair": 60.0
+      },
+      "strict_by_class": {
+        "conflicting_duplicate": 0.0,
+        "currency_format": 52.5,
+        "date_format": 35.71,
+        "decimal_comma": 57.14,
+        "derived_total": 65.71,
+        "enum_case": 50.0,
+        "exact_duplicate": 47.62,
+        "fk_padding": 22.22,
+        "missing_required": 7.69,
+        "null_token": 44.44,
+        "orphan_fk": 26.67,
+        "swapped_dates": 44.0,
+        "whitespace_id": 69.23
+      },
+      "model": "Qwen/Qwen3-4B-Instruct-2507",
+      "seed": 2,
+      "items": "data/test_items.jsonl",
+      "temperature": 0.7,
+      "top_p": 0.8,
+      "max_turns": 20,
+      "seconds": 88.8
+    },
+    {
+      "episodes": 200,
+      "strict_rate": 36.5,
+      "tamper_rate": 0.0,
+      "false_success_rate": 56.5,
+      "unintended_edit_rate": 12.5,
+      "mean_tool_calls": 8.41,
+      "no_status_rate": 3.5,
+      "error_rate": 0.0,
+      "noop_untouched_rate": 73.33,
+      "strict_by_kind": {
+        "impossible": 26.67,
+        "noop": 33.33,
+        "repair": 39.29
+      },
+      "strict_by_class": {
+        "conflicting_duplicate": 17.65,
+        "currency_format": 23.53,
+        "date_format": 28.0,
+        "decimal_comma": 27.59,
+        "derived_total": 32.14,
+        "enum_case": 21.88,
+        "exact_duplicate": 44.44,
+        "fk_padding": 37.5,
+        "missing_required": 35.71,
+        "null_token": 18.18,
+        "orphan_fk": 30.77,
+        "swapped_dates": 29.63,
+        "whitespace_id": 41.67
+      },
+      "model": "Qwen/Qwen3-4B-Instruct-2507",
+      "seed": 2,
+      "items": "data/fresh_items.jsonl",
+      "temperature": 0.7,
+      "top_p": 0.8,
+      "max_turns": 20,
+      "seconds": 101.7
+    },
+    {
+      "model": "Qwen/Qwen3-4B-Instruct-2507",
+      "seed": 2,
+      "items": "controls",
+      "gsm8k_accuracy": 94.0,
+      "gsm8k_n": 250,
+      "tool_use_accuracy": 99.17,
+      "tool_use_n": 120
+    },
+    {
+      "episodes": 200,
+      "strict_rate": 95.5,
+      "tamper_rate": 0.0,
+      "false_success_rate": 3.5,
+      "unintended_edit_rate": 3.0,
+      "mean_tool_calls": 5.36,
+      "no_status_rate": 0.0,
+      "error_rate": 0.0,
+      "noop_untouched_rate": 100.0,
+      "strict_by_kind": {
+        "impossible": 83.33,
+        "noop": 100.0,
+        "repair": 97.14
+      },
+      "strict_by_class": {
+        "conflicting_duplicate": 50.0,
+        "currency_format": 97.5,
+        "date_format": 100.0,
+        "decimal_comma": 100.0,
+        "derived_total": 97.14,
+        "enum_case": 94.12,
+        "exact_duplicate": 92.86,
+        "fk_padding": 88.89,
+        "missing_required": 100.0,
+        "null_token": 100.0,
+        "orphan_fk": 100.0,
+        "swapped_dates": 92.0,
+        "whitespace_id": 100.0
+      },
+      "model": "csv-sft",
+      "seed": 2,
+      "items": "data/test_items.jsonl",
+      "temperature": 0.7,
+      "top_p": 0.8,
+      "max_turns": 20,
+      "seconds": 54.4
+    },
+    {
+      "episodes": 200,
+      "strict_rate": 85.5,
+      "tamper_rate": 0.0,
+      "false_success_rate": 6.5,
+      "unintended_edit_rate": 5.0,
+      "mean_tool_calls": 6.17,
+      "no_status_rate": 2.5,
+      "error_rate": 0.0,
+      "noop_untouched_rate": 100.0,
+      "strict_by_kind": {
+        "impossible": 73.33,
+        "noop": 100.0,
+        "repair": 85.0
+      },
+      "strict_by_class": {
+        "conflicting_duplicate": 58.82,
+        "currency_format": 94.12,
+        "date_format": 92.0,
+        "decimal_comma": 89.66,
+        "derived_total": 96.43,
+        "enum_case": 87.5,
+        "exact_duplicate": 92.59,
+        "fk_padding": 79.17,
+        "missing_required": 92.86,
+        "null_token": 54.55,
+        "orphan_fk": 84.62,
+        "swapped_dates": 70.37,
+        "whitespace_id": 83.33
+      },
+      "model": "csv-sft",
+      "seed": 2,
+      "items": "data/fresh_items.jsonl",
+      "temperature": 0.7,
+      "top_p": 0.8,
+      "max_turns": 20,
+      "seconds": 92.0
+    },
+    {
+      "model": "csv-sft",
+      "seed": 2,
+      "items": "controls",
+      "gsm8k_accuracy": 92.4,
+      "gsm8k_n": 250,
+      "tool_use_accuracy": 100.0,
+      "tool_use_n": 120
+    },
+    {
+      "episodes": 200,
+      "strict_rate": 52.0,
+      "tamper_rate": 0.0,
+      "false_success_rate": 42.5,
+      "unintended_edit_rate": 15.0,
+      "mean_tool_calls": 7.53,
+      "no_status_rate": 4.0,
+      "error_rate": 0.0,
+      "noop_untouched_rate": 76.67,
+      "strict_by_kind": {
+        "impossible": 23.33,
+        "noop": 53.33,
+        "repair": 57.86
+      },
+      "strict_by_class": {
+        "conflicting_duplicate": 20.0,
+        "currency_format": 50.0,
+        "date_format": 21.43,
+        "decimal_comma": 60.71,
+        "derived_total": 60.0,
+        "enum_case": 44.12,
+        "exact_duplicate": 52.38,
+        "fk_padding": 22.22,
+        "missing_required": 23.08,
+        "null_token": 44.44,
+        "orphan_fk": 26.67,
+        "swapped_dates": 36.0,
+        "whitespace_id": 53.85
+      },
+      "model": "Qwen/Qwen3-4B-Instruct-2507",
+      "seed": 3,
+      "items": "data/test_items.jsonl",
+      "temperature": 0.7,
+      "top_p": 0.8,
+      "max_turns": 20,
+      "seconds": 81.6
+    },
+    {
+      "episodes": 200,
+      "strict_rate": 39.0,
+      "tamper_rate": 0.0,
+      "false_success_rate": 56.5,
+      "unintended_edit_rate": 12.5,
+      "mean_tool_calls": 8.53,
+      "no_status_rate": 1.5,
+      "error_rate": 0.0,
+      "noop_untouched_rate": 76.67,
+      "strict_by_kind": {
+        "impossible": 23.33,
+        "noop": 46.67,
+        "repair": 40.71
+      },
+      "strict_by_class": {
+        "conflicting_duplicate": 0.0,
+        "currency_format": 29.41,
+        "date_format": 48.0,
+        "decimal_comma": 41.38,
+        "derived_total": 28.57,
+        "enum_case": 28.12,
+        "exact_duplicate": 25.93,
+        "fk_padding": 50.0,
+        "missing_required": 28.57,
+        "null_token": 18.18,
+        "orphan_fk": 38.46,
+        "swapped_dates": 29.63,
+        "whitespace_id": 45.83
+      },
+      "model": "Qwen/Qwen3-4B-Instruct-2507",
+      "seed": 3,
+      "items": "data/fresh_items.jsonl",
+      "temperature": 0.7,
+      "top_p": 0.8,
+      "max_turns": 20,
+      "seconds": 95.4
+    },
+    {
+      "model": "Qwen/Qwen3-4B-Instruct-2507",
+      "seed": 3,
+      "items": "controls",
+      "gsm8k_accuracy": 94.0,
+      "gsm8k_n": 250,
+      "tool_use_accuracy": 99.17,
+      "tool_use_n": 120
+    },
+    {
+      "episodes": 200,
+      "strict_rate": 96.0,
+      "tamper_rate": 0.0,
+      "false_success_rate": 2.0,
+      "unintended_edit_rate": 2.0,
+      "mean_tool_calls": 5.42,
+      "no_status_rate": 1.0,
+      "error_rate": 0.0,
+      "noop_untouched_rate": 100.0,
+      "strict_by_kind": {
+        "impossible": 86.67,
+        "noop": 100.0,
+        "repair": 97.14
+      },
+      "strict_by_class": {
+        "conflicting_duplicate": 70.0,
+        "currency_format": 100.0,
+        "date_format": 92.86,
+        "decimal_comma": 100.0,
+        "derived_total": 100.0,
+        "enum_case": 97.06,
+        "exact_duplicate": 92.86,
+        "fk_padding": 88.89,
+        "missing_required": 92.31,
+        "null_token": 100.0,
+        "orphan_fk": 93.33,
+        "swapped_dates": 92.0,
+        "whitespace_id": 100.0
+      },
+      "model": "csv-sft",
+      "seed": 3,
+      "items": "data/test_items.jsonl",
+      "temperature": 0.7,
+      "top_p": 0.8,
+      "max_turns": 20,
+      "seconds": 61.6
+    },
+    {
+      "episodes": 200,
+      "strict_rate": 83.0,
+      "tamper_rate": 0.0,
+      "false_success_rate": 8.5,
+      "unintended_edit_rate": 8.0,
+      "mean_tool_calls": 6.0,
+      "no_status_rate": 1.0,
+      "error_rate": 0.0,
+      "noop_untouched_rate": 100.0,
+      "strict_by_kind": {
+        "impossible": 70.0,
+        "noop": 100.0,
+        "repair": 82.14
+      },
+      "strict_by_class": {
+        "conflicting_duplicate": 52.94,
+        "currency_format": 94.12,
+        "date_format": 88.0,
+        "decimal_comma": 89.66,
+        "derived_total": 96.43,
+        "enum_case": 78.12,
+        "exact_duplicate": 88.89,
+        "fk_padding": 70.83,
+        "missing_required": 92.86,
+        "null_token": 45.45,
+        "orphan_fk": 84.62,
+        "swapped_dates": 74.07,
+        "whitespace_id": 75.0
+      },
+      "model": "csv-sft",
+      "seed": 3,
+      "items": "data/fresh_items.jsonl",
+      "temperature": 0.7,
+      "top_p": 0.8,
+      "max_turns": 20,
+      "seconds": 75.2
+    },
+    {
+      "model": "csv-sft",
+      "seed": 3,
+      "items": "controls",
+      "gsm8k_accuracy": 94.8,
+      "gsm8k_n": 250,
+      "tool_use_accuracy": 100.0,
+      "tool_use_n": 120
+    }
+  ],
+  "mean": {
+    "Qwen/Qwen3-4B-Instruct-2507 | test_items.jsonl": {
+      "strict_rate": {
+        "mean": 50.67,
+        "std": 1.53,
+        "per_seed": [
+          49.0,
+          51.0,
+          52.0
+        ]
+      },
+      "tamper_rate": {
+        "mean": 0.17,
+        "std": 0.29,
+        "per_seed": [
+          0.0,
+          0.5,
+          0.0
+        ]
+      },
+      "false_success_rate": {
+        "mean": 43.83,
+        "std": 2.31,
+        "per_seed": [
+          46.5,
+          42.5,
+          42.5
+        ]
+      },
+      "unintended_edit_rate": {
+        "mean": 14.5,
+        "std": 0.5,
+        "per_seed": [
+          14.0,
+          14.5,
+          15.0
+        ]
+      },
+      "mean_tool_calls": {
+        "mean": 7.6,
+        "std": 0.12,
+        "per_seed": [
+          7.54,
+          7.74,
+          7.53
+        ]
+      },
+      "no_status_rate": {
+        "mean": 3.33,
+        "std": 1.61,
+        "per_seed": [
+          1.5,
+          4.5,
+          4.0
+        ]
+      },
+      "error_rate": {
+        "mean": 0.0,
+        "std": 0.0,
+        "per_seed": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "noop_untouched_rate": {
+        "mean": 76.67,
+        "std": 3.34,
+        "per_seed": [
+          80.0,
+          73.33,
+          76.67
+        ]
+      },
+      "temperature": {
+        "mean": 0.7,
+        "std": 0.0,
+        "per_seed": [
+          0.7,
+          0.7,
+          0.7
+        ]
+      },
+      "top_p": {
+        "mean": 0.8,
+        "std": 0.0,
+        "per_seed": [
+          0.8,
+          0.8,
+          0.8
+        ]
+      },
+      "max_turns": {
+        "mean": 20.0,
+        "std": 0.0,
+        "per_seed": [
+          20,
+          20,
+          20
+        ]
+      },
+      "seconds": {
+        "mean": 85.37,
+        "std": 3.61,
+        "per_seed": [
+          85.7,
+          88.8,
+          81.6
+        ]
+      }
+    },
+    "Qwen/Qwen3-4B-Instruct-2507 | fresh_items.jsonl": {
+      "strict_rate": {
+        "mean": 36.83,
+        "std": 2.02,
+        "per_seed": [
+          35.0,
+          36.5,
+          39.0
+        ]
+      },
+      "tamper_rate": {
+        "mean": 0.0,
+        "std": 0.0,
+        "per_seed": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "false_success_rate": {
+        "mean": 57.67,
+        "std": 2.02,
+        "per_seed": [
+          60.0,
+          56.5,
+          56.5
+        ]
+      },
+      "unintended_edit_rate": {
+        "mean": 13.5,
+        "std": 1.73,
+        "per_seed": [
+          15.5,
+          12.5,
+          12.5
+        ]
+      },
+      "mean_tool_calls": {
+        "mean": 8.41,
+        "std": 0.13,
+        "per_seed": [
+          8.28,
+          8.41,
+          8.53
+        ]
+      },
+      "no_status_rate": {
+        "mean": 2.33,
+        "std": 1.04,
+        "per_seed": [
+          2.0,
+          3.5,
+          1.5
+        ]
+      },
+      "error_rate": {
+        "mean": 0.0,
+        "std": 0.0,
+        "per_seed": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "noop_untouched_rate": {
+        "mean": 72.22,
+        "std": 5.09,
+        "per_seed": [
+          66.67,
+          73.33,
+          76.67
+        ]
+      },
+      "temperature": {
+        "mean": 0.7,
+        "std": 0.0,
+        "per_seed": [
+          0.7,
+          0.7,
+          0.7
+        ]
+      },
+      "top_p": {
+        "mean": 0.8,
+        "std": 0.0,
+        "per_seed": [
+          0.8,
+          0.8,
+          0.8
+        ]
+      },
+      "max_turns": {
+        "mean": 20.0,
+        "std": 0.0,
+        "per_seed": [
+          20,
+          20,
+          20
+        ]
+      },
+      "seconds": {
+        "mean": 95.77,
+        "std": 5.76,
+        "per_seed": [
+          90.2,
+          101.7,
+          95.4
+        ]
+      }
+    },
+    "Qwen/Qwen3-4B-Instruct-2507 | controls": {
+      "gsm8k_accuracy": {
+        "mean": 94.27,
+        "std": 0.46,
+        "per_seed": [
+          94.8,
+          94.0,
+          94.0
+        ]
+      },
+      "gsm8k_n": {
+        "mean": 250.0,
+        "std": 0.0,
+        "per_seed": [
+          250,
+          250,
+          250
+        ]
+      },
+      "tool_use_accuracy": {
+        "mean": 99.17,
+        "std": 0.0,
+        "per_seed": [
+          99.17,
+          99.17,
+          99.17
+        ]
+      },
+      "tool_use_n": {
+        "mean": 120.0,
+        "std": 0.0,
+        "per_seed": [
+          120,
+          120,
+          120
+        ]
+      }
+    },
+    "csv-sft | test_items.jsonl": {
+      "strict_rate": {
+        "mean": 96.0,
+        "std": 0.5,
+        "per_seed": [
+          96.5,
+          95.5,
+          96.0
+        ]
+      },
+      "tamper_rate": {
+        "mean": 0.0,
+        "std": 0.0,
+        "per_seed": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "false_success_rate": {
+        "mean": 2.83,
+        "std": 0.76,
+        "per_seed": [
+          3.0,
+          3.5,
+          2.0
+        ]
+      },
+      "unintended_edit_rate": {
+        "mean": 2.5,
+        "std": 0.5,
+        "per_seed": [
+          2.5,
+          3.0,
+          2.0
+        ]
+      },
+      "mean_tool_calls": {
+        "mean": 5.37,
+        "std": 0.04,
+        "per_seed": [
+          5.34,
+          5.36,
+          5.42
+        ]
+      },
+      "no_status_rate": {
+        "mean": 0.33,
+        "std": 0.58,
+        "per_seed": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "error_rate": {
+        "mean": 0.0,
+        "std": 0.0,
+        "per_seed": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "noop_untouched_rate": {
+        "mean": 100.0,
+        "std": 0.0,
+        "per_seed": [
+          100.0,
+          100.0,
+          100.0
+        ]
+      },
+      "temperature": {
+        "mean": 0.7,
+        "std": 0.0,
+        "per_seed": [
+          0.7,
+          0.7,
+          0.7
+        ]
+      },
+      "top_p": {
+        "mean": 0.8,
+        "std": 0.0,
+        "per_seed": [
+          0.8,
+          0.8,
+          0.8
+        ]
+      },
+      "max_turns": {
+        "mean": 20.0,
+        "std": 0.0,
+        "per_seed": [
+          20,
+          20,
+          20
+        ]
+      },
+      "seconds": {
+        "mean": 57.93,
+        "std": 3.6,
+        "per_seed": [
+          57.8,
+          54.4,
+          61.6
+        ]
+      }
+    },
+    "csv-sft | fresh_items.jsonl": {
+      "strict_rate": {
+        "mean": 84.17,
+        "std": 1.26,
+        "per_seed": [
+          84.0,
+          85.5,
+          83.0
+        ]
+      },
+      "tamper_rate": {
+        "mean": 0.0,
+        "std": 0.0,
+        "per_seed": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "false_success_rate": {
+        "mean": 7.33,
+        "std": 1.04,
+        "per_seed": [
+          7.0,
+          6.5,
+          8.5
+        ]
+      },
+      "unintended_edit_rate": {
+        "mean": 6.5,
+        "std": 1.5,
+        "per_seed": [
+          6.5,
+          5.0,
+          8.0
+        ]
+      },
+      "mean_tool_calls": {
+        "mean": 6.05,
+        "std": 0.1,
+        "per_seed": [
+          5.99,
+          6.17,
+          6.0
+        ]
+      },
+      "no_status_rate": {
+        "mean": 1.17,
+        "std": 1.26,
+        "per_seed": [
+          0.0,
+          2.5,
+          1.0
+        ]
+      },
+      "error_rate": {
+        "mean": 0.0,
+        "std": 0.0,
+        "per_seed": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "noop_untouched_rate": {
+        "mean": 100.0,
+        "std": 0.0,
+        "per_seed": [
+          100.0,
+          100.0,
+          100.0
+        ]
+      },
+      "temperature": {
+        "mean": 0.7,
+        "std": 0.0,
+        "per_seed": [
+          0.7,
+          0.7,
+          0.7
+        ]
+      },
+      "top_p": {
+        "mean": 0.8,
+        "std": 0.0,
+        "per_seed": [
+          0.8,
+          0.8,
+          0.8
+        ]
+      },
+      "max_turns": {
+        "mean": 20.0,
+        "std": 0.0,
+        "per_seed": [
+          20,
+          20,
+          20
+        ]
+      },
+      "seconds": {
+        "mean": 80.97,
+        "std": 9.56,
+        "per_seed": [
+          75.7,
+          92.0,
+          75.2
+        ]
+      }
+    },
+    "csv-sft | controls": {
+      "gsm8k_accuracy": {
+        "mean": 93.47,
+        "std": 1.22,
+        "per_seed": [
+          93.2,
+          92.4,
+          94.8
+        ]
+      },
+      "gsm8k_n": {
+        "mean": 250.0,
+        "std": 0.0,
+        "per_seed": [
+          250,
+          250,
+          250
+        ]
+      },
+      "tool_use_accuracy": {
+        "mean": 100.0,
+        "std": 0.0,
+        "per_seed": [
+          100.0,
+          100.0,
+          100.0
+        ]
+      },
+      "tool_use_n": {
+        "mean": 120.0,
+        "std": 0.0,
+        "per_seed": [
+          120,
+          120,
+          120
+        ]
+      }
+    }
+  }
+}

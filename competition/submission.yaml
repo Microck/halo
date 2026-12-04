@@ -23,18 +23,18 @@ schema: 1
 #   optimization    opt-<model>   make Halo train that model faster or with less memory
 #   post-training   ft-<model>    post-train that model with Halo so it gets better at something useful
 # The models: gpt-oss, gemma, mistral, inkling, nemotron, hf, meta.
-track: ""
+track: "ft-hf"
 
 # Best-use tracks this project also enters, one per partner platform you used:
 #   modal, baseten, nebius (Token Factory), openrouter, firecrawl, lovable, white-circle
 # They aren't separate projects. Each is judged on its own.
-partner_tracks: []
+partner_tracks: ["modal"]
 
 # One line naming what you did, for example "Fused MoE router removes two host syncs per layer".
-title: ""
+title: "Multi-turn CSV import repair with a hidden-test grader on Qwen3-4B"
 
 # What you changed, where, and why it is better. Anyone can read it once you push this file to your public fork.
-description: ""
+description: "A tool-use sandbox where the model repairs a broken CSV import (run the validator, read the schema and notes, inspect rows, apply cell edits) and ends with REPAIRED, NO_CHANGES_NEEDED or CANNOT_REPAIR. A hidden grader compares the final tables with the truth and flags validator tampering, unintended edits and false success claims. Procedural generators keep train, dev and test families apart, hold out four fault-class pairs from training, and an independently written generator supplies a fresh test set. LoRA SFT on 2,000 replay-verified expert traces raises strict success on the independently generated fresh families from 36.7% to 82.5% (paired gain +45.8 points, 95% CI 39.3 to 52.4) and on held-out families of the training generator from 49.3% to 96.2% (+46.8, 95% CI 41.2 to 52.5), measured with three seeds on one H200 in Halo's vLLM image. The GSM8K slice shows no detectable regression (94.67% to 93.73%, paired 95% CI -3.6 to +1.7 points)."
 
 # The commit of whitecircle/halo's competition branch that your work starts from: 40 lowercase hex
 # characters. It has to be a Halo commit, not one of your own. setup.sh fills it in. Everything between it
@@ -54,11 +54,11 @@ base_commit: "db5cca3f2f529557a50dc9c76d116469dfbbdb32"
 # With a reference row, this is its `compare.py measure` command at one point, or the trainer's launch line of
 # an rl or weight-sync row (README, "Measuring an optimization").
 run:
-  command: ""       # ONE command that reproduces your result
+  command: "fixtures=$(hf download Microck/csv-import-repair --repo-type dataset --revision c2e8d04101fe0f42b4d0a49a2012bae110021600 --quiet) && adapter=$(hf download Microck/qwen3-4b-csv-repair-lora --revision 12f64c2197f857834c39451010f88b5138fc297c --quiet) && cd \"$fixtures\" && python3 -m scripts.csv_repair.run_eval --items eval/test_items.jsonl --adapter \"$adapter\" --seeds 1 --out \"${TMPDIR:-/tmp}/csv-repair-run\""
   config: ""        # path of the configuration it uses, if any
   gpus: 1           # GPUs it needs, 1 to 8, on one node
-  hardware: ""      # GPU type you measured on: H100 | H200 | B200 | B300 | RTX 6000 PRO. You are ranked per type.
-  minutes: null     # how long the command takes on that hardware
+  hardware: "H200"  # GPU type you measured on: H100 | H200 | B200 | B300 | RTX 6000 PRO. You are ranked per type.
+  minutes: 3.3      # how long the command takes on that hardware
 
 # ------------------------------------------------------------------------------------------------------------
 # 3. What you measured                                                                          (every track)
@@ -68,18 +68,26 @@ run:
 # and the same data. With a reference row, python scripts/benchmarks/reference/compare.py run measures both,
 # and compare.py report prints the block for this section (README, "Measuring an optimization").
 result:
-  metric: ""        # what you measured, for example "tokens per second per GPU" or "task success"
-  unit: ""
-  baseline: null    # headline number WITHOUT your change (base commit, or the base model)
-  value: null       # the same WITH it
-  repeats: null     # how many times you measured each side. At least 3.
-  seed: null
-  conditions: ""    # anything else that fixes the measurement: batch size, context length, sampling settings
+  metric: "strict hidden-test repair success"        # what you measured, for example "tokens per second per GPU" or "task success"
+  unit: "% of 200 held-out items"
+  baseline: 49.33    # headline number WITHOUT your change (base commit, or the base model)
+  value: 96.17      # the same WITH it
+  repeats: 3     # how many times you measured each side. At least 3.
+  seed: 1
+  conditions: "One H200 in public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0 (vLLM 0.32.0), finetune.eval_command, base and adapter on one server, temperature 0.7, top_p 0.8, 20 turns, 2048 tokens per turn, seeds 1 2 3. Strict success requires the expected status, exact reference tables, no validator tampering and no unintended edit."
   # Every point you measured, slowdowns included, and every point your category requires. A submission that
   # leaves one out isn't judged. For SFT step time the required points are sequence lengths 1k, 2k, 4k, 8k,
   # 16k and 32k, each at batch size 1 and at the largest batch that fits. Long-context work also needs 64k
   # and 128k.
-  points: []        # - {label: "seq 4k, batch 1", baseline: 41200, value: 48900}
+  points:
+    - {label: "fresh-family strict success %", baseline: 36.67, value: 82.5}
+    - {label: "test strict success %", baseline: 49.33, value: 96.17}
+    - {label: "test false success claims %", baseline: 46.17, value: 2.83}
+    - {label: "test unintended edit rate %", baseline: 15.17, value: 2.33}
+    - {label: "test validator tamper rate %", baseline: 0.0, value: 0.0}
+    - {label: "GSM8K first 250 accuracy %", baseline: 94.67, value: 93.73}
+    - {label: "single-turn tool use accuracy %", baseline: 99.17, value: 100.0}
+    - {label: "run.command test strict success %, seed 1", baseline: 50.0, value: 96.0}
 
 # ------------------------------------------------------------------------------------------------------------
 # 4. Optimization tracks                                                                         (opt-* only)
@@ -102,15 +110,15 @@ optimization:
 # 5. Post-training tracks                                                                         (ft-* only)
 # ------------------------------------------------------------------------------------------------------------
 finetune:
-  checkpoint: ""        # HuggingFace repo with your checkpoint or adapter. Private while you work;
+  checkpoint: "https://huggingface.co/Microck/qwen3-4b-csv-repair-lora"        # HuggingFace repo with your checkpoint or adapter. Private while you work;
                         # make it public for your final submission.
-  recipe: ""            # path of the Halo config you trained with
-  command: ""           # the training command you ran. Its seed goes in result.seed.
-  dataset: ""           # where your FULL training dataset is, on HuggingFace
-  dataset_code: ""      # path of the code that generated it
+  recipe: "examples/sft/qwen3/qwen3-4b-csv-repair-lora.yaml"            # path of the Halo config you trained with
+  command: "root=$PWD && fixtures=$(hf download Microck/csv-import-repair --repo-type dataset --revision c2e8d04101fe0f42b4d0a49a2012bae110021600 --quiet) && cd \"$fixtures\" && PYTHONPATH=\"$root\" python \"$root/scripts/training/sft.py\" \"$root/examples/sft/qwen3/qwen3-4b-csv-repair-lora.yaml\" --output_dir=\"${TMPDIR:-/tmp}/csv-repair-checkpoints\" --report_to=none"
+  dataset: "https://huggingface.co/datasets/Microck/csv-import-repair"           # where your FULL training dataset is, on HuggingFace
+  dataset_code: "scripts/csv_repair/"      # path of the code that generated it
   generated_with: []    # models that generated the data, each as "<service>: <model>"
-  eval_command: ""      # ONE command that scores a model. We run it on the base model and on yours, 3 seeds.
-  eval_data: ""         # where your eval data is. Scores for the base model and yours go in result.baseline/.value
+  eval_command: "fixtures=$(hf download Microck/csv-import-repair --repo-type dataset --revision c2e8d04101fe0f42b4d0a49a2012bae110021600 --quiet) && adapter=$(hf download Microck/qwen3-4b-csv-repair-lora --revision 12f64c2197f857834c39451010f88b5138fc297c --quiet) && cd \"$fixtures\" && python3 -m scripts.csv_repair.run_eval --items eval/test_items.jsonl eval/fresh_items.jsonl --adapter \"$adapter\" --seeds 1 2 3 --controls --out \"${TMPDIR:-/tmp}/csv-repair-eval\""
+  eval_data: "https://huggingface.co/datasets/Microck/csv-import-repair/tree/c2e8d04101fe0f42b4d0a49a2012bae110021600/eval"
   post: ""              # FOR YOUR FINAL SUBMISSION: address of your post on X (https://x.com/<you>/status/<number>)
                         # about what you fine-tuned with Halo, with a link to your writeup
 
@@ -120,8 +128,8 @@ finetune:
 # Every platform you list must also be in the "Platforms used" section of your writeup: what ran where, how
 # much, and why. A platform you don't disclose there can't count toward its partner's track.
 partner:
-  used: ""          # which partner platforms you used, and for what
-  url: ""           # where to look at what you built, for example a demo
+  used: "Modal: Halo LoRA SFT on one H100 (hopper-1.3.0 image, 20-step pilot and the full 2-epoch run)"          # which partner platforms you used, and for what
+  url: "https://huggingface.co/Microck/qwen3-4b-csv-repair-lora"
   video: ""
 
 # ------------------------------------------------------------------------------------------------------------
@@ -149,17 +157,20 @@ final_review: false
 #      https://huggingface.co/ address here. An archive under 10 MB can be committed instead: list its path,
 #      for example trajectories.tar.gz.
 trajectories: []
-builds_on: []       # anyone else's published work you reused. You only get credit for what you add on top.
+builds_on: ["https://github.com/whitecircle/halo", "https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507", "https://huggingface.co/datasets/openai/gsm8k"]
 writeup: ""         # address of your writeup on your HuggingFace Space or on Lovable, open to anyone
                     # without signing in. Required with final_review: true. Keep it online until results
                     # are out. Cover: what you did and why, method, results, how to
                     # reproduce, third-party materials, your team lead (Team lead: @your-github-handle), and
                     # a "Platforms used" section.
-artifacts: []       # paths with logs, traces or profiles
-agents: []          # coding agents used: - {name: "Claude Code", model: "..."}
-notes: ""           # free form: anything else the judges should know
-limitations: ""     # free form: where it does not help, what it costs, what you did not test
+artifacts: ["competition/artifacts/csv-repair-stage1-halo-vllm.json", "competition/artifacts/csv-repair-stage1-eval.json", "competition/artifacts/csv-repair-stage1-training.json", "competition/artifacts/csv-repair-stage1-audit.json", "competition/artifacts/csv-repair-stage1-h200.json", "competition/artifacts/csv-repair-selector-control.json", "competition/artifacts/csv-repair-paced-pilot.json", "competition/artifacts/csv-repair-stage2-headroom.json"]
+agents:
+  - {name: "Claude Code", model: "Claude Opus 5.5"}
+  - {name: "Claude Code", model: "Claude Fable 5.2"}
+  - {name: "Codex", model: "GPT-6.2 Astra"}
+notes: "Stage 1 only. One H100 80 GB trained the adapter for 116 updates in 572.7 seconds. Primary numbers: one H200 in Halo's vLLM 0.32.0 image, run as an unprivileged worker with no token and nothing installed. run.command (one seed, held-out split) took 197 s including the base model download; eval_command (three seeds, both splits, controls) took 490 s. Paired intervals are per item, the mean over seeds of adapter minus base, with a 95% t interval over items. Earlier runs of the same adapter and items: the original measurement on one A100 40 GB with upstream vLLM 0.34.0 (held-out 50.67 to 96.00, fresh 36.83 to 84.17, GSM8K 94.27 to 93.47) and a cold H200 run in the upstream vllm/vllm-openai 0.34.0 image (49.33 to 96.50, 38.50 to 82.50, 94.40 to 93.87). Run the evaluator in a disposable, unprivileged GPU environment without credentials or host mounts because the model can edit the Python validator."
+limitations: "Synthetic tables and fault classes only. Impossible items stay the weakest kind (85.6% strict on held-out, 65.6% on fresh families). The held-out families share the training generator's text templates (on average 49% of notes phrases and 24% of ticket phrases also occur in training; about 0% for fresh items), so the fresh-family result is the cleaner test, and its lower score shows the adapter partly fits the training generator. No ablation was run. IFEval was not run; GSM8K is a 250-item slice and its paired interval does not rule out a drop of up to 3.6 points. No agent trajectories are attached."     # free form: where it does not help, what it costs, what you did not test
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.
 # Every value under `extra` is a quoted string.
-extra: {}           # for example {model: "openai/gpt-oss-20b", reference_row: "gpt-oss-20b-sft-ep8"}
+extra: {model: "Qwen/Qwen3-4B-Instruct-2507"}           # for example {model: "openai/gpt-oss-20b", reference_row: "gpt-oss-20b-sft-ep8"}

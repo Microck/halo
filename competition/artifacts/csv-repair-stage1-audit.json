@@ -1,0 +1,35 @@
+{
+  "sft_rows": 2000,
+  "sampled": 100,
+  "sample_kinds": {
+    "repair": 72,
+    "noop": 19,
+    "impossible": 9
+  },
+  "replay_failures": {},
+  "mean_turns": 13.56,
+  "unique_item_ids": true,
+  "contamination": {
+    "dev_items.jsonl": {
+      "items": 48,
+      "shared_families": [],
+      "shared_tables_exact": 0,
+      "max_5cell_shingle_jaccard_vs_train_sample": 0.0,
+      "mean_5cell_shingle_jaccard_vs_train_sample": 0.0
+    },
+    "test_items.jsonl": {
+      "items": 200,
+      "shared_families": [],
+      "shared_tables_exact": 0,
+      "max_5cell_shingle_jaccard_vs_train_sample": 0.0,
+      "mean_5cell_shingle_jaccard_vs_train_sample": 0.0
+    },
+    "fresh_items.jsonl": {
+      "items": 200,
+      "shared_families": [],
+      "shared_tables_exact": 0,
+      "max_5cell_shingle_jaccard_vs_train_sample": 0.0,
+      "mean_5cell_shingle_jaccard_vs_train_sample": 0.0
+    }
+  }
+}

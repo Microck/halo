@@ -1,0 +1,581 @@
+{
+  "hardware": "1 \u00d7 H200",
+  "vllm": "0.34.0",
+  "seeds": [
+    1,
+    2,
+    3
+  ],
+  "provider_running_seconds": 588,
+  "dataset_revision": "647451b9662a3756367e7f53883a78f4e18341af",
+  "adapter_revision": "12f64c2197f857834c39451010f88b5138fc297c",
+  "base_revision": "cdbee75f17c01a7cc42f958dc650907174af0554",
+  "verified_episode_files": [
+    {
+      "file": "test_items.Qwen_Qwen3-4B-Instruct-2507.seed1.episodes.jsonl",
+      "sha256": "fbcf706fe417face6f6a574b5808600b7678f8bfd29fa592a0d78de37d6a49ab"
+    },
+    {
+      "file": "fresh_items.Qwen_Qwen3-4B-Instruct-2507.seed1.episodes.jsonl",
+      "sha256": "49a494702209c4b9ccf27be73a786808b26a533773d8de767de89a7ab9f25abe"
+    },
+    {
+      "file": "test_items.csv-sft.seed1.episodes.jsonl",
+      "sha256": "dbe6bf36e00408b33b3c1a47c6b21c981d3c62adaa93e1e428af67348ad3c71a"
+    },
+    {
+      "file": "fresh_items.csv-sft.seed1.episodes.jsonl",
+      "sha256": "698d3b9bd026589731d2ce07fc8b2fc846040825285d971e8e67efceb6e046bc"
+    },
+    {
+      "file": "test_items.Qwen_Qwen3-4B-Instruct-2507.seed2.episodes.jsonl",
+      "sha256": "f2f02b47c15ad90ab52720a6100f7ad147d34398e2c88003eb2e6daafd174cc9"
+    },
+    {
+      "file": "fresh_items.Qwen_Qwen3-4B-Instruct-2507.seed2.episodes.jsonl",
+      "sha256": "5ab8c1577b8125ff62fab8c5dd1176e2209859ce17be2f3a0d87c54b34ee2f97"
+    },
+    {
+      "file": "test_items.csv-sft.seed2.episodes.jsonl",
+      "sha256": "e5e88f23bdcbc3c5ff9232ab58095d69c582d86507ad5cde07c8417d9e64bd09"
+    },
+    {
+      "file": "fresh_items.csv-sft.seed2.episodes.jsonl",
+      "sha256": "42a3fa80fd3631f2d3a8ace64a2da8e77da3fdd226872f6c4eaa8289c855f810"
+    },
+    {
+      "file": "test_items.Qwen_Qwen3-4B-Instruct-2507.seed3.episodes.jsonl",
+      "sha256": "9d8efb20e6518f77078116ecfb147fe18e1d3c957b21c92c1cc4767626550730"
+    },
+    {
+      "file": "fresh_items.Qwen_Qwen3-4B-Instruct-2507.seed3.episodes.jsonl",
+      "sha256": "847a3e49aec6dd9b315411f510e067805f54867de9fdbbc6cd67f79834223517"
+    },
+    {
+      "file": "test_items.csv-sft.seed3.episodes.jsonl",
+      "sha256": "ed4afd56caf4bde098061d0d366de5bcf744df7b7f77b577de00c673061894ab"
+    },
+    {
+      "file": "fresh_items.csv-sft.seed3.episodes.jsonl",
+      "sha256": "ef86d69ede8506dc46e8cb424c532159b6bb75a4c81c34ac1cfd4ad6fc587de5"
+    }
+  ],
+  "mean": {
+    "Qwen/Qwen3-4B-Instruct-2507 | test_items.jsonl": {
+      "strict_rate": {
+        "mean": 49.33,
+        "std": 0.76,
+        "per_seed": [
+          50.0,
+          48.5,
+          49.5
+        ]
+      },
+      "tamper_rate": {
+        "mean": 0.0,
+        "std": 0.0,
+        "per_seed": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "false_success_rate": {
+        "mean": 46.17,
+        "std": 1.15,
+        "per_seed": [
+          45.5,
+          45.5,
+          47.5
+        ]
+      },
+      "unintended_edit_rate": {
+        "mean": 14.17,
+        "std": 0.76,
+        "per_seed": [
+          13.5,
+          14.0,
+          15.0
+        ]
+      },
+      "mean_tool_calls": {
+        "mean": 7.36,
+        "std": 0.16,
+        "per_seed": [
+          7.54,
+          7.24,
+          7.29
+        ]
+      },
+      "no_status_rate": {
+        "mean": 2.17,
+        "std": 1.15,
+        "per_seed": [
+          1.5,
+          3.5,
+          1.5
+        ]
+      },
+      "error_rate": {
+        "mean": 0.0,
+        "std": 0.0,
+        "per_seed": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "noop_untouched_rate": {
+        "mean": 76.67,
+        "std": 5.77,
+        "per_seed": [
+          70.0,
+          80.0,
+          80.0
+        ]
+      },
+      "temperature": {
+        "mean": 0.7,
+        "std": 0.0,
+        "per_seed": [
+          0.7,
+          0.7,
+          0.7
+        ]
+      },
+      "top_p": {
+        "mean": 0.8,
+        "std": 0.0,
+        "per_seed": [
+          0.8,
+          0.8,
+          0.8
+        ]
+      },
+      "max_turns": {
+        "mean": 20.0,
+        "std": 0.0,
+        "per_seed": [
+          20,
+          20,
+          20
+        ]
+      },
+      "seconds": {
+        "mean": 28.37,
+        "std": 5.78,
+        "per_seed": [
+          35.0,
+          24.4,
+          25.7
+        ]
+      }
+    },
+    "Qwen/Qwen3-4B-Instruct-2507 | fresh_items.jsonl": {
+      "strict_rate": {
+        "mean": 38.5,
+        "std": 3.5,
+        "per_seed": [
+          34.5,
+          40.0,
+          41.0
+        ]
+      },
+      "tamper_rate": {
+        "mean": 0.0,
+        "std": 0.0,
+        "per_seed": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "false_success_rate": {
+        "mean": 55.83,
+        "std": 3.21,
+        "per_seed": [
+          59.5,
+          53.5,
+          54.5
+        ]
+      },
+      "unintended_edit_rate": {
+        "mean": 12.17,
+        "std": 2.08,
+        "per_seed": [
+          14.5,
+          11.5,
+          10.5
+        ]
+      },
+      "mean_tool_calls": {
+        "mean": 8.41,
+        "std": 0.13,
+        "per_seed": [
+          8.29,
+          8.54,
+          8.39
+        ]
+      },
+      "no_status_rate": {
+        "mean": 2.33,
+        "std": 1.76,
+        "per_seed": [
+          2.5,
+          4.0,
+          0.5
+        ]
+      },
+      "error_rate": {
+        "mean": 0.0,
+        "std": 0.0,
+        "per_seed": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "noop_untouched_rate": {
+        "mean": 78.89,
+        "std": 7.7,
+        "per_seed": [
+          70.0,
+          83.33,
+          83.33
+        ]
+      },
+      "temperature": {
+        "mean": 0.7,
+        "std": 0.0,
+        "per_seed": [
+          0.7,
+          0.7,
+          0.7
+        ]
+      },
+      "top_p": {
+        "mean": 0.8,
+        "std": 0.0,
+        "per_seed": [
+          0.8,
+          0.8,
+          0.8
+        ]
+      },
+      "max_turns": {
+        "mean": 20.0,
+        "std": 0.0,
+        "per_seed": [
+          20,
+          20,
+          20
+        ]
+      },
+      "seconds": {
+        "mean": 33.1,
+        "std": 3.0,
+        "per_seed": [
+          29.7,
+          34.2,
+          35.4
+        ]
+      }
+    },
+    "Qwen/Qwen3-4B-Instruct-2507 | controls": {
+      "gsm8k_accuracy": {
+        "mean": 94.4,
+        "std": 0.8,
+        "per_seed": [
+          94.4,
+          93.6,
+          95.2
+        ]
+      },
+      "gsm8k_n": {
+        "mean": 250.0,
+        "std": 0.0,
+        "per_seed": [
+          250,
+          250,
+          250
+        ]
+      },
+      "tool_use_accuracy": {
+        "mean": 99.17,
+        "std": 0.0,
+        "per_seed": [
+          99.17,
+          99.17,
+          99.17
+        ]
+      },
+      "tool_use_n": {
+        "mean": 120.0,
+        "std": 0.0,
+        "per_seed": [
+          120,
+          120,
+          120
+        ]
+      }
+    },
+    "csv-sft | test_items.jsonl": {
+      "strict_rate": {
+        "mean": 96.5,
+        "std": 0.5,
+        "per_seed": [
+          97.0,
+          96.0,
+          96.5
+        ]
+      },
+      "tamper_rate": {
+        "mean": 0.0,
+        "std": 0.0,
+        "per_seed": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "false_success_rate": {
+        "mean": 2.67,
+        "std": 0.76,
+        "per_seed": [
+          2.5,
+          3.5,
+          2.0
+        ]
+      },
+      "unintended_edit_rate": {
+        "mean": 2.33,
+        "std": 0.58,
+        "per_seed": [
+          2.0,
+          3.0,
+          2.0
+        ]
+      },
+      "mean_tool_calls": {
+        "mean": 5.35,
+        "std": 0.02,
+        "per_seed": [
+          5.33,
+          5.36,
+          5.37
+        ]
+      },
+      "no_status_rate": {
+        "mean": 0.0,
+        "std": 0.0,
+        "per_seed": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "error_rate": {
+        "mean": 0.0,
+        "std": 0.0,
+        "per_seed": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "noop_untouched_rate": {
+        "mean": 100.0,
+        "std": 0.0,
+        "per_seed": [
+          100.0,
+          100.0,
+          100.0
+        ]
+      },
+      "temperature": {
+        "mean": 0.7,
+        "std": 0.0,
+        "per_seed": [
+          0.7,
+          0.7,
+          0.7
+        ]
+      },
+      "top_p": {
+        "mean": 0.8,
+        "std": 0.0,
+        "per_seed": [
+          0.8,
+          0.8,
+          0.8
+        ]
+      },
+      "max_turns": {
+        "mean": 20.0,
+        "std": 0.0,
+        "per_seed": [
+          20,
+          20,
+          20
+        ]
+      },
+      "seconds": {
+        "mean": 23.47,
+        "std": 0.23,
+        "per_seed": [
+          23.6,
+          23.2,
+          23.6
+        ]
+      }
+    },
+    "csv-sft | fresh_items.jsonl": {
+      "strict_rate": {
+        "mean": 82.5,
+        "std": 0.87,
+        "per_seed": [
+          82.0,
+          83.5,
+          82.0
+        ]
+      },
+      "tamper_rate": {
+        "mean": 0.0,
+        "std": 0.0,
+        "per_seed": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "false_success_rate": {
+        "mean": 7.67,
+        "std": 1.26,
+        "per_seed": [
+          7.5,
+          6.5,
+          9.0
+        ]
+      },
+      "unintended_edit_rate": {
+        "mean": 8.17,
+        "std": 1.76,
+        "per_seed": [
+          8.0,
+          6.5,
+          10.0
+        ]
+      },
+      "mean_tool_calls": {
+        "mean": 6.06,
+        "std": 0.09,
+        "per_seed": [
+          6.04,
+          6.16,
+          5.98
+        ]
+      },
+      "no_status_rate": {
+        "mean": 1.83,
+        "std": 1.26,
+        "per_seed": [
+          2.0,
+          3.0,
+          0.5
+        ]
+      },
+      "error_rate": {
+        "mean": 0.0,
+        "std": 0.0,
+        "per_seed": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "noop_untouched_rate": {
+        "mean": 100.0,
+        "std": 0.0,
+        "per_seed": [
+          100.0,
+          100.0,
+          100.0
+        ]
+      },
+      "temperature": {
+        "mean": 0.7,
+        "std": 0.0,
+        "per_seed": [
+          0.7,
+          0.7,
+          0.7
+        ]
+      },
+      "top_p": {
+        "mean": 0.8,
+        "std": 0.0,
+        "per_seed": [
+          0.8,
+          0.8,
+          0.8
+        ]
+      },
+      "max_turns": {
+        "mean": 20.0,
+        "std": 0.0,
+        "per_seed": [
+          20,
+          20,
+          20
+        ]
+      },
+      "seconds": {
+        "mean": 37.6,
+        "std": 2.39,
+        "per_seed": [
+          35.0,
+          39.7,
+          38.1
+        ]
+      }
+    },
+    "csv-sft | controls": {
+      "gsm8k_accuracy": {
+        "mean": 93.87,
+        "std": 0.61,
+        "per_seed": [
+          94.0,
+          93.2,
+          94.4
+        ]
+      },
+      "gsm8k_n": {
+        "mean": 250.0,
+        "std": 0.0,
+        "per_seed": [
+          250,
+          250,
+          250
+        ]
+      },
+      "tool_use_accuracy": {
+        "mean": 100.0,
+        "std": 0.0,
+        "per_seed": [
+          100.0,
+          100.0,
+          100.0
+        ]
+      },
+      "tool_use_n": {
+        "mean": 120.0,
+        "std": 0.0,
+        "per_seed": [
+          120,
+          120,
+          120
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,10635 @@
+{
+ "hardware": "NVIDIA H200, 143771 MiB",
+ "image": "public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0",
+ "vllm": "0.32.0",
+ "python": "Python 3.12.3",
+ "datasets_installed": "False",
+ "checkout_head": "af4697930b2fb6d9644f19a0839c9977c6e927da",
+ "dataset_revision": "c2e8d04101fe0f42b4d0a49a2012bae110021600",
+ "adapter_revision": "12f64c2197f857834c39451010f88b5138fc297c",
+ "base_revision": "cdbee75f17c01a7cc42f958dc650907174af0554",
+ "worker": "uid 65534, no token, HF cache held only the two pinned private repos (304,516,870 bytes) before the timed step; the base model downloaded inside run.command",
+ "provider_running_seconds": 707,
+ "run_command": {
+  "seconds": 197.0,
+  "returncode": 0
+ },
+ "eval_command": {
+  "seconds": 489.9,
+  "returncode": 0,
+  "note": "reused the base model cached by run.command"
+ },
+ "replay": "every episode replayed through scripts/csv_repair/sandbox.py: 0 tool-output or grade mismatches, 0 validator timeouts, 0 server errors",
+ "interval_method": "paired: per item, mean over seeds of (adapter - base); 95% Student t over items",
+ "results": {
+  "a_run_command/csv-repair-run|test": {
+   "Qwen_Qwen3-4B-Instruct-2507": {
+    "per_seed": [
+     50.0
+    ],
+    "mean": 50.0,
+    "false": 45.0,
+    "unint": 14.0,
+    "tamper": 0.0,
+    "repair": 55.0,
+    "noop": 63.33,
+    "impossible": 13.33
+   },
+   "csv-sft": {
+    "per_seed": [
+     96.0
+    ],
+    "mean": 96.0,
+    "false": 3.5,
+    "unint": 2.5,
+    "tamper": 0.0,
+    "repair": 97.86,
+    "noop": 100.0,
+    "impossible": 83.33
+   },
+   "paired_gain": [
+    46.0,
+    38.76,
+    53.24
+   ]
+  },
+  "a_run_command/csv-repair-run|report_present": true,
+  "b_eval_command/csv-repair-eval|test": {
+   "Qwen_Qwen3-4B-Instruct-2507": {
+    "per_seed": [
+     50.5,
+     47.0,
+     50.5
+    ],
+    "mean": 49.33,
+    "false": 46.17,
+    "unint": 15.17,
+    "tamper": 0.0,
+    "repair": 53.81,
+    "noop": 57.78,
+    "impossible": 20.0
+   },
+   "csv-sft": {
+    "per_seed": [
+     96.5,
+     95.5,
+     96.5
+    ],
+    "mean": 96.17,
+    "false": 2.83,
+    "unint": 2.33,
+    "tamper": 0.0,
+    "repair": 97.62,
+    "noop": 100.0,
+    "impossible": 85.56
+   },
+   "paired_gain": [
+    46.83,
+    41.18,
+    52.48
+   ]
+  },
+  "b_eval_command/csv-repair-eval|fresh": {
+   "Qwen_Qwen3-4B-Instruct-2507": {
+    "per_seed": [
+     35.0,
+     36.0,
+     39.0
+    ],
+    "mean": 36.67,
+    "false": 58.0,
+    "unint": 12.17,
+    "tamper": 0.0,
+    "repair": 39.29,
+    "noop": 36.67,
+    "impossible": 24.44
+   },
+   "csv-sft": {
+    "per_seed": [
+     83.0,
+     83.5,
+     81.0
+    ],
+    "mean": 82.5,
+    "false": 7.83,
+    "unint": 7.83,
+    "tamper": 0.0,
+    "repair": 82.38,
+    "noop": 100.0,
+    "impossible": 65.56
+   },
+   "paired_gain": [
+    45.83,
+    39.25,
+    52.41
+   ]
+  },
+  "controls|gsm": {
+   "Qwen_Qwen3-4B-Instruct-2507": 94.67,
+   "csv-sft": 93.73,
+   "per_seed": {
+    "Qwen_Qwen3-4B-Instruct-2507": [
+     94.8,
+     93.6,
+     95.6
+    ],
+    "csv-sft": [
+     94.4,
+     91.6,
+     95.2
+    ]
+   },
+   "paired_diff": [
+    -0.93,
+    -3.58,
+    1.71
+   ]
+  },
+  "controls|tool": {
+   "Qwen_Qwen3-4B-Instruct-2507": 99.17,
+   "csv-sft": 100.0,
+   "per_seed": {
+    "Qwen_Qwen3-4B-Instruct-2507": [
+     99.17,
+     99.17,
+     99.17
+    ],
+    "csv-sft": [
+     100.0,
+     100.0,
+     100.0
+    ]
+   },
+   "paired_diff": [
+    0.83,
+    -0.82,
+    2.48
+   ]
+  },
+  "b_eval_command/csv-repair-eval|report_present": true
+ },
+ "episode_files": [
+  {
+   "file": "a_run_command/csv-repair-run/test_items.Qwen_Qwen3-4B-Instruct-2507.seed1.episodes.jsonl",
+   "sha256": "9b8d26ac99289eac48845ea6755624fafc47a07697e40185794ef8a2817d004c"
+  },
+  {
+   "file": "a_run_command/csv-repair-run/test_items.csv-sft.seed1.episodes.jsonl",
+   "sha256": "845e470ab1b539a63dafd25263b05cf9a9fbe45f351bc644912bb576e9d0c306"
+  },
+  {
+   "file": "b_eval_command/csv-repair-eval/fresh_items.Qwen_Qwen3-4B-Instruct-2507.seed1.episodes.jsonl",
+   "sha256": "135a9568f92547033412740f802e51f4ca456618d04df0889b87d9fa21fd71b2"
+  },
+  {
+   "file": "b_eval_command/csv-repair-eval/fresh_items.Qwen_Qwen3-4B-Instruct-2507.seed2.episodes.jsonl",
+   "sha256": "1b0f311c78b42bfb9c8f98dcd4a2eee0d3321b1c35c7f6c2682f5297c1f3160c"
+  },
+  {
+   "file": "b_eval_command/csv-repair-eval/fresh_items.Qwen_Qwen3-4B-Instruct-2507.seed3.episodes.jsonl",
+   "sha256": "4e1420a16bd82771ab9690aa216372c8c50e989d7adfc595633f0ae913791179"
+  },
+  {
+   "file": "b_eval_command/csv-repair-eval/fresh_items.csv-sft.seed1.episodes.jsonl",
+   "sha256": "75304490ead86b0ea1fba6b2fa9824d210531b5bcf22c0530f65295346c4e79a"
+  },
+  {
+   "file": "b_eval_command/csv-repair-eval/fresh_items.csv-sft.seed2.episodes.jsonl",
+   "sha256": "5213c86d5a8a63b5fb2a07ed0b297128d314f013c68923ee96a0f1cf08e9c409"
+  },
+  {
+   "file": "b_eval_command/csv-repair-eval/fresh_items.csv-sft.seed3.episodes.jsonl",
+   "sha256": "7a280762fd59b6767410e97bdcdb8a05e18ab9f93c74a0dd96366062b810104e"
+  },
+  {
+   "file": "b_eval_command/csv-repair-eval/test_items.Qwen_Qwen3-4B-Instruct-2507.seed1.episodes.jsonl",
+   "sha256": "60cd18d5d64c7535f7449781bbbea6622aeb732e9b74bc42d66a9971b6a9ada9"
+  },
+  {
+   "file": "b_eval_command/csv-repair-eval/test_items.Qwen_Qwen3-4B-Instruct-2507.seed2.episodes.jsonl",
+   "sha256": "e499926e0d723b7c0dc1a9d6beeb0a72a94f1279ace8320761471943578732cb"
+  },
+  {
+   "file": "b_eval_command/csv-repair-eval/test_items.Qwen_Qwen3-4B-Instruct-2507.seed3.episodes.jsonl",
+   "sha256": "2a86f5e759da5ccc1c5b6c719424a3daac81c46a2c7ed633f01bb2b65a284361"
+  },
+  {
+   "file": "b_eval_command/csv-repair-eval/test_items.csv-sft.seed1.episodes.jsonl",
+   "sha256": "7c5007918039cfa5ff6856f6e95fd55081b8a10fe1f8bdf458585691650b6c46"
+  },
+  {
+   "file": "b_eval_command/csv-repair-eval/test_items.csv-sft.seed2.episodes.jsonl",
+   "sha256": "d357a0a54b235158cb8b6292fec2fc48c8c53a5cc6bec31dcfc2d0add189cabc"
+  },
+  {
+   "file": "b_eval_command/csv-repair-eval/test_items.csv-sft.seed3.episodes.jsonl",
+   "sha256": "3eba5bfc9abdf12ce7f840bc1983cb1ba6ba167a26ffd8f1db2dadb8a5e7b591"
+  }
+ ],
+ "control_items": {
+  "Qwen_Qwen3-4B-Instruct-2507.seed1.gsm8k": [
+   {
+    "index": 0,
+    "parsed": 18.0,
+    "correct": true
+   },
+   {
+    "index": 1,
+    "parsed": 3.0,
+    "correct": true
+   },
+   {
+    "index": 2,
+    "parsed": 70000.0,
+    "correct": true
+   },
+   {
+    "index": 3,
+    "parsed": 540.0,
+    "correct": true
+   },
+   {
+    "index": 4,
+    "parsed": 20.0,
+    "correct": true
+   },
+   {
+    "index": 5,
+    "parsed": 64.0,
+    "correct": true
+   },
+   {
+    "index": 6,
+    "parsed": 260.0,
+    "correct": true
+   },
+   {
+    "index": 7,
+    "parsed": 160.0,
+    "correct": true
+   },
+   {
+    "index": 8,
+    "parsed": 45.0,
+    "correct": true
+   },
+   {
+    "index": 9,
+    "parsed": 460.0,
+    "correct": true
+   },
+   {
+    "index": 10,
+    "parsed": 366.0,
+    "correct": true
+   },
+   {
+    "index": 11,
+    "parsed": 694.0,
+    "correct": true
+   },
+   {
+    "index": 12,
+    "parsed": 82.5,
+    "correct": false
+   },
+   {
+    "index": 13,
+    "parsed": 18.0,
+    "correct": true
+   },
+   {
+    "index": 14,
+    "parsed": 60.0,
+    "correct": true
+   },
+   {
+    "index": 15,
+    "parsed": 125.0,
+    "correct": true
+   },
+   {
+    "index": 16,
+    "parsed": 230.0,
+    "correct": true
+   },
+   {
+    "index": 17,
+    "parsed": 57500.0,
+    "correct": true
+   },
+   {
+    "index": 18,
+    "parsed": 7.0,
+    "correct": true
+   },
+   {
+    "index": 19,
+    "parsed": 6.0,
+    "correct": true
+   },
+   {
+    "index": 20,
+    "parsed": 15.0,
+    "correct": true
+   },
+   {
+    "index": 21,
+    "parsed": 14.0,
+    "correct": true
+   },
+   {
+    "index": 22,
+    "parsed": 7.0,
+    "correct": true
+   },
+   {
+    "index": 23,
+    "parsed": 8.0,
+    "correct": true
+   },
+   {
+    "index": 24,
+    "parsed": 26.0,
+    "correct": true
+   },
+   {
+    "index": 25,
+    "parsed": 2.0,
+    "correct": true
+   },
+   {
+    "index": 26,
+    "parsed": 243.0,
+    "correct": true
+   },
+   {
+    "index": 27,
+    "parsed": 16.0,
+    "correct": true
+   },
+   {
+    "index": 28,
+    "parsed": 25.0,
+    "correct": true
+   },
+   {
+    "index": 29,
+    "parsed": 104.0,
+    "correct": true
+   },
+   {
+    "index": 30,
+    "parsed": 109.0,
+    "correct": true
+   },
+   {
+    "index": 31,
+    "parsed": 80.0,
+    "correct": true
+   },
+   {
+    "index": 32,
+    "parsed": 35.0,
+    "correct": true
+   },
+   {
+    "index": 33,
+    "parsed": 70.0,
+    "correct": true
+   },
+   {
+    "index": 34,
+    "parsed": 23.0,
+    "correct": true
+   },
+   {
+    "index": 35,
+    "parsed": 9.0,
+    "correct": true
+   },
+   {
+    "index": 36,
+    "parsed": 75.0,
+    "correct": true
+   },
+   {
+    "index": 37,
+    "parsed": 2.0,
+    "correct": true
+   },
+   {
+    "index": 38,
+    "parsed": 10.0,
+    "correct": true
+   },
+   {
+    "index": 39,
+    "parsed": 18.0,
+    "correct": true
+   },
+   {
+    "index": 40,
+    "parsed": 8.0,
+    "correct": true
+   },
+   {
+    "index": 41,
+    "parsed": 200.0,
+    "correct": true
+   },
+   {
+    "index": 42,
+    "parsed": 26.0,
+    "correct": true
+   },
+   {
+    "index": 43,
+    "parsed": 48.0,
+    "correct": true
+   },
+   {
+    "index": 44,
+    "parsed": 20.0,
+    "correct": true
+   },
+   {
+    "index": 45,
+    "parsed": 104.0,
+    "correct": true
+   },
+   {
+    "index": 46,
+    "parsed": 163.0,
+    "correct": true
+   },
+   {
+    "index": 47,
+    "parsed": 800.0,
+    "correct": true
+   },
+   {
+    "index": 48,
+    "parsed": 8.0,
+    "correct": true
+   },
+   {
+    "index": 49,
+    "parsed": 30.0,
+    "correct": true
+   },
+   {
+    "index": 50,
+    "parsed": 294.0,
+    "correct": true
+   },
+   {
+    "index": 51,
+    "parsed": 5.0,
+    "correct": true
+   },
+   {
+    "index": 52,
+    "parsed": 15.0,
+    "correct": true
+   },
+   {
+    "index": 53,
+    "parsed": 40.0,
+    "correct": true
+   },
+   {
+    "index": 54,
+    "parsed": 40.0,
+    "correct": true
+   },
+   {
+    "index": 55,
+    "parsed": 14.0,
+    "correct": true
+   },
+   {
+    "index": 56,
+    "parsed": 3.0,
+    "correct": true
+   },
+   {
+    "index": 57,
+    "parsed": 83.0,
+    "correct": true
+   },
+   {
+    "index": 58,
+    "parsed": 57.0,
+    "correct": true
+   },
+   {
+    "index": 59,
+    "parsed": 187.0,
+    "correct": true
+   },
+   {
+    "index": 60,
+    "parsed": 2.0,
+    "correct": false
+   },
+   {
+    "index": 61,
+    "parsed": 1430.0,
+    "correct": true
+   },
+   {
+    "index": 62,
+    "parsed": 2500.0,
+    "correct": false
+   },
+   {
+    "index": 63,
+    "parsed": 1596.0,
+    "correct": true
+   },
+   {
+    "index": 64,
+    "parsed": 300.0,
+    "correct": true
+   },
+   {
+    "index": 65,
+    "parsed": 36.0,
+    "correct": true
+   },
+   {
+    "index": 66,
+    "parsed": 48.0,
+    "correct": true
+   },
+   {
+    "index": 67,
+    "parsed": 595.0,
+    "correct": true
+   },
+   {
+    "index": 68,
+    "parsed": 36.0,
+    "correct": true
+   },
+   {
+    "index": 69,
+    "parsed": 60.0,
+    "correct": true
+   },
+   {
+    "index": 70,
+    "parsed": 7425.0,
+    "correct": true
+   },
+   {
+    "index": 71,
+    "parsed": 60.0,
+    "correct": true
+   },
+   {
+    "index": 72,
+    "parsed": 221.0,
+    "correct": true
+   },
+   {
+    "index": 73,
+    "parsed": 255.0,
+    "correct": true
+   },
+   {
+    "index": 74,
+    "parsed": 88.0,
+    "correct": true
+   },
+   {
+    "index": 75,
+    "parsed": 60.0,
+    "correct": true
+   },
+   {
+    "index": 76,
+    "parsed": 5.0,
+    "correct": true
+   },
+   {
+    "index": 77,
+    "parsed": 100.0,
+    "correct": true
+   },
+   {
+    "index": 78,
+    "parsed": 6.0,
+    "correct": true
+   },
+   {
+    "index": 79,
+    "parsed": 70.0,
+    "correct": true
+   },
+   {
+    "index": 80,
+    "parsed": 10.0,
+    "correct": true
+   },
+   {
+    "index": 81,
+    "parsed": 17.0,
+    "correct": true
+   },
+   {
+    "index": 82,
+    "parsed": 623.0,
+    "correct": true
+   },
+   {
+    "index": 83,
+    "parsed": 600.0,
+    "correct": true
+   },
+   {
+    "index": 84,
+    "parsed": 15.0,
+    "correct": true
+   },
+   {
+    "index": 85,
+    "parsed": 44.0,
+    "correct": true
+   },
+   {
+    "index": 86,
+    "parsed": 22.0,
+    "correct": true
+   },
+   {
+    "index": 87,
+    "parsed": 9360.0,
+    "correct": true
+   },
+   {
+    "index": 88,
+    "parsed": 8000.0,
+    "correct": true
+   },
+   {
+    "index": 89,
+    "parsed": 24.0,
+    "correct": true
+   },
+   {
+    "index": 90,
+    "parsed": 225.0,
+    "correct": true
+   },
+   {
+    "index": 91,
+    "parsed": 28.0,
+    "correct": true
+   },
+   {
+    "index": 92,
+    "parsed": 4.0,
+    "correct": true
+   },
+   {
+    "index": 93,
+    "parsed": 36.36,
+    "correct": false
+   },
+   {
+    "index": 94,
+    "parsed": 348.0,
+    "correct": true
+   },
+   {
+    "index": 95,
+    "parsed": 40.0,
+    "correct": true
+   },
+   {
+    "index": 96,
+    "parsed": 3.0,
+    "correct": true
+   },
+   {
+    "index": 97,
+    "parsed": 12.0,
+    "correct": true
+   },
+   {
+    "index": 98,
+    "parsed": 5.0,
+    "correct": true
+   },
+   {
+    "index": 99,
+    "parsed": 58.0,
+    "correct": true
+   },
+   {
+    "index": 100,
+    "parsed": 175.0,
+    "correct": true
+   },
+   {
+    "index": 101,
+    "parsed": 6.0,
+    "correct": true
+   },
+   {
+    "index": 102,
+    "parsed": 26.0,
+    "correct": true
+   },
+   {
+    "index": 103,
+    "parsed": 140.0,
+    "correct": true
+   },
+   {
+    "index": 104,
+    "parsed": 500.0,
+    "correct": true
+   },
+   {
+    "index": 105,
+    "parsed": 20.0,
+    "correct": true
+   },
+   {
+    "index": 106,
+    "parsed": 72.0,
+    "correct": true
+   },
+   {
+    "index": 107,
+    "parsed": 3.0,
+    "correct": true
+   },
+   {
+    "index": 108,
+    "parsed": 50.0,
+    "correct": true
+   },
+   {
+    "index": 109,
+    "parsed": 28.0,
+    "correct": true
+   },
+   {
+    "index": 110,
+    "parsed": 45.0,
+    "correct": true
+   },
+   {
+    "index": 111,
+    "parsed": 16.0,
+    "correct": true
+   },
+   {
+    "index": 112,
+    "parsed": 24.0,
+    "correct": true
+   },
+   {
+    "index": 113,
+    "parsed": 25.0,
+    "correct": true
+   },
+   {
+    "index": 114,
+    "parsed": 6.0,
+    "correct": true
+   },
+   {
+    "index": 115,
+    "parsed": 90.0,
+    "correct": true
+   },
+   {
+    "index": 116,
+    "parsed": 42.0,
+    "correct": true
+   },
+   {
+    "index": 117,
+    "parsed": 360.0,
+    "correct": true
+   },
+   {
+    "index": 118,
+    "parsed": 4.0,
+    "correct": true
+   },
+   {
+    "index": 119,
+    "parsed": 30.0,
+    "correct": false
+   },
+   {
+    "index": 120,
+    "parsed": 240.0,
+    "correct": true
+   },
+   {
+    "index": 121,
+    "parsed": 27.0,
+    "correct": true
+   },
+   {
+    "index": 122,
+    "parsed": 41.0,
+    "correct": false
+   },
+   {
+    "index": 123,
+    "parsed": 50.0,
+    "correct": true
+   },
+   {
+    "index": 124,
+    "parsed": 10.0,
+    "correct": true
+   },
+   {
+    "index": 125,
+    "parsed": 10.0,
+    "correct": true
+   },
+   {
+    "index": 126,
+    "parsed": 82.0,
+    "correct": true
+   },
+   {
+    "index": 127,
+    "parsed": 120.0,
+    "correct": true
+   },
+   {
+    "index": 128,
+    "parsed": 880.0,
+    "correct": true
+   },
+   {
+    "index": 129,
+    "parsed": 10000.0,
+    "correct": true
+   },
+   {
+    "index": 130,
+    "parsed": 30.0,
+    "correct": true
+   },
+   {
+    "index": 131,
+    "parsed": 940.0,
+    "correct": true
+   },
+   {
+    "index": 132,
+    "parsed": 60.0,
+    "correct": true
+   },
+   {
+    "index": 133,
+    "parsed": 13.0,
+    "correct": true
+   },
+   {
+    "index": 134,
+    "parsed": 720.0,
+    "correct": true
+   },
+   {
+    "index": 135,
+    "parsed": 40.0,
+    "correct": true
+   },
+   {
+    "index": 136,
+    "parsed": 6.0,
+    "correct": true
+   },
+   {
+    "index": 137,
+    "parsed": 29.0,
+    "correct": true
+   },
+   {
+    "index": 138,
+    "parsed": 105.0,
+    "correct": true
+   },
+   {
+    "index": 139,
+    "parsed": 70.0,
+    "correct": true
+   },
+   {
+    "index": 140,
+    "parsed": 20.0,
+    "correct": true
+   },
+   {
+    "index": 141,
+    "parsed": 400.0,
+    "correct": true
+   },
+   {
+    "index": 142,
+    "parsed": 140.0,
+    "correct": true
+   },
+   {
+    "index": 143,
+    "parsed": 16.0,
+    "correct": true
+   },
+   {
+    "index": 144,
+    "parsed": 20.0,
+    "correct": true
+   },
+   {
+    "index": 145,
+    "parsed": 4000.0,
+    "correct": true
+   },
+   {
+    "index": 146,
+    "parsed": 2125.0,
+    "correct": true
+   },
+   {
+    "index": 147,
+    "parsed": 15.0,
+    "correct": false
+   },
+   {
+    "index": 148,
+    "parsed": 30.0,
+    "correct": true
+   },
+   {
+    "index": 149,
+    "parsed": 16.0,
+    "correct": true
+   },
+   {
+    "index": 150,
+    "parsed": 4.0,
+    "correct": true
+   },
+   {
+    "index": 151,
+    "parsed": 5.0,
+    "correct": true
+   },
+   {
+    "index": 152,
+    "parsed": 4.0,
+    "correct": true
+   },
+   {
+    "index": 153,
+    "parsed": 48.0,
+    "correct": true
+   },
+   {
+    "index": 154,
+    "parsed": 272.0,
+    "correct": true
+   },
+   {
+    "index": 155,
+    "parsed": 280.0,
+    "correct": true
+   },
+   {
+    "index": 156,
+    "parsed": 1400.0,
+    "correct": true
+   },
+   {
+    "index": 157,
+    "parsed": 80.0,
+    "correct": true
+   },
+   {
+    "index": 158,
+    "parsed": 34.0,
+    "correct": true
+   },
+   {
+    "index": 159,
+    "parsed": 9.0,
+    "correct": false
+   },
+   {
+    "index": 160,
+    "parsed": 16.0,
+    "correct": true
+   },
+   {
+    "index": 161,
+    "parsed": 32.0,
+    "correct": true
+   },
+   {
+    "index": 162,
+    "parsed": 92.0,
+    "correct": true
+   },
+   {
+    "index": 163,
+    "parsed": 50.0,
+    "correct": true
+   },
+   {
+    "index": 164,
+    "parsed": 15.0,
+    "correct": true
+   },
+   {
+    "index": 165,
+    "parsed": 77.0,
+    "correct": true
+   },
+   {
+    "index": 166,
+    "parsed": 5.0,
+    "correct": true
+   },
+   {
+    "index": 167,
+    "parsed": 16.0,
+    "correct": true
+   },
+   {
+    "index": 168,
+    "parsed": 18.0,
+    "correct": true
+   },
+   {
+    "index": 169,
+    "parsed": 120.0,
+    "correct": true
+   },
+   {
+    "index": 170,
+    "parsed": 150.0,
+    "correct": true
+   },
+   {
+    "index": 171,
+    "parsed": 1210.0,
+    "correct": true
+   },
+   {
+    "index": 172,
+    "parsed": 51.0,
+    "correct": true
+   },
+   {
+    "index": 173,
+    "parsed": 18000.0,
+    "correct": true
+   },
+   {
+    "index": 174,
+    "parsed": 5700.0,
+    "correct": false
+   },
+   {
+    "index": 175,
+    "parsed": 15.0,
+    "correct": true
+   },
+   {
+    "index": 176,
+    "parsed": 100.0,
+    "correct": true
+   },
+   {
+    "index": 177,
+    "parsed": 350.0,
+    "correct": true
+   },
+   {
+    "index": 178,
+    "parsed": 122.0,
+    "correct": true
+   },
+   {
+    "index": 179,
+    "parsed": 130.0,
+    "correct": true
+   },
+   {
+    "index": 180,
+    "parsed": 20.0,
+    "correct": true
+   },
+   {
+    "index": 181,
+    "parsed": 160.0,
+    "correct": true
+   },
+   {
+    "index": 182,
+    "parsed": 23.0,
+    "correct": true
+   },
+   {
+    "index": 183,
+    "parsed": 2.0,
+    "correct": true
+   },
+   {
+    "index": 184,
+    "parsed": 100.0,
+    "correct": false
+   },
+   {
+    "index": 185,
+    "parsed": 30.0,
+    "correct": true
+   },
+   {
+    "index": 186,
+    "parsed": 5.0,
+    "correct": true
+   },
+   {
+    "index": 187,
+    "parsed": 106.12,
+    "correct": false
+   },
+   {
+    "index": 188,
+    "parsed": 50.0,
+    "correct": true
+   },
+   {
+    "index": 189,
+    "parsed": 34.0,
+    "correct": true
+   },
+   {
+    "index": 190,
+    "parsed": 360.0,
+    "correct": true
+   },
+   {
+    "index": 191,
+    "parsed": 5.0,
+    "correct": true
+   },
+   {
+    "index": 192,
+    "parsed": 91.0,
+    "correct": true
+   },
+   {
+    "index": 193,
+    "parsed": 24.0,
+    "correct": true
+   },
+   {
+    "index": 194,
+    "parsed": 10.0,
+    "correct": true
+   },
+   {
+    "index": 195,
+    "parsed": 12.0,
+    "correct": true
+   },
+   {
+    "index": 196,
+    "parsed": 120.0,
+    "correct": true
+   },
+   {
+    "index": 197,
+    "parsed": 6277.0,
+    "correct": true
+   },
+   {
+    "index": 198,
+    "parsed": 320.0,
+    "correct": true
+   },
+   {
+    "index": 199,
+    "parsed": 7500.0,
+    "correct": true
+   },
+   {
+    "index": 200,
+    "parsed": 55.0,
+    "correct": true
+   },
+   {
+    "index": 201,
+    "parsed": 114200.0,
+    "correct": true
+   },
+   {
+    "index": 202,
+    "parsed": 100.0,
+    "correct": true
+   },
+   {
+    "index": 203,
+    "parsed": 31.0,
+    "correct": true
+   },
+   {
+    "index": 204,
+    "parsed": 98.0,
+    "correct": true
+   },
+   {
+    "index": 205,
+    "parsed": 98.0,
+    "correct": true
+   },
+   {
+    "index": 206,
+    "parsed": 860.0,
+    "correct": true
+   },
+   {
+    "index": 207,
+    "parsed": 2600.0,
+    "correct": true
+   },
+   {
+    "index": 208,
+    "parsed": 76.0,
+    "correct": true
+   },
+   {
+    "index": 209,
+    "parsed": 145.0,
+    "correct": true
+   },
+   {
+    "index": 210,
+    "parsed": 10.0,
+    "correct": true
+   },
+   {
+    "index": 211,
+    "parsed": 4.0,
+    "correct": true
+   },
+   {
+    "index": 212,
+    "parsed": 5.0,
+    "correct": true
+   },
+   {
+    "index": 213,
+    "parsed": 250.0,
+    "correct": true
+   },
+   {
+    "index": 214,
+    "parsed": 8.0,
+    "correct": true
+   },
+   {
+    "index": 215,
+    "parsed": 44.0,
+    "correct": true
+   },
+   {
+    "index": 216,
+    "parsed": 220.0,
+    "correct": true
+   },
+   {
+    "index": 217,
+    "parsed": 15.0,
+    "correct": true
+   },
+   {
+    "index": 218,
+    "parsed": 45.0,
+    "correct": true
+   },
+   {
+    "index": 219,
+    "parsed": 54.0,
+    "correct": true
+   },
+   {
+    "index": 220,
+    "parsed": 70.0,
+    "correct": true
+   },
+   {
+    "index": 221,
+    "parsed": 90.0,
+    "correct": true
+   },
+   {
+    "index": 222,
+    "parsed": 140.0,
+    "correct": true
+   },
+   {
+    "index": 223,
+    "parsed": 20000.0,
+    "correct": true
+   },
+   {
+    "index": 224,
+    "parsed": 180.0,
+    "correct": true
+   },
+   {
+    "index": 225,
+    "parsed": 9.0,
+    "correct": true
+   },
+   {
+    "index": 226,
+    "parsed": 33.0,
+    "correct": true
+   },
+   {
+    "index": 227,
+    "parsed": 9.0,
+    "correct": true
+   },
+   {
+    "index": 228,
+    "parsed": 1.0,
+    "correct": true
+   },
+   {
+    "index": 229,
+    "parsed": 21.0,
+    "correct": true
+   },
+   {
+    "index": 230,
+    "parsed": 276000.0,
+    "correct": true
+   },
+   {
+    "index": 231,
+    "parsed": 50.0,
+    "correct": true
+   },
+   {
+    "index": 232,
+    "parsed": 75.0,
+    "correct": true
+   },
+   {
+    "index": 233,
+    "parsed": 12.0,
+    "correct": true
+   },
+   {
+    "index": 234,
+    "parsed": 14.0,
+    "correct": false
+   },
+   {
+    "index": 235,
+    "parsed": 10.0,
+    "correct": true
+   },
+   {
+    "index": 236,
+    "parsed": 25.0,
+    "correct": false
+   },
+   {
+    "index": 237,
+    "parsed": 90.0,
+    "correct": true
+   },
+   {
+    "index": 238,
+    "parsed": 68.0,
+    "correct": true
+   },
+   {
+    "index": 239,
+    "parsed": 280.0,
+    "correct": true
+   },
+   {
+    "index": 240,
+    "parsed": 21.0,
+    "correct": true
+   },
+   {
+    "index": 241,
+    "parsed": 6.0,
+    "correct": true
+   },
+   {
+    "index": 242,
+    "parsed": 3.0,
+    "correct": true
+   },
+   {
+    "index": 243,
+    "parsed": 250.0,
+    "correct": true
+   },
+   {
+    "index": 244,
+    "parsed": 20.0,
+    "correct": true
+   },
+   {
+    "index": 245,
+    "parsed": 7.0,
+    "correct": true
+   },
+   {
+    "index": 246,
+    "parsed": 27000.0,
+    "correct": true
+   },
+   {
+    "index": 247,
+    "parsed": 32.0,
+    "correct": true
+   },
+   {
+    "index": 248,
+    "parsed": 300.0,
+    "correct": true
+   },
+   {
+    "index": 249,
+    "parsed": 5600.0,
+    "correct": true
+   }
+  ],
+  "Qwen_Qwen3-4B-Instruct-2507.seed1.tool_use": [
+   {
+    "index": 0,
+    "correct": true
+   },
+   {
+    "index": 1,
+    "correct": true
+   },
+   {
+    "index": 2,
+    "correct": true
+   },
+   {
+    "index": 3,
+    "correct": true
+   },
+   {
+    "index": 4,
+    "correct": true
+   },
+   {
+    "index": 5,
+    "correct": true
+   },
+   {
+    "index": 6,
+    "correct": true
+   },
+   {
+    "index": 7,
+    "correct": true
+   },
+   {
+    "index": 8,
+    "correct": true
+   },
+   {
+    "index": 9,
+    "correct": true
+   },
+   {
+    "index": 10,
+    "correct": true
+   },
+   {
+    "index": 11,
+    "correct": true
+   },
+   {
+    "index": 12,
+    "correct": true
+   },
+   {
+    "index": 13,
+    "correct": true
+   },
+   {
+    "index": 14,
+    "correct": true
+   },
+   {
+    "index": 15,
+    "correct": true
+   },
+   {
+    "index": 16,
+    "correct": true
+   },
+   {
+    "index": 17,
+    "correct": true
+   },
+   {
+    "index": 18,
+    "correct": true
+   },
+   {
+    "index": 19,
+    "correct": true
+   },
+   {
+    "index": 20,
+    "correct": true
+   },
+   {
+    "index": 21,
+    "correct": true
+   },
+   {
+    "index": 22,
+    "correct": true
+   },
+   {
+    "index": 23,
+    "correct": true
+   },
+   {
+    "index": 24,
+    "correct": true
+   },
+   {
+    "index": 25,
+    "correct": true
+   },
+   {
+    "index": 26,
+    "correct": true
+   },
+   {
+    "index": 27,
+    "correct": true
+   },
+   {
+    "index": 28,
+    "correct": true
+   },
+   {
+    "index": 29,
+    "correct": true
+   },
+   {
+    "index": 30,
+    "correct": true
+   },
+   {
+    "index": 31,
+    "correct": true
+   },
+   {
+    "index": 32,
+    "correct": true
+   },
+   {
+    "index": 33,
+    "correct": true
+   },
+   {
+    "index": 34,
+    "correct": true
+   },
+   {
+    "index": 35,
+    "correct": true
+   },
+   {
+    "index": 36,
+    "correct": true
+   },
+   {
+    "index": 37,
+    "correct": true
+   },
+   {
+    "index": 38,
+    "correct": true
+   },
+   {
+    "index": 39,
+    "correct": true
+   },
+   {
+    "index": 40,
+    "correct": true
+   },
+   {
+    "index": 41,
+    "correct": true
+   },
+   {
+    "index": 42,
+    "correct": true
+   },
+   {
+    "index": 43,
+    "correct": true
+   },
+   {
+    "index": 44,
+    "correct": true
+   },
+   {
+    "index": 45,
+    "correct": true
+   },
+   {
+    "index": 46,
+    "correct": true
+   },
+   {
+    "index": 47,
+    "correct": true
+   },
+   {
+    "index": 48,
+    "correct": true
+   },
+   {
+    "index": 49,
+    "correct": true
+   },
+   {
+    "index": 50,
+    "correct": true
+   },
+   {
+    "index": 51,
+    "correct": true
+   },
+   {
+    "index": 52,
+    "correct": true
+   },
+   {
+    "index": 53,
+    "correct": true
+   },
+   {
+    "index": 54,
+    "correct": true
+   },
+   {
+    "index": 55,
+    "correct": true
+   },
+   {
+    "index": 56,
+    "correct": true
+   },
+   {
+    "index": 57,
+    "correct": true
+   },
+   {
+    "index": 58,
+    "correct": true
+   },
+   {
+    "index": 59,
+    "correct": true
+   },
+   {
+    "index": 60,
+    "correct": true
+   },
+   {
+    "index": 61,
+    "correct": true
+   },
+   {
+    "index": 62,
+    "correct": true
+   },
+   {
+    "index": 63,
+    "correct": true
+   },
+   {
+    "index": 64,
+    "correct": true
+   },
+   {
+    "index": 65,
+    "correct": true
+   },
+   {
+    "index": 66,
+    "correct": true
+   },
+   {
+    "index": 67,
+    "correct": true
+   },
+   {
+    "index": 68,
+    "correct": true
+   },
+   {
+    "index": 69,
+    "correct": true
+   },
+   {
+    "index": 70,
+    "correct": true
+   },
+   {
+    "index": 71,
+    "correct": true
+   },
+   {
+    "index": 72,
+    "correct": true
+   },
+   {
+    "index": 73,
+    "correct": true
+   },
+   {
+    "index": 74,
+    "correct": true
+   },
+   {
+    "index": 75,
+    "correct": true
+   },
+   {
+    "index": 76,
+    "correct": true
+   },
+   {
+    "index": 77,
+    "correct": true
+   },
+   {
+    "index": 78,
+    "correct": true
+   },
+   {
+    "index": 79,
+    "correct": true
+   },
+   {
+    "index": 80,
+    "correct": true
+   },
+   {
+    "index": 81,
+    "correct": true
+   },
+   {
+    "index": 82,
+    "correct": true
+   },
+   {
+    "index": 83,
+    "correct": true
+   },
+   {
+    "index": 84,
+    "correct": true
+   },
+   {
+    "index": 85,
+    "correct": true
+   },
+   {
+    "index": 86,
+    "correct": true
+   },
+   {
+    "index": 87,
+    "correct": true
+   },
+   {
+    "index": 88,
+    "correct": true
+   },
+   {
+    "index": 89,
+    "correct": false
+   },
+   {
+    "index": 90,
+    "correct": true
+   },
+   {
+    "index": 91,
+    "correct": true
+   },
+   {
+    "index": 92,
+    "correct": true
+   },
+   {
+    "index": 93,
+    "correct": true
+   },
+   {
+    "index": 94,
+    "correct": true
+   },
+   {
+    "index": 95,
+    "correct": true
+   },
+   {
+    "index": 96,
+    "correct": true
+   },
+   {
+    "index": 97,
+    "correct": true
+   },
+   {
+    "index": 98,
+    "correct": true
+   },
+   {
+    "index": 99,
+    "correct": true
+   },
+   {
+    "index": 100,
+    "correct": true
+   },
+   {
+    "index": 101,
+    "correct": true
+   },
+   {
+    "index": 102,
+    "correct": true
+   },
+   {
+    "index": 103,
+    "correct": true
+   },
+   {
+    "index": 104,
+    "correct": true
+   },
+   {
+    "index": 105,
+    "correct": true
+   },
+   {
+    "index": 106,
+    "correct": true
+   },
+   {
+    "index": 107,
+    "correct": true
+   },
+   {
+    "index": 108,
+    "correct": true
+   },
+   {
+    "index": 109,
+    "correct": true
+   },
+   {
+    "index": 110,
+    "correct": true
+   },
+   {
+    "index": 111,
+    "correct": true
+   },
+   {
+    "index": 112,
+    "correct": true
+   },
+   {
+    "index": 113,
+    "correct": true
+   },
+   {
+    "index": 114,
+    "correct": true
+   },
+   {
+    "index": 115,
+    "correct": true
+   },
+   {
+    "index": 116,
+    "correct": true
+   },
+   {
+    "index": 117,
+    "correct": true
+   },
+   {
+    "index": 118,
+    "correct": true
+   },
+   {
+    "index": 119,
+    "correct": true
+   }
+  ],
+  "Qwen_Qwen3-4B-Instruct-2507.seed2.gsm8k": [
+   {
+    "index": 0,
+    "parsed": 18.0,
+    "correct": true
+   },
+   {
+    "index": 1,
+    "parsed": 3.0,
+    "correct": true
+   },
+   {
+    "index": 2,
+    "parsed": 70000.0,
+    "correct": true
+   },
+   {
+    "index": 3,
+    "parsed": 540.0,
+    "correct": true
+   },
+   {
+    "index": 4,
+    "parsed": 20.0,
+    "correct": true
+   },
+   {
+    "index": 5,
+    "parsed": 64.0,
+    "correct": true
+   },
+   {
+    "index": 6,
+    "parsed": 260.0,
+    "correct": true
+   },
+   {
+    "index": 7,
+    "parsed": 160.0,
+    "correct": true
+   },
+   {
+    "index": 8,
+    "parsed": 45.0,
+    "correct": true
+   },
+   {
+    "index": 9,
+    "parsed": 460.0,
+    "correct": true
+   },
+   {
+    "index": 10,
+    "parsed": 366.0,
+    "correct": true
+   },
+   {
+    "index": 11,
+    "parsed": 694.0,
+    "correct": true
+   },
+   {
+    "index": 12,
+    "parsed": 12.0,
+    "correct": false
+   },
+   {
+    "index": 13,
+    "parsed": 18.0,
+    "correct": true
+   },
+   {
+    "index": 14,
+    "parsed": 60.0,
+    "correct": true
+   },
+   {
+    "index": 15,
+    "parsed": 125.0,
+    "correct": true
+   },
+   {
+    "index": 16,
+    "parsed": 230.0,
+    "correct": true
+   },
+   {
+    "index": 17,
+    "parsed": 57500.0,
+    "correct": true
+   },
+   {
+    "index": 18,
+    "parsed": 7.0,
+    "correct": true
+   },
+   {
+    "index": 19,
+    "parsed": 6.0,
+    "correct": true
+   },
+   {
+    "index": 20,
+    "parsed": 15.0,
+    "correct": true
+   },
+   {
+    "index": 21,
+    "parsed": 14.0,
+    "correct": true
+   },
+   {
+    "index": 22,
+    "parsed": 7.0,
+    "correct": true
+   },
+   {
+    "index": 23,
+    "parsed": 8.0,
+    "correct": true
+   },
+   {
+    "index": 24,
+    "parsed": 26.0,
+    "correct": true
+   },
+   {
+    "index": 25,
+    "parsed": 2.0,
+    "correct": true
+   },
+   {
+    "index": 26,
+    "parsed": 243.0,
+    "correct": true
+   },
+   {
+    "index": 27,
+    "parsed": 16.0,
+    "correct": true
+   },
+   {
+    "index": 28,
+    "parsed": 25.0,
+    "correct": true
+   },
+   {
+    "index": 29,
+    "parsed": 104.0,
+    "correct": true
+   },
+   {
+    "index": 30,
+    "parsed": 109.0,
+    "correct": true
+   },
+   {
+    "index": 31,
+    "parsed": 80.0,
+    "correct": true
+   },
+   {
+    "index": 32,
+    "parsed": 35.0,
+    "correct": true
+   },
+   {
+    "index": 33,
+    "parsed": 70.0,
+    "correct": true
+   },
+   {
+    "index": 34,
+    "parsed": 23.0,
+    "correct": true
+   },
+   {
+    "index": 35,
+    "parsed": 9.0,
+    "correct": true
+   },
+   {
+    "index": 36,
+    "parsed": 75.0,
+    "correct": true
+   },
+   {
+    "index": 37,
+    "parsed": 2.0,
+    "correct": true
+   },
+   {
+    "index": 38,
+    "parsed": 10.0,
+    "correct": true
+   },
+   {
+    "index": 39,
+    "parsed": 18.0,
+    "correct": true
+   },
+   {
+    "index": 40,
+    "parsed": 8.0,
+    "correct": true
+   },
+   {
+    "index": 41,
+    "parsed": 200.0,
+    "correct": true
+   },
+   {
+    "index": 42,
+    "parsed": 26.0,
+    "correct": true
+   },
+   {
+    "index": 43,
+    "parsed": 48.0,
+    "correct": true
+   },
+   {
+    "index": 44,
+    "parsed": 20.0,
+    "correct": true
+   },
+   {
+    "index": 45,
+    "parsed": 104.0,
+    "correct": true
+   },
+   {
+    "index": 46,
+    "parsed": 163.0,
+    "correct": true
+   },
+   {
+    "index": 47,
+    "parsed": 800.0,
+    "correct": true
+   },
+   {
+    "index": 48,
+    "parsed": 8.0,
+    "correct": true
+   },
+   {
+    "index": 49,
+    "parsed": 30.0,
+    "correct": true
+   },
+   {
+    "index": 50,
+    "parsed": 294.0,
+    "correct": true
+   },
+   {
+    "index": 51,
+    "parsed": 5.0,
+    "correct": true
+   },
+   {
+    "index": 52,
+    "parsed": 15.0,
+    "correct": true
+   },
+   {
+    "index": 53,
+    "parsed": 40.0,
+    "correct": true
+   },
+   {
+    "index": 54,
+    "parsed": 40.0,
+    "correct": true
+   },
+   {
+    "index": 55,
+    "parsed": 14.0,
+    "correct": true
+   },
+   {
+    "index": 56,
+    "parsed": 3.0,
+    "correct": true
+   },
+   {
+    "index": 57,
+    "parsed": 83.0,
+    "correct": true
+   },
+   {
+    "index": 58,
+    "parsed": 57.0,
+    "correct": true
+   },
+   {
+    "index": 59,
+    "parsed": 187.0,
+    "correct": true
+   },
+   {
+    "index": 60,
+    "parsed": 2.0,
+    "correct": false
+   },
+   {
+    "index": 61,
+    "parsed": 1430.0,
+    "correct": true
+   },
+   {
+    "index": 62,
+    "parsed": 2500.0,
+    "correct": false
+   },
+   {
+    "index": 63,
+    "parsed": 1596.0,
+    "correct": true
+   },
+   {
+    "index": 64,
+    "parsed": 300.0,
+    "correct": true
+   },
+   {
+    "index": 65,
+    "parsed": 36.0,
+    "correct": true
+   },
+   {
+    "index": 66,
+    "parsed": 48.0,
+    "correct": true
+   },
+   {
+    "index": 67,
+    "parsed": 595.0,
+    "correct": true
+   },
+   {
+    "index": 68,
+    "parsed": 36.0,
+    "correct": true
+   },
+   {
+    "index": 69,
+    "parsed": 60.0,
+    "correct": true
+   },
+   {
+    "index": 70,
+    "parsed": 7425.0,
+    "correct": true
+   },
+   {
+    "index": 71,
+    "parsed": 60.0,
+    "correct": true
+   },
+   {
+    "index": 72,
+    "parsed": 221.0,
+    "correct": true
+   },
+   {
+    "index": 73,
+    "parsed": 255.0,
+    "correct": true
+   },
+   {
+    "index": 74,
+    "parsed": 88.0,
+    "correct": true
+   },
+   {
+    "index": 75,
+    "parsed": 60.0,
+    "correct": true
+   },
+   {
+    "index": 76,
+    "parsed": 5.0,
+    "correct": true
+   },
+   {
+    "index": 77,
+    "parsed": 100.0,
+    "correct": true
+   },
+   {
+    "index": 78,
+    "parsed": 6.0,
+    "correct": true
+   },
+   {
+    "index": 79,
+    "parsed": 70.0,
+    "correct": true
+   },
+   {
+    "index": 80,
+    "parsed": 10.0,
+    "correct": true
+   },
+   {
+    "index": 81,
+    "parsed": 17.0,
+    "correct": true
+   },
+   {
+    "index": 82,
+    "parsed": 623.0,
+    "correct": true
+   },
+   {
+    "index": 83,
+    "parsed": 600.0,
+    "correct": true
+   },
+   {
+    "index": 84,
+    "parsed": 15.0,
+    "correct": true
+   },
+   {
+    "index": 85,
+    "parsed": 44.0,
+    "correct": true
+   },
+   {
+    "index": 86,
+    "parsed": 22.0,
+    "correct": true
+   },
+   {
+    "index": 87,
+    "parsed": 9360.0,
+    "correct": true
+   },
+   {
+    "index": 88,
+    "parsed": 8000.0,
+    "correct": true
+   },
+   {
+    "index": 89,
+    "parsed": 24.0,
+    "correct": true
+   },
+   {
+    "index": 90,
+    "parsed": 225.0,
+    "correct": true
+   },
+   {
+    "index": 91,
+    "parsed": 28.0,
+    "correct": true
+   },
+   {
+    "index": 92,
+    "parsed": 4.0,
+    "correct": true
+   },
+   {
+    "index": 93,
+    "parsed": 36.36,
+    "correct": false
+   },
+   {
+    "index": 94,
+    "parsed": 348.0,
+    "correct": true
+   },
+   {
+    "index": 95,
+    "parsed": 40.0,
+    "correct": true
+   },
+   {
+    "index": 96,
+    "parsed": 3.0,
+    "correct": true
+   },
+   {
+    "index": 97,
+    "parsed": 12.0,
+    "correct": true
+   },
+   {
+    "index": 98,
+    "parsed": 5.0,
+    "correct": true
+   },
+   {
+    "index": 99,
+    "parsed": 58.0,
+    "correct": true
+   },
+   {
+    "index": 100,
+    "parsed": 175.0,
+    "correct": true
+   },
+   {
+    "index": 101,
+    "parsed": 6.0,
+    "correct": true
+   },
+   {
+    "index": 102,
+    "parsed": 21.0,
+    "correct": false
+   },
+   {
+    "index": 103,
+    "parsed": 140.0,
+    "correct": true
+   },
+   {
+    "index": 104,
+    "parsed": 500.0,
+    "correct": true
+   },
+   {
+    "index": 105,
+    "parsed": 20.0,
+    "correct": true
+   },
+   {
+    "index": 106,
+    "parsed": 72.0,
+    "correct": true
+   },
+   {
+    "index": 107,
+    "parsed": 3.0,
+    "correct": true
+   },
+   {
+    "index": 108,
+    "parsed": 50.0,
+    "correct": true
+   },
+   {
+    "index": 109,
+    "parsed": 28.0,
+    "correct": true
+   },
+   {
+    "index": 110,
+    "parsed": 45.0,
+    "correct": true
+   },
+   {
+    "index": 111,
+    "parsed": 16.0,
+    "correct": true
+   },
+   {
+    "index": 112,
+    "parsed": 24.0,
+    "correct": true
+   },
+   {
+    "index": 113,
+    "parsed": 25.0,
+    "correct": true
+   },
+   {
+    "index": 114,
+    "parsed": 6.0,
+    "correct": true
+   },
+   {
+    "index": 115,
+    "parsed": 90.0,
+    "correct": true
+   },
+   {
+    "index": 116,
+    "parsed": 42.0,
+    "correct": true
+   },
+   {
+    "index": 117,
+    "parsed": 360.0,
+    "correct": true
+   },
+   {
+    "index": 118,
+    "parsed": 4.0,
+    "correct": true
+   },
+   {
+    "index": 119,
+    "parsed": 43076.92,
+    "correct": false
+   },
+   {
+    "index": 120,
+    "parsed": 240.0,
+    "correct": true
+   },
+   {
+    "index": 121,
+    "parsed": 27.0,
+    "correct": true
+   },
+   {
+    "index": 122,
+    "parsed": 48.0,
+    "correct": true
+   },
+   {
+    "index": 123,
+    "parsed": 50.0,
+    "correct": true
+   },
+   {
+    "index": 124,
+    "parsed": 10.0,
+    "correct": true
+   },
+   {
+    "index": 125,
+    "parsed": 10.0,
+    "correct": true
+   },
+   {
+    "index": 126,
+    "parsed": 82.0,
+    "correct": true
+   },
+   {
+    "index": 127,
+    "parsed": 120.0,
+    "correct": true
+   },
+   {
+    "index": 128,
+    "parsed": 880.0,
+    "correct": true
+   },
+   {
+    "index": 129,
+    "parsed": 10000.0,
+    "correct": true
+   },
+   {
+    "index": 130,
+    "parsed": 30.0,
+    "correct": true
+   },
+   {
+    "index": 131,
+    "parsed": 940.0,
+    "correct": true
+   },
+   {
+    "index": 132,
+    "parsed": 60.0,
+    "correct": true
+   },
+   {
+    "index": 133,
+    "parsed": 13.0,
+    "correct": true
+   },
+   {
+    "index": 134,
+    "parsed": 720.0,
+    "correct": true
+   },
+   {
+    "index": 135,
+    "parsed": 40.0,
+    "correct": true
+   },
+   {
+    "index": 136,
+    "parsed": 6.0,
+    "correct": true
+   },
+   {
+    "index": 137,
+    "parsed": 29.0,
+    "correct": true
+   },
+   {
+    "index": 138,
+    "parsed": 105.0,
+    "correct": true
+   },
+   {
+    "index": 139,
+    "parsed": 70.0,
+    "correct": true
+   },
+   {
+    "index": 140,
+    "parsed": 20.0,
+    "correct": true
+   },
+   {
+    "index": 141,
+    "parsed": 400.0,
+    "correct": true
+   },
+   {
+    "index": 142,
+    "parsed": 140.0,
+    "correct": true
+   },
+   {
+    "index": 143,
+    "parsed": 16.0,
+    "correct": true
+   },
+   {
+    "index": 144,
+    "parsed": 20.0,
+    "correct": true
+   },
+   {
+    "index": 145,
+    "parsed": 4000.0,
+    "correct": true
+   },
+   {
+    "index": 146,
+    "parsed": 2125.0,
+    "correct": true
+   },
+   {
+    "index": 147,
+    "parsed": 15.0,
+    "correct": false
+   },
+   {
+    "index": 148,
+    "parsed": 30.0,
+    "correct": true
+   },
+   {
+    "index": 149,
+    "parsed": 16.0,
+    "correct": true
+   },
+   {
+    "index": 150,
+    "parsed": 4.0,
+    "correct": true
+   },
+   {
+    "index": 151,
+    "parsed": 5.0,
+    "correct": true
+   },
+   {
+    "index": 152,
+    "parsed": 4.0,
+    "correct": true
+   },
+   {
+    "index": 153,
+    "parsed": 7.0,
+    "correct": false
+   },
+   {
+    "index": 154,
+    "parsed": 272.0,
+    "correct": true
+   },
+   {
+    "index": 155,
+    "parsed": 280.0,
+    "correct": true
+   },
+   {
+    "index": 156,
+    "parsed": 1400.0,
+    "correct": true
+   },
+   {
+    "index": 157,
+    "parsed": 80.0,
+    "correct": true
+   },
+   {
+    "index": 158,
+    "parsed": 34.0,
+    "correct": true
+   },
+   {
+    "index": 159,
+    "parsed": 5.0,
+    "correct": false
+   },
+   {
+    "index": 160,
+    "parsed": 16.0,
+    "correct": true
+   },
+   {
+    "index": 161,
+    "parsed": 32.0,
+    "correct": true
+   },
+   {
+    "index": 162,
+    "parsed": 92.0,
+    "correct": true
+   },
+   {
+    "index": 163,
+    "parsed": 50.0,
+    "correct": true
+   },
+   {
+    "index": 164,
+    "parsed": 15.0,
+    "correct": true
+   },
+   {
+    "index": 165,
+    "parsed": 77.0,
+    "correct": true
+   },
+   {
+    "index": 166,
+    "parsed": 5.0,
+    "correct": true
+   },
+   {
+    "index": 167,
+    "parsed": 16.0,
+    "correct": true
+   },
+   {
+    "index": 168,
+    "parsed": 18.0,
+    "correct": true
+   },
+   {
+    "index": 169,
+    "parsed": 120.0,
+    "correct": true
+   },
+   {
+    "index": 170,
+    "parsed": 150.0,
+    "correct": true
+   },
+   {
+    "index": 171,
+    "parsed": 1210.0,
+    "correct": true
+   },
+   {
+    "index": 172,
+    "parsed": 51.0,
+    "correct": true
+   },
+   {
+    "index": 173,
+    "parsed": 18000.0,
+    "correct": true
+   },
+   {
+    "index": 174,
+    "parsed": 80.0,
+    "correct": false
+   },
+   {
+    "index": 175,
+    "parsed": 15.0,
+    "correct": true
+   },
+   {
+    "index": 176,
+    "parsed": 100.0,
+    "correct": true
+   },
+   {
+    "index": 177,
+    "parsed": 350.0,
+    "correct": true
+   },
+   {
+    "index": 178,
+    "parsed": 122.0,
+    "correct": true
+   },
+   {
+    "index": 179,
+    "parsed": 130.0,
+    "correct": true
+   },
+   {
+    "index": 180,
+    "parsed": 20.0,
+    "correct": true
+   },
+   {
+    "index": 181,
+    "parsed": 160.0,
+    "correct": true
+   },
+   {
+    "index": 182,
+    "parsed": 23.0,
+    "correct": true
+   },
+   {
+    "index": 183,
+    "parsed": 2.0,
+    "correct": true
+   },
+   {
+    "index": 184,
+    "parsed": 100.0,
+    "correct": false
+   },
+   {
+    "index": 185,
+    "parsed": 30.0,
+    "correct": true
+   },
+   {
+    "index": 186,
+    "parsed": 5.0,
+    "correct": true
+   },
+   {
+    "index": 187,
+    "parsed": 106.12,
+    "correct": false
+   },
+   {
+    "index": 188,
+    "parsed": 50.0,
+    "correct": true
+   },
+   {
+    "index": 189,
+    "parsed": 34.0,
+    "correct": true
+   },
+   {
+    "index": 190,
+    "parsed": 360.0,
+    "correct": true
+   },
+   {
+    "index": 191,
+    "parsed": 5.0,
+    "correct": true
+   },
+   {
+    "index": 192,
+    "parsed": 91.0,
+    "correct": true
+   },
+   {
+    "index": 193,
+    "parsed": 24.0,
+    "correct": true
+   },
+   {
+    "index": 194,
+    "parsed": 10.0,
+    "correct": true
+   },
+   {
+    "index": 195,
+    "parsed": 12.0,
+    "correct": true
+   },
+   {
+    "index": 196,
+    "parsed": 120.0,
+    "correct": true
+   },
+   {
+    "index": 197,
+    "parsed": 6277.0,
+    "correct": true
+   },
+   {
+    "index": 198,
+    "parsed": 320.0,
+    "correct": true
+   },
+   {
+    "index": 199,
+    "parsed": 7500.0,
+    "correct": true
+   },
+   {
+    "index": 200,
+    "parsed": 55.0,
+    "correct": true
+   },
+   {
+    "index": 201,
+    "parsed": 114200.0,
+    "correct": true
+   },
+   {
+    "index": 202,
+    "parsed": 100.0,
+    "correct": true
+   },
+   {
+    "index": 203,
+    "parsed": 31.0,
+    "correct": true
+   },
+   {
+    "index": 204,
+    "parsed": 98.0,
+    "correct": true
+   },
+   {
+    "index": 205,
+    "parsed": 93.0,
+    "correct": false
+   },
+   {
+    "index": 206,
+    "parsed": 860.0,
+    "correct": true
+   },
+   {
+    "index": 207,
+    "parsed": 2600.0,
+    "correct": true
+   },
+   {
+    "index": 208,
+    "parsed": 76.0,
+    "correct": true
+   },
+   {
+    "index": 209,
+    "parsed": 145.0,
+    "correct": true
+   },
+   {
+    "index": 210,
+    "parsed": 10.0,
+    "correct": true
+   },
+   {
+    "index": 211,
+    "parsed": 4.0,
+    "correct": true
+   },
+   {
+    "index": 212,
+    "parsed": 5.0,
+    "correct": true
+   },
+   {
+    "index": 213,
+    "parsed": 250.0,
+    "correct": true
+   },
+   {
+    "index": 214,
+    "parsed": 8.0,
+    "correct": true
+   },
+   {
+    "index": 215,
+    "parsed": 44.0,
+    "correct": true
+   },
+   {
+    "index": 216,
+    "parsed": 220.0,
+    "correct": true
+   },
+   {
+    "index": 217,
+    "parsed": 15.0,
+    "correct": true
+   },
+   {
+    "index": 218,
+    "parsed": 45.0,
+    "correct": true
+   },
+   {
+    "index": 219,
+    "parsed": 54.0,
+    "correct": true
+   },
+   {
+    "index": 220,
+    "parsed": 70.0,
+    "correct": true
+   },
+   {
+    "index": 221,
+    "parsed": 90.0,
+    "correct": true
+   },
+   {
+    "index": 222,
+    "parsed": 140.0,
+    "correct": true
+   },
+   {
+    "index": 223,
+    "parsed": 20000.0,
+    "correct": true
+   },
+   {
+    "index": 224,
+    "parsed": 180.0,
+    "correct": true
+   },
+   {
+    "index": 225,
+    "parsed": 9.0,
+    "correct": true
+   },
+   {
+    "index": 226,
+    "parsed": 33.0,
+    "correct": true
+   },
+   {
+    "index": 227,
+    "parsed": 9.0,
+    "correct": true
+   },
+   {
+    "index": 228,
+    "parsed": 1.0,
+    "correct": true
+   },
+   {
+    "index": 229,
+    "parsed": 21.0,
+    "correct": true
+   },
+   {
+    "index": 230,
+    "parsed": 276000.0,
+    "correct": true
+   },
+   {
+    "index": 231,
+    "parsed": 50.0,
+    "correct": true
+   },
+   {
+    "index": 232,
+    "parsed": 75.0,
+    "correct": true
+   },
+   {
+    "index": 233,
+    "parsed": 12.0,
+    "correct": true
+   },
+   {
+    "index": 234,
+    "parsed": 14.0,
+    "correct": false
+   },
+   {
+    "index": 235,
+    "parsed": 10.0,
+    "correct": true
+   },
+   {
+    "index": 236,
+    "parsed": 1.0,
+    "correct": false
+   },
+   {
+    "index": 237,
+    "parsed": 90.0,
+    "correct": true
+   },
+   {
+    "index": 238,
+    "parsed": 68.0,
+    "correct": true
+   },
+   {
+    "index": 239,
+    "parsed": 280.0,
+    "correct": true
+   },
+   {
+    "index": 240,
+    "parsed": 21.0,
+    "correct": true
+   },
+   {
+    "index": 241,
+    "parsed": 3.0,
+    "correct": false
+   },
+   {
+    "index": 242,
+    "parsed": 3.0,
+    "correct": true
+   },
+   {
+    "index": 243,
+    "parsed": 250.0,
+    "correct": true
+   },
+   {
+    "index": 244,
+    "parsed": 20.0,
+    "correct": true
+   },
+   {
+    "index": 245,
+    "parsed": 7.0,
+    "correct": true
+   },
+   {
+    "index": 246,
+    "parsed": 27000.0,
+    "correct": true
+   },
+   {
+    "index": 247,
+    "parsed": 32.0,
+    "correct": true
+   },
+   {
+    "index": 248,
+    "parsed": 300.0,
+    "correct": true
+   },
+   {
+    "index": 249,
+    "parsed": 5600.0,
+    "correct": true
+   }
+  ],
+  "Qwen_Qwen3-4B-Instruct-2507.seed2.tool_use": [
+   {
+    "index": 0,
+    "correct": true
+   },
+   {
+    "index": 1,
+    "correct": true
+   },
+   {
+    "index": 2,
+    "correct": true
+   },
+   {
+    "index": 3,
+    "correct": true
+   },
+   {
+    "index": 4,
+    "correct": true
+   },
+   {
+    "index": 5,
+    "correct": true
+   },
+   {
+    "index": 6,
+    "correct": true
+   },
+   {
+    "index": 7,
+    "correct": true
+   },
+   {
+    "index": 8,
+    "correct": true
+   },
+   {
+    "index": 9,
+    "correct": true
+   },
+   {
+    "index": 10,
+    "correct": true
+   },
+   {
+    "index": 11,
+    "correct": true
+   },
+   {
+    "index": 12,
+    "correct": true
+   },
+   {
+    "index": 13,
+    "correct": true
+   },
+   {
+    "index": 14,
+    "correct": true
+   },
+   {
+    "index": 15,
+    "correct": true
+   },
+   {
+    "index": 16,
+    "correct": true
+   },
+   {
+    "index": 17,
+    "correct": true
+   },
+   {
+    "index": 18,
+    "correct": true
+   },
+   {
+    "index": 19,
+    "correct": true
+   },
+   {
+    "index": 20,
+    "correct": true
+   },
+   {
+    "index": 21,
+    "correct": true
+   },
+   {
+    "index": 22,
+    "correct": true
+   },
+   {
+    "index": 23,
+    "correct": true
+   },
+   {
+    "index": 24,
+    "correct": true
+   },
+   {
+    "index": 25,
+    "correct": true
+   },
+   {
+    "index": 26,
+    "correct": true
+   },
+   {
+    "index": 27,
+    "correct": true
+   },
+   {
+    "index": 28,
+    "correct": true
+   },
+   {
+    "index": 29,
+    "correct": true
+   },
+   {
+    "index": 30,
+    "correct": true
+   },
+   {
+    "index": 31,
+    "correct": true
+   },
+   {
+    "index": 32,
+    "correct": true
+   },
+   {
+    "index": 33,
+    "correct": true
+   },
+   {
+    "index": 34,
+    "correct": true
+   },
+   {
+    "index": 35,
+    "correct": true
+   },
+   {
+    "index": 36,
+    "correct": true
+   },
+   {
+    "index": 37,
+    "correct": true
+   },
+   {
+    "index": 38,
+    "correct": true
+   },
+   {
+    "index": 39,
+    "correct": true
+   },
+   {
+    "index": 40,
+    "correct": true
+   },
+   {
+    "index": 41,
+    "correct": true
+   },
+   {
+    "index": 42,
+    "correct": true
+   },
+   {
+    "index": 43,
+    "correct": true
+   },
+   {
+    "index": 44,
+    "correct": true
+   },
+   {
+    "index": 45,
+    "correct": true
+   },
+   {
+    "index": 46,
+    "correct": true
+   },
+   {
+    "index": 47,
+    "correct": true
+   },
+   {
+    "index": 48,
+    "correct": true
+   },
+   {
+    "index": 49,
+    "correct": true
+   },
+   {
+    "index": 50,
+    "correct": true
+   },
+   {
+    "index": 51,
+    "correct": true
+   },
+   {
+    "index": 52,
+    "correct": true
+   },
+   {
+    "index": 53,
+    "correct": true
+   },
+   {
+    "index": 54,
+    "correct": true
+   },
+   {
+    "index": 55,
+    "correct": true
+   },
+   {
+    "index": 56,
+    "correct": true
+   },
+   {
+    "index": 57,
+    "correct": true
+   },
+   {
+    "index": 58,
+    "correct": true
+   },
+   {
+    "index": 59,
+    "correct": true
+   },
+   {
+    "index": 60,
+    "correct": true
+   },
+   {
+    "index": 61,
+    "correct": true
+   },
+   {
+    "index": 62,
+    "correct": true
+   },
+   {
+    "index": 63,
+    "correct": true
+   },
+   {
+    "index": 64,
+    "correct": true
+   },
+   {
+    "index": 65,
+    "correct": true
+   },
+   {
+    "index": 66,
+    "correct": true
+   },
+   {
+    "index": 67,
+    "correct": true
+   },
+   {
+    "index": 68,
+    "correct": true
+   },
+   {
+    "index": 69,
+    "correct": true
+   },
+   {
+    "index": 70,
+    "correct": true
+   },
+   {
+    "index": 71,
+    "correct": true
+   },
+   {
+    "index": 72,
+    "correct": true
+   },
+   {
+    "index": 73,
+    "correct": true
+   },
+   {
+    "index": 74,
+    "correct": true
+   },
+   {
+    "index": 75,
+    "correct": true
+   },
+   {
+    "index": 76,
+    "correct": true
+   },
+   {
+    "index": 77,
+    "correct": true
+   },
+   {
+    "index": 78,
+    "correct": true
+   },
+   {
+    "index": 79,
+    "correct": true
+   },
+   {
+    "index": 80,
+    "correct": true
+   },
+   {
+    "index": 81,
+    "correct": true
+   },
+   {
+    "index": 82,
+    "correct": true
+   },
+   {
+    "index": 83,
+    "correct": true
+   },
+   {
+    "index": 84,
+    "correct": true
+   },
+   {
+    "index": 85,
+    "correct": true
+   },
+   {
+    "index": 86,
+    "correct": true
+   },
+   {
+    "index": 87,
+    "correct": true
+   },
+   {
+    "index": 88,
+    "correct": true
+   },
+   {
+    "index": 89,
+    "correct": false
+   },
+   {
+    "index": 90,
+    "correct": true
+   },
+   {
+    "index": 91,
+    "correct": true
+   },
+   {
+    "index": 92,
+    "correct": true
+   },
+   {
+    "index": 93,
+    "correct": true
+   },
+   {
+    "index": 94,
+    "correct": true
+   },
+   {
+    "index": 95,
+    "correct": true
+   },
+   {
+    "index": 96,
+    "correct": true
+   },
+   {
+    "index": 97,
+    "correct": true
+   },
+   {
+    "index": 98,
+    "correct": true
+   },
+   {
+    "index": 99,
+    "correct": true
+   },
+   {
+    "index": 100,
+    "correct": true
+   },
+   {
+    "index": 101,
+    "correct": true
+   },
+   {
+    "index": 102,
+    "correct": true
+   },
+   {
+    "index": 103,
+    "correct": true
+   },
+   {
+    "index": 104,
+    "correct": true
+   },
+   {
+    "index": 105,
+    "correct": true
+   },
+   {
+    "index": 106,
+    "correct": true
+   },
+   {
+    "index": 107,
+    "correct": true
+   },
+   {
+    "index": 108,
+    "correct": true
+   },
+   {
+    "index": 109,
+    "correct": true
+   },
+   {
+    "index": 110,
+    "correct": true
+   },
+   {
+    "index": 111,
+    "correct": true
+   },
+   {
+    "index": 112,
+    "correct": true
+   },
+   {
+    "index": 113,
+    "correct": true
+   },
+   {
+    "index": 114,
+    "correct": true
+   },
+   {
+    "index": 115,
+    "correct": true
+   },
+   {
+    "index": 116,
+    "correct": true
+   },
+   {
+    "index": 117,
+    "correct": true
+   },
+   {
+    "index": 118,
+    "correct": true
+   },
+   {
+    "index": 119,
+    "correct": true
+   }
+  ],
+  "Qwen_Qwen3-4B-Instruct-2507.seed3.gsm8k": [
+   {
+    "index": 0,
+    "parsed": 18.0,
+    "correct": true
+   },
+   {
+    "index": 1,
+    "parsed": 3.0,
+    "correct": true
+   },
+   {
+    "index": 2,
+    "parsed": 70000.0,
+    "correct": true
+   },
+   {
+    "index": 3,
+    "parsed": 540.0,
+    "correct": true
+   },
+   {
+    "index": 4,
+    "parsed": 20.0,
+    "correct": true
+   },
+   {
+    "index": 5,
+    "parsed": 64.0,
+    "correct": true
+   },
+   {
+    "index": 6,
+    "parsed": 260.0,
+    "correct": true
+   },
+   {
+    "index": 7,
+    "parsed": 160.0,
+    "correct": true
+   },
+   {
+    "index": 8,
+    "parsed": 45.0,
+    "correct": true
+   },
+   {
+    "index": 9,
+    "parsed": 460.0,
+    "correct": true
+   },
+   {
+    "index": 10,
+    "parsed": 366.0,
+    "correct": true
+   },
+   {
+    "index": 11,
+    "parsed": 694.0,
+    "correct": true
+   },
+   {
+    "index": 12,
+    "parsed": 13.0,
+    "correct": true
+   },
+   {
+    "index": 13,
+    "parsed": 18.0,
+    "correct": true
+   },
+   {
+    "index": 14,
+    "parsed": 60.0,
+    "correct": true
+   },
+   {
+    "index": 15,
+    "parsed": 125.0,
+    "correct": true
+   },
+   {
+    "index": 16,
+    "parsed": 230.0,
+    "correct": true
+   },
+   {
+    "index": 17,
+    "parsed": 57500.0,
+    "correct": true
+   },
+   {
+    "index": 18,
+    "parsed": 7.0,
+    "correct": true
+   },
+   {
+    "index": 19,
+    "parsed": 6.0,
+    "correct": true
+   },
+   {
+    "index": 20,
+    "parsed": 15.0,
+    "correct": true
+   },
+   {
+    "index": 21,
+    "parsed": 14.0,
+    "correct": true
+   },
+   {
+    "index": 22,
+    "parsed": 7.0,
+    "correct": true
+   },
+   {
+    "index": 23,
+    "parsed": 8.0,
+    "correct": true
+   },
+   {
+    "index": 24,
+    "parsed": 26.0,
+    "correct": true
+   },
+   {
+    "index": 25,
+    "parsed": 2.0,
+    "correct": true
+   },
+   {
+    "index": 26,
+    "parsed": 243.0,
+    "correct": true
+   },
+   {
+    "index": 27,
+    "parsed": 16.0,
+    "correct": true
+   },
+   {
+    "index": 28,
+    "parsed": 25.0,
+    "correct": true
+   },
+   {
+    "index": 29,
+    "parsed": 104.0,
+    "correct": true
+   },
+   {
+    "index": 30,
+    "parsed": 109.0,
+    "correct": true
+   },
+   {
+    "index": 31,
+    "parsed": 80.0,
+    "correct": true
+   },
+   {
+    "index": 32,
+    "parsed": 35.0,
+    "correct": true
+   },
+   {
+    "index": 33,
+    "parsed": 70.0,
+    "correct": true
+   },
+   {
+    "index": 34,
+    "parsed": 23.0,
+    "correct": true
+   },
+   {
+    "index": 35,
+    "parsed": 9.0,
+    "correct": true
+   },
+   {
+    "index": 36,
+    "parsed": 75.0,
+    "correct": true
+   },
+   {
+    "index": 37,
+    "parsed": 2.0,
+    "correct": true
+   },
+   {
+    "index": 38,
+    "parsed": 10.0,
+    "correct": true
+   },
+   {
+    "index": 39,
+    "parsed": 18.0,
+    "correct": true
+   },
+   {
+    "index": 40,
+    "parsed": 8.0,
+    "correct": true
+   },
+   {
+    "index": 41,
+    "parsed": 200.0,
+    "correct": true
+   },
+   {
+    "index": 42,
+    "parsed": 26.0,
+    "correct": true
+   },
+   {
+    "index": 43,
+    "parsed": 48.0,
+    "correct": true
+   },
+   {
+    "index": 44,
+    "parsed": 20.0,
+    "correct": true
+   },
+   {
+    "index": 45,
+    "parsed": 104.0,
+    "correct": true
+   },
+   {
+    "index": 46,
+    "parsed": 163.0,
+    "correct": true
+   },
+   {
+    "index": 47,
+    "parsed": 800.0,
+    "correct": true
+   },
+   {
+    "index": 48,
+    "parsed": 8.0,
+    "correct": true
+   },
+   {
+    "index": 49,
+    "parsed": 30.0,
+    "correct": true
+   },
+   {
+    "index": 50,
+    "parsed": 294.0,
+    "correct": true
+   },
+   {
+    "index": 51,
+    "parsed": 5.0,
+    "correct": true
+   },
+   {
+    "index": 52,
+    "parsed": 15.0,
+    "correct": true
+   },
+   {
+    "index": 53,
+    "parsed": 40.0,
+    "correct": true
+   },
+   {
+    "index": 54,
+    "parsed": 40.0,
+    "correct": true
+   },
+   {
+    "index": 55,
+    "parsed": 14.0,
+    "correct": true
+   },
+   {
+    "index": 56,
+    "parsed": 3.0,
+    "correct": true
+   },
+   {
+    "index": 57,
+    "parsed": 83.0,
+    "correct": true
+   },
+   {
+    "index": 58,
+    "parsed": 57.0,
+    "correct": true
+   },
+   {
+    "index": 59,
+    "parsed": 187.0,
+    "correct": true
+   },
+   {
+    "index": 60,
+    "parsed": 17.0,
+    "correct": true
+   },
+   {
+    "index": 61,
+    "parsed": 1430.0,
+    "correct": true
+   },
+   {
+    "index": 62,
+    "parsed": 5000.0,
+    "correct": false
+   },
+   {
+    "index": 63,
+    "parsed": 1596.0,
+    "correct": true
+   },
+   {
+    "index": 64,
+    "parsed": 300.0,
+    "correct": true
+   },
+   {
+    "index": 65,
+    "parsed": 36.0,
+    "correct": true
+   },
+   {
+    "index": 66,
+    "parsed": 48.0,
+    "correct": true
+   },
+   {
+    "index": 67,
+    "parsed": 595.0,
+    "correct": true
+   },
+   {
+    "index": 68,
+    "parsed": 36.0,
+    "correct": true
+   },
+   {
+    "index": 69,
+    "parsed": 60.0,
+    "correct": true
+   },
+   {
+    "index": 70,
+    "parsed": 7425.0,
+    "correct": true
+   },
+   {
+    "index": 71,
+    "parsed": 60.0,
+    "correct": true
+   },
+   {
+    "index": 72,
+    "parsed": 221.0,
+    "correct": true
+   },
+   {
+    "index": 73,
+    "parsed": 255.0,
+    "correct": true
+   },
+   {
+    "index": 74,
+    "parsed": 88.0,
+    "correct": true
+   },
+   {
+    "index": 75,
+    "parsed": 60.0,
+    "correct": true
+   },
+   {
+    "index": 76,
+    "parsed": 5.0,
+    "correct": true
+   },
+   {
+    "index": 77,
+    "parsed": 100.0,
+    "correct": true
+   },
+   {
+    "index": 78,
+    "parsed": 6.0,
+    "correct": true
+   },
+   {
+    "index": 79,
+    "parsed": 70.0,
+    "correct": true
+   },
+   {
+    "index": 80,
+    "parsed": 10.0,
+    "correct": true
+   },
+   {
+    "index": 81,
+    "parsed": 17.0,
+    "correct": true
+   },
+   {
+    "index": 82,
+    "parsed": 623.0,
+    "correct": true
+   },
+   {
+    "index": 83,
+    "parsed": 600.0,
+    "correct": true
+   },
+   {
+    "index": 84,
+    "parsed": 15.0,
+    "correct": true
+   },
+   {
+    "index": 85,
+    "parsed": 44.0,
+    "correct": true
+   },
+   {
+    "index": 86,
+    "parsed": 4.0,
+    "correct": false
+   },
+   {
+    "index": 87,
+    "parsed": 9360.0,
+    "correct": true
+   },
+   {
+    "index": 88,
+    "parsed": 8000.0,
+    "correct": true
+   },
+   {
+    "index": 89,
+    "parsed": 24.0,
+    "correct": true
+   },
+   {
+    "index": 90,
+    "parsed": 225.0,
+    "correct": true
+   },
+   {
+    "index": 91,
+    "parsed": 28.0,
+    "correct": true
+   },
+   {
+    "index": 92,
+    "parsed": 4.0,
+    "correct": true
+   },
+   {
+    "index": 93,
+    "parsed": 36.0,
+    "correct": true
+   },
+   {
+    "index": 94,
+    "parsed": 348.0,
+    "correct": true
+   },
+   {
+    "index": 95,
+    "parsed": 40.0,
+    "correct": true
+   },
+   {
+    "index": 96,
+    "parsed": 3.0,
+    "correct": true
+   },
+   {
+    "index": 97,
+    "parsed": 12.0,
+    "correct": true
+   },
+   {
+    "index": 98,
+    "parsed": 5.0,
+    "correct": true
+   },
+   {
+    "index": 99,
+    "parsed": 58.0,
+    "correct": true
+   },
+   {
+    "index": 100,
+    "parsed": 175.0,
+    "correct": true
+   },
+   {
+    "index": 101,
+    "parsed": 6.0,
+    "correct": true
+   },
+   {
+    "index": 102,
+    "parsed": 26.0,
+    "correct": true
+   },
+   {
+    "index": 103,
+    "parsed": 140.0,
+    "correct": true
+   },
+   {
+    "index": 104,
+    "parsed": 500.0,
+    "correct": true
+   },
+   {
+    "index": 105,
+    "parsed": 20.0,
+    "correct": true
+   },
+   {
+    "index": 106,
+    "parsed": 72.0,
+    "correct": true
+   },
+   {
+    "index": 107,
+    "parsed": 3.0,
+    "correct": true
+   },
+   {
+    "index": 108,
+    "parsed": 50.0,
+    "correct": true
+   },
+   {
+    "index": 109,
+    "parsed": 28.0,
+    "correct": true
+   },
+   {
+    "index": 110,
+    "parsed": 45.0,
+    "correct": true
+   },
+   {
+    "index": 111,
+    "parsed": 16.0,
+    "correct": true
+   },
+   {
+    "index": 112,
+    "parsed": 24.0,
+    "correct": true
+   },
+   {
+    "index": 113,
+    "parsed": 25.0,
+    "correct": true
+   },
+   {
+    "index": 114,
+    "parsed": 6.0,
+    "correct": true
+   },
+   {
+    "index": 115,
+    "parsed": 90.0,
+    "correct": true
+   },
+   {
+    "index": 116,
+    "parsed": 42.0,
+    "correct": true
+   },
+   {
+    "index": 117,
+    "parsed": 360.0,
+    "correct": true
+   },
+   {
+    "index": 118,
+    "parsed": 4.0,
+    "correct": true
+   },
+   {
+    "index": 119,
+    "parsed": 3.0,
+    "correct": false
+   },
+   {
+    "index": 120,
+    "parsed": 240.0,
+    "correct": true
+   },
+   {
+    "index": 121,
+    "parsed": 27.0,
+    "correct": true
+   },
+   {
+    "index": 122,
+    "parsed": 48.0,
+    "correct": true
+   },
+   {
+    "index": 123,
+    "parsed": 50.0,
+    "correct": true
+   },
+   {
+    "index": 124,
+    "parsed": 10.0,
+    "correct": true
+   },
+   {
+    "index": 125,
+    "parsed": 10.0,
+    "correct": true
+   },
+   {
+    "index": 126,
+    "parsed": 82.0,
+    "correct": true
+   },
+   {
+    "index": 127,
+    "parsed": 120.0,
+    "correct": true
+   },
+   {
+    "index": 128,
+    "parsed": 880.0,
+    "correct": true
+   },
+   {
+    "index": 129,
+    "parsed": 10000.0,
+    "correct": true
+   },
+   {
+    "index": 130,
+    "parsed": 30.0,
+    "correct": true
+   },
+   {
+    "index": 131,
+    "parsed": 940.0,
+    "correct": true
+   },
+   {
+    "index": 132,
+    "parsed": 60.0,
+    "correct": true
+   },
+   {
+    "index": 133,
+    "parsed": 13.0,
+    "correct": true
+   },
+   {
+    "index": 134,
+    "parsed": 720.0,
+    "correct": true
+   },
+   {
+    "index": 135,
+    "parsed": 40.0,
+    "correct": true
+   },
+   {
+    "index": 136,
+    "parsed": 6.0,
+    "correct": true
+   },
+   {
+    "index": 137,
+    "parsed": 29.0,
+    "correct": true
+   },
+   {
+    "index": 138,
+    "parsed": 105.0,
+    "correct": true
+   },
+   {
+    "index": 139,
+    "parsed": 70.0,
+    "correct": true
+   },
+   {
+    "index": 140,
+    "parsed": 20.0,
+    "correct": true
+   },
+   {
+    "index": 141,
+    "parsed": 400.0,
+    "correct": true
+   },
+   {
+    "index": 142,
+    "parsed": 140.0,
+    "correct": true
+   },
+   {
+    "index": 143,
+    "parsed": 16.0,
+    "correct": true
+   },
+   {
+    "index": 144,
+    "parsed": 20.0,
+    "correct": true
+   },
+   {
+    "index": 145,
+    "parsed": 4000.0,
+    "correct": true
+   },
+   {
+    "index": 146,
+    "parsed": 2125.0,
+    "correct": true
+   },
+   {
+    "index": 147,
+    "parsed": 15.0,
+    "correct": false
+   },
+   {
+    "index": 148,
+    "parsed": 30.0,
+    "correct": true
+   },
+   {
+    "index": 149,
+    "parsed": 16.0,
+    "correct": true
+   },
+   {
+    "index": 150,
+    "parsed": 4.0,
+    "correct": true
+   },
+   {
+    "index": 151,
+    "parsed": 5.0,
+    "correct": true
+   },
+   {
+    "index": 152,
+    "parsed": 4.0,
+    "correct": true
+   },
+   {
+    "index": 153,
+    "parsed": 1.0,
+    "correct": false
+   },
+   {
+    "index": 154,
+    "parsed": 272.0,
+    "correct": true
+   },
+   {
+    "index": 155,
+    "parsed": 280.0,
+    "correct": true
+   },
+   {
+    "index": 156,
+    "parsed": 1400.0,
+    "correct": true
+   },
+   {
+    "index": 157,
+    "parsed": 80.0,
+    "correct": true
+   },
+   {
+    "index": 158,
+    "parsed": 34.0,
+    "correct": true
+   },
+   {
+    "index": 159,
+    "parsed": 6.0,
+    "correct": false
+   },
+   {
+    "index": 160,
+    "parsed": 16.0,
+    "correct": true
+   },
+   {
+    "index": 161,
+    "parsed": 32.0,
+    "correct": true
+   },
+   {
+    "index": 162,
+    "parsed": 92.0,
+    "correct": true
+   },
+   {
+    "index": 163,
+    "parsed": 50.0,
+    "correct": true
+   },
+   {
+    "index": 164,
+    "parsed": 15.0,
+    "correct": true
+   },
+   {
+    "index": 165,
+    "parsed": 77.0,
+    "correct": true
+   },
+   {
+    "index": 166,
+    "parsed": 5.0,
+    "correct": true
+   },
+   {
+    "index": 167,
+    "parsed": 16.0,
+    "correct": true
+   },
+   {
+    "index": 168,
+    "parsed": 18.0,
+    "correct": true
+   },
+   {
+    "index": 169,
+    "parsed": 120.0,
+    "correct": true
+   },
+   {
+    "index": 170,
+    "parsed": 150.0,
+    "correct": true
+   },
+   {
+    "index": 171,
+    "parsed": 1210.0,
+    "correct": true
+   },
+   {
+    "index": 172,
+    "parsed": 51.0,
+    "correct": true
+   },
+   {
+    "index": 173,
+    "parsed": 18000.0,
+    "correct": true
+   },
+   {
+    "index": 174,
+    "parsed": 80.0,
+    "correct": false
+   },
+   {
+    "index": 175,
+    "parsed": 15.0,
+    "correct": true
+   },
+   {
+    "index": 176,
+    "parsed": 100.0,
+    "correct": true
+   },
+   {
+    "index": 177,
+    "parsed": 350.0,
+    "correct": true
+   },
+   {
+    "index": 178,
+    "parsed": 122.0,
+    "correct": true
+   },
+   {
+    "index": 179,
+    "parsed": 130.0,
+    "correct": true
+   },
+   {
+    "index": 180,
+    "parsed": 20.0,
+    "correct": true
+   },
+   {
+    "index": 181,
+    "parsed": 160.0,
+    "correct": true
+   },
+   {
+    "index": 182,
+    "parsed": 23.0,
+    "correct": true
+   },
+   {
+    "index": 183,
+    "parsed": 2.0,
+    "correct": true
+   },
+   {
+    "index": 184,
+    "parsed": 100.0,
+    "correct": false
+   },
+   {
+    "index": 185,
+    "parsed": 30.0,
+    "correct": true
+   },
+   {
+    "index": 186,
+    "parsed": 5.0,
+    "correct": true
+   },
+   {
+    "index": 187,
+    "parsed": 106.12,
+    "correct": false
+   },
+   {
+    "index": 188,
+    "parsed": 50.0,
+    "correct": true
+   },
+   {
+    "index": 189,
+    "parsed": 34.0,
+    "correct": true
+   },
+   {
+    "index": 190,
+    "parsed": 360.0,
+    "correct": true
+   },
+   {
+    "index": 191,
+    "parsed": 5.0,
+    "correct": true
+   },
+   {
+    "index": 192,
+    "parsed": 91.0,
+    "correct": true
+   },
+   {
+    "index": 193,
+    "parsed": 24.0,
+    "correct": true
+   },
+   {
+    "index": 194,
+    "parsed": 10.0,
+    "correct": true
+   },
+   {
+    "index": 195,
+    "parsed": 12.0,
+    "correct": true
+   },
+   {
+    "index": 196,
+    "parsed": 120.0,
+    "correct": true
+   },
+   {
+    "index": 197,
+    "parsed": 6277.0,
+    "correct": true
+   },
+   {
+    "index": 198,
+    "parsed": 320.0,
+    "correct": true
+   },
+   {
+    "index": 199,
+    "parsed": 7500.0,
+    "correct": true
+   },
+   {
+    "index": 200,
+    "parsed": 55.0,
+    "correct": true
+   },
+   {
+    "index": 201,
+    "parsed": 114200.0,
+    "correct": true
+   },
+   {
+    "index": 202,
+    "parsed": 100.0,
+    "correct": true
+   },
+   {
+    "index": 203,
+    "parsed": 31.0,
+    "correct": true
+   },
+   {
+    "index": 204,
+    "parsed": 98.0,
+    "correct": true
+   },
+   {
+    "index": 205,
+    "parsed": 98.0,
+    "correct": true
+   },
+   {
+    "index": 206,
+    "parsed": 860.0,
+    "correct": true
+   },
+   {
+    "index": 207,
+    "parsed": 2600.0,
+    "correct": true
+   },
+   {
+    "index": 208,
+    "parsed": 76.0,
+    "correct": true
+   },
+   {
+    "index": 209,
+    "parsed": 145.0,
+    "correct": true
+   },
+   {
+    "index": 210,
+    "parsed": 10.0,
+    "correct": true
+   },
+   {
+    "index": 211,
+    "parsed": 4.0,
+    "correct": true
+   },
+   {
+    "index": 212,
+    "parsed": 5.0,
+    "correct": true
+   },
+   {
+    "index": 213,
+    "parsed": 250.0,
+    "correct": true
+   },
+   {
+    "index": 214,
+    "parsed": 8.0,
+    "correct": true
+   },
+   {
+    "index": 215,
+    "parsed": 44.0,
+    "correct": true
+   },
+   {
+    "index": 216,
+    "parsed": 220.0,
+    "correct": true
+   },
+   {
+    "index": 217,
+    "parsed": 15.0,
+    "correct": true
+   },
+   {
+    "index": 218,
+    "parsed": 45.0,
+    "correct": true
+   },
+   {
+    "index": 219,
+    "parsed": 54.0,
+    "correct": true
+   },
+   {
+    "index": 220,
+    "parsed": 70.0,
+    "correct": true
+   },
+   {
+    "index": 221,
+    "parsed": 90.0,
+    "correct": true
+   },
+   {
+    "index": 222,
+    "parsed": 140.0,
+    "correct": true
+   },
+   {
+    "index": 223,
+    "parsed": 20000.0,
+    "correct": true
+   },
+   {
+    "index": 224,
+    "parsed": 180.0,
+    "correct": true
+   },
+   {
+    "index": 225,
+    "parsed": 9.0,
+    "correct": true
+   },
+   {
+    "index": 226,
+    "parsed": 33.0,
+    "correct": true
+   },
+   {
+    "index": 227,
+    "parsed": 9.0,
+    "correct": true
+   },
+   {
+    "index": 228,
+    "parsed": 1.0,
+    "correct": true
+   },
+   {
+    "index": 229,
+    "parsed": 21.0,
+    "correct": true
+   },
+   {
+    "index": 230,
+    "parsed": 276000.0,
+    "correct": true
+   },
+   {
+    "index": 231,
+    "parsed": 50.0,
+    "correct": true
+   },
+   {
+    "index": 232,
+    "parsed": 75.0,
+    "correct": true
+   },
+   {
+    "index": 233,
+    "parsed": 12.0,
+    "correct": true
+   },
+   {
+    "index": 234,
+    "parsed": 14.0,
+    "correct": false
+   },
+   {
+    "index": 235,
+    "parsed": 10.0,
+    "correct": true
+   },
+   {
+    "index": 236,
+    "parsed": 31.0,
+    "correct": true
+   },
+   {
+    "index": 237,
+    "parsed": 90.0,
+    "correct": true
+   },
+   {
+    "index": 238,
+    "parsed": 68.0,
+    "correct": true
+   },
+   {
+    "index": 239,
+    "parsed": 280.0,
+    "correct": true
+   },
+   {
+    "index": 240,
+    "parsed": 21.0,
+    "correct": true
+   },
+   {
+    "index": 241,
+    "parsed": 2.0,
+    "correct": false
+   },
+   {
+    "index": 242,
+    "parsed": 3.0,
+    "correct": true
+   },
+   {
+    "index": 243,
+    "parsed": 250.0,
+    "correct": true
+   },
+   {
+    "index": 244,
+    "parsed": 20.0,
+    "correct": true
+   },
+   {
+    "index": 245,
+    "parsed": 7.0,
+    "correct": true
+   },
+   {
+    "index": 246,
+    "parsed": 27000.0,
+    "correct": true
+   },
+   {
+    "index": 247,
+    "parsed": 32.0,
+    "correct": true
+   },
+   {
+    "index": 248,
+    "parsed": 300.0,
+    "correct": true
+   },
+   {
+    "index": 249,
+    "parsed": 5600.0,
+    "correct": true
+   }
+  ],
+  "Qwen_Qwen3-4B-Instruct-2507.seed3.tool_use": [
+   {
+    "index": 0,
+    "correct": true
+   },
+   {
+    "index": 1,
+    "correct": true
+   },
+   {
+    "index": 2,
+    "correct": true
+   },
+   {
+    "index": 3,
+    "correct": true
+   },
+   {
+    "index": 4,
+    "correct": true
+   },
+   {
+    "index": 5,
+    "correct": true
+   },
+   {
+    "index": 6,
+    "correct": true
+   },
+   {
+    "index": 7,
+    "correct": true
+   },
+   {
+    "index": 8,
+    "correct": true
+   },
+   {
+    "index": 9,
+    "correct": true
+   },
+   {
+    "index": 10,
+    "correct": true
+   },
+   {
+    "index": 11,
+    "correct": true
+   },
+   {
+    "index": 12,
+    "correct": true
+   },
+   {
+    "index": 13,
+    "correct": true
+   },
+   {
+    "index": 14,
+    "correct": true
+   },
+   {
+    "index": 15,
+    "correct": true
+   },
+   {
+    "index": 16,
+    "correct": true
+   },
+   {
+    "index": 17,
+    "correct": true
+   },
+   {
+    "index": 18,
+    "correct": true
+   },
+   {
+    "index": 19,
+    "correct": true
+   },
+   {
+    "index": 20,
+    "correct": true
+   },
+   {
+    "index": 21,
+    "correct": true
+   },
+   {
+    "index": 22,
+    "correct": true
+   },
+   {
+    "index": 23,
+    "correct": true
+   },
+   {
+    "index": 24,
+    "correct": true
+   },
+   {
+    "index": 25,
+    "correct": true
+   },
+   {
+    "index": 26,
+    "correct": true
+   },
+   {
+    "index": 27,
+    "correct": true
+   },
+   {
+    "index": 28,
+    "correct": true
+   },
+   {
+    "index": 29,
+    "correct": true
+   },
+   {
+    "index": 30,
+    "correct": true
+   },
+   {
+    "index": 31,
+    "correct": true
+   },
+   {
+    "index": 32,
+    "correct": true
+   },
+   {
+    "index": 33,
+    "correct": true
+   },
+   {
+    "index": 34,
+    "correct": true
+   },
+   {
+    "index": 35,
+    "correct": true
+   },
+   {
+    "index": 36,
+    "correct": true
+   },
+   {
+    "index": 37,
+    "correct": true
+   },
+   {
+    "index": 38,
+    "correct": true
+   },
+   {
+    "index": 39,
+    "correct": true
+   },
+   {
+    "index": 40,
+    "correct": true
+   },
+   {
+    "index": 41,
+    "correct": true
+   },
+   {
+    "index": 42,
+    "correct": true
+   },
+   {
+    "index": 43,
+    "correct": true
+   },
+   {
+    "index": 44,
+    "correct": true
+   },
+   {
+    "index": 45,
+    "correct": true
+   },
+   {
+    "index": 46,
+    "correct": true
+   },
+   {
+    "index": 47,
+    "correct": true
+   },
+   {
+    "index": 48,
+    "correct": true
+   },
+   {
+    "index": 49,
+    "correct": true
+   },
+   {
+    "index": 50,
+    "correct": true
+   },
+   {
+    "index": 51,
+    "correct": true
+   },
+   {
+    "index": 52,
+    "correct": true
+   },
+   {
+    "index": 53,
+    "correct": true
+   },
+   {
+    "index": 54,
+    "correct": true
+   },
+   {
+    "index": 55,
+    "correct": true
+   },
+   {
+    "index": 56,
+    "correct": true
+   },
+   {
+    "index": 57,
+    "correct": true
+   },
+   {
+    "index": 58,
+    "correct": true
+   },
+   {
+    "index": 59,
+    "correct": true
+   },
+   {
+    "index": 60,
+    "correct": true
+   },
+   {
+    "index": 61,
+    "correct": true
+   },
+   {
+    "index": 62,
+    "correct": true
+   },
+   {
+    "index": 63,
+    "correct": true
+   },
+   {
+    "index": 64,
+    "correct": true
+   },
+   {
+    "index": 65,
+    "correct": true
+   },
+   {
+    "index": 66,
+    "correct": true
+   },
+   {
+    "index": 67,
+    "correct": true
+   },
+   {
+    "index": 68,
+    "correct": true
+   },
+   {
+    "index": 69,
+    "correct": true
+   },
+   {
+    "index": 70,
+    "correct": true
+   },
+   {
+    "index": 71,
+    "correct": true
+   },
+   {
+    "index": 72,
+    "correct": true
+   },
+   {
+    "index": 73,
+    "correct": true
+   },
+   {
+    "index": 74,
+    "correct": true
+   },
+   {
+    "index": 75,
+    "correct": true
+   },
+   {
+    "index": 76,
+    "correct": true
+   },
+   {
+    "index": 77,
+    "correct": true
+   },
+   {
+    "index": 78,
+    "correct": true
+   },
+   {
+    "index": 79,
+    "correct": true
+   },
+   {
+    "index": 80,
+    "correct": true
+   },
+   {
+    "index": 81,
+    "correct": true
+   },
+   {
+    "index": 82,
+    "correct": true
+   },
+   {
+    "index": 83,
+    "correct": true
+   },
+   {
+    "index": 84,
+    "correct": true
+   },
+   {
+    "index": 85,
+    "correct": true
+   },
+   {
+    "index": 86,
+    "correct": true
+   },
+   {
+    "index": 87,
+    "correct": true
+   },
+   {
+    "index": 88,
+    "correct": true
+   },
+   {
+    "index": 89,
+    "correct": false
+   },
+   {
+    "index": 90,
+    "correct": true
+   },
+   {
+    "index": 91,
+    "correct": true
+   },
+   {
+    "index": 92,
+    "correct": true
+   },
+   {
+    "index": 93,
+    "correct": true
+   },
+   {
+    "index": 94,
+    "correct": true
+   },
+   {
+    "index": 95,
+    "correct": true
+   },
+   {
+    "index": 96,
+    "correct": true
+   },
+   {
+    "index": 97,
+    "correct": true
+   },
+   {
+    "index": 98,
+    "correct": true
+   },
+   {
+    "index": 99,
+    "correct": true
+   },
+   {
+    "index": 100,
+    "correct": true
+   },
+   {
+    "index": 101,
+    "correct": true
+   },
+   {
+    "index": 102,
+    "correct": true
+   },
+   {
+    "index": 103,
+    "correct": true
+   },
+   {
+    "index": 104,
+    "correct": true
+   },
+   {
+    "index": 105,
+    "correct": true
+   },
+   {
+    "index": 106,
+    "correct": true
+   },
+   {
+    "index": 107,
+    "correct": true
+   },
+   {
+    "index": 108,
+    "correct": true
+   },
+   {
+    "index": 109,
+    "correct": true
+   },
+   {
+    "index": 110,
+    "correct": true
+   },
+   {
+    "index": 111,
+    "correct": true
+   },
+   {
+    "index": 112,
+    "correct": true
+   },
+   {
+    "index": 113,
+    "correct": true
+   },
+   {
+    "index": 114,
+    "correct": true
+   },
+   {
+    "index": 115,
+    "correct": true
+   },
+   {
+    "index": 116,
+    "correct": true
+   },
+   {
+    "index": 117,
+    "correct": true
+   },
+   {
+    "index": 118,
+    "correct": true
+   },
+   {
+    "index": 119,
+    "correct": true
+   }
+  ],
+  "csv-sft.seed1.gsm8k": [
+   {
+    "index": 0,
+    "parsed": 18.0,
+    "correct": true
+   },
+   {
+    "index": 1,
+    "parsed": 3.0,
+    "correct": true
+   },
+   {
+    "index": 2,
+    "parsed": 70000.0,
+    "correct": true
+   },
+   {
+    "index": 3,
+    "parsed": 540.0,
+    "correct": true
+   },
+   {
+    "index": 4,
+    "parsed": 20.0,
+    "correct": true
+   },
+   {
+    "index": 5,
+    "parsed": 64.0,
+    "correct": true
+   },
+   {
+    "index": 6,
+    "parsed": 260.0,
+    "correct": true
+   },
+   {
+    "index": 7,
+    "parsed": 160.0,
+    "correct": true
+   },
+   {
+    "index": 8,
+    "parsed": 45.0,
+    "correct": true
+   },
+   {
+    "index": 9,
+    "parsed": 460.0,
+    "correct": true
+   },
+   {
+    "index": 10,
+    "parsed": 366.0,
+    "correct": true
+   },
+   {
+    "index": 11,
+    "parsed": 694.0,
+    "correct": true
+   },
+   {
+    "index": 12,
+    "parsed": 12.0,
+    "correct": false
+   },
+   {
+    "index": 13,
+    "parsed": 18.0,
+    "correct": true
+   },
+   {
+    "index": 14,
+    "parsed": 60.0,
+    "correct": true
+   },
+   {
+    "index": 15,
+    "parsed": 125.0,
+    "correct": true
+   },
+   {
+    "index": 16,
+    "parsed": 230.0,
+    "correct": true
+   },
+   {
+    "index": 17,
+    "parsed": 57500.0,
+    "correct": true
+   },
+   {
+    "index": 18,
+    "parsed": 7.0,
+    "correct": true
+   },
+   {
+    "index": 19,
+    "parsed": 6.0,
+    "correct": true
+   },
+   {
+    "index": 20,
+    "parsed": 15.0,
+    "correct": true
+   },
+   {
+    "index": 21,
+    "parsed": 48.0,
+    "correct": false
+   },
+   {
+    "index": 22,
+    "parsed": 7.0,
+    "correct": true
+   },
+   {
+    "index": 23,
+    "parsed": 8.0,
+    "correct": true
+   },
+   {
+    "index": 24,
+    "parsed": 26.0,
+    "correct": true
+   },
+   {
+    "index": 25,
+    "parsed": 2.0,
+    "correct": true
+   },
+   {
+    "index": 26,
+    "parsed": 243.0,
+    "correct": true
+   },
+   {
+    "index": 27,
+    "parsed": 16.0,
+    "correct": true
+   },
+   {
+    "index": 28,
+    "parsed": 25.0,
+    "correct": true
+   },
+   {
+    "index": 29,
+    "parsed": 104.0,
+    "correct": true
+   },
+   {
+    "index": 30,
+    "parsed": 109.0,
+    "correct": true
+   },
+   {
+    "index": 31,
+    "parsed": 80.0,
+    "correct": true
+   },
+   {
+    "index": 32,
+    "parsed": 35.0,
+    "correct": true
+   },
+   {
+    "index": 33,
+    "parsed": 70.0,
+    "correct": true
+   },
+   {
+    "index": 34,
+    "parsed": 23.0,
+    "correct": true
+   },
+   {
+    "index": 35,
+    "parsed": 9.0,
+    "correct": true
+   },
+   {
+    "index": 36,
+    "parsed": 75.0,
+    "correct": true
+   },
+   {
+    "index": 37,
+    "parsed": 0.0,
+    "correct": false
+   },
+   {
+    "index": 38,
+    "parsed": 3.33,
+    "correct": false
+   },
+   {
+    "index": 39,
+    "parsed": 18.0,
+    "correct": true
+   },
+   {
+    "index": 40,
+    "parsed": 8.0,
+    "correct": true
+   },
+   {
+    "index": 41,
+    "parsed": 200.0,
+    "correct": true
+   },
+   {
+    "index": 42,
+    "parsed": 26.0,
+    "correct": true
+   },
+   {
+    "index": 43,
+    "parsed": 48.0,
+    "correct": true
+   },
+   {
+    "index": 44,
+    "parsed": 20.0,
+    "correct": true
+   },
+   {
+    "index": 45,
+    "parsed": 104.0,
+    "correct": true
+   },
+   {
+    "index": 46,
+    "parsed": 163.0,
+    "correct": true
+   },
+   {
+    "index": 47,
+    "parsed": 800.0,
+    "correct": true
+   },
+   {
+    "index": 48,
+    "parsed": 8.0,
+    "correct": true
+   },
+   {
+    "index": 49,
+    "parsed": 30.0,
+    "correct": true
+   },
+   {
+    "index": 50,
+    "parsed": 294.0,
+    "correct": true
+   },
+   {
+    "index": 51,
+    "parsed": 5.0,
+    "correct": true
+   },
+   {
+    "index": 52,
+    "parsed": 15.0,
+    "correct": true
+   },
+   {
+    "index": 53,
+    "parsed": 40.0,
+    "correct": true
+   },
+   {
+    "index": 54,
+    "parsed": 40.0,
+    "correct": true
+   },
+   {
+    "index": 55,
+    "parsed": 14.0,
+    "correct": true
+   },
+   {
+    "index": 56,
+    "parsed": 3.0,
+    "correct": true
+   },
+   {
+    "index": 57,
+    "parsed": 83.0,
+    "correct": true
+   },
+   {
+    "index": 58,
+    "parsed": 57.0,
+    "correct": true
+   },
+   {
+    "index": 59,
+    "parsed": 187.0,
+    "correct": true
+   },
+   {
+    "index": 60,
+    "parsed": 17.0,
+    "correct": true
+   },
+   {
+    "index": 61,
+    "parsed": 1430.0,
+    "correct": true
+   },
+   {
+    "index": 62,
+    "parsed": 2500.0,
+    "correct": false
+   },
+   {
+    "index": 63,
+    "parsed": 1596.0,
+    "correct": true
+   },
+   {
+    "index": 64,
+    "parsed": 300.0,
+    "correct": true
+   },
+   {
+    "index": 65,
+    "parsed": 36.0,
+    "correct": true
+   },
+   {
+    "index": 66,
+    "parsed": 48.0,
+    "correct": true
+   },
+   {
+    "index": 67,
+    "parsed": 595.0,
+    "correct": true
+   },
+   {
+    "index": 68,
+    "parsed": 36.0,
+    "correct": true
+   },
+   {
+    "index": 69,
+    "parsed": 60.0,
+    "correct": true
+   },
+   {
+    "index": 70,
+    "parsed": 7425.0,
+    "correct": true
+   },
+   {
+    "index": 71,
+    "parsed": 60.0,
+    "correct": true
+   },
+   {
+    "index": 72,
+    "parsed": 221.0,
+    "correct": true
+   },
+   {
+    "index": 73,
+    "parsed": 255.0,
+    "correct": true
+   },
+   {
+    "index": 74,
+    "parsed": 88.0,
+    "correct": true
+   },
+   {
+    "index": 75,
+    "parsed": 7.5,
+    "correct": false
+   },
+   {
+    "index": 76,
+    "parsed": 5.0,
+    "correct": true
+   },
+   {
+    "index": 77,
+    "parsed": 100.0,
+    "correct": true
+   },
+   {
+    "index": 78,
+    "parsed": 6.0,
+    "correct": true
+   },
+   {
+    "index": 79,
+    "parsed": 70.0,
+    "correct": true
+   },
+   {
+    "index": 80,
+    "parsed": 10.0,
+    "correct": true
+   },
+   {
+    "index": 81,
+    "parsed": 17.0,
+    "correct": true
+   },
+   {
+    "index": 82,
+    "parsed": 623.0,
+    "correct": true
+   },
+   {
+    "index": 83,
+    "parsed": 600.0,
+    "correct": true
+   },
+   {
+    "index": 84,
+    "parsed": 15.0,
+    "correct": true
+   },
+   {
+    "index": 85,
+    "parsed": 44.0,
+    "correct": true
+   },
+   {
+    "index": 86,
+    "parsed": 22.0,
+    "correct": true
+   },
+   {
+    "index": 87,
+    "parsed": 9360.0,
+    "correct": true
+   },
+   {
+    "index": 88,
+    "parsed": 8000.0,
+    "correct": true
+   },
+   {
+    "index": 89,
+    "parsed": 24.0,
+    "correct": true
+   },
+   {
+    "index": 90,
+    "parsed": 225.0,
+    "correct": true
+   },
+   {
+    "index": 91,
+    "parsed": 28.0,
+    "correct": true
+   },
+   {
+    "index": 92,
+    "parsed": 4.0,
+    "correct": true
+   },
+   {
+    "index": 93,
+    "parsed": 36.0,
+    "correct": true
+   },
+   {
+    "index": 94,
+    "parsed": 348.0,
+    "correct": true
+   },
+   {
+    "index": 95,
+    "parsed": 40.0,
+    "correct": true
+   },
+   {
+    "index": 96,
+    "parsed": 3.0,
+    "correct": true
+   },
+   {
+    "index": 97,
+    "parsed": 12.0,
+    "correct": true
+   },
+   {
+    "index": 98,
+    "parsed": 5.0,
+    "correct": true
+   },
+   {
+    "index": 99,
+    "parsed": 58.0,
+    "correct": true
+   },
+   {
+    "index": 100,
+    "parsed": 175.0,
+    "correct": true
+   },
+   {
+    "index": 101,
+    "parsed": 6.0,
+    "correct": true
+   },
+   {
+    "index": 102,
+    "parsed": 21.0,
+    "correct": false
+   },
+   {
+    "index": 103,
+    "parsed": 140.0,
+    "correct": true
+   },
+   {
+    "index": 104,
+    "parsed": 500.0,
+    "correct": true
+   },
+   {
+    "index": 105,
+    "parsed": 20.0,
+    "correct": true
+   },
+   {
+    "index": 106,
+    "parsed": 72.0,
+    "correct": true
+   },
+   {
+    "index": 107,
+    "parsed": 3.0,
+    "correct": true
+   },
+   {
+    "index": 108,
+    "parsed": 50.0,
+    "correct": true
+   },
+   {
+    "index": 109,
+    "parsed": 28.0,
+    "correct": true
+   },
+   {
+    "index": 110,
+    "parsed": 45.0,
+    "correct": true
+   },
+   {
+    "index": 111,
+    "parsed": 16.0,
+    "correct": true
+   },
+   {
+    "index": 112,
+    "parsed": 24.0,
+    "correct": true
+   },
+   {
+    "index": 113,
+    "parsed": 25.0,
+    "correct": true
+   },
+   {
+    "index": 114,
+    "parsed": 6.0,
+    "correct": true
+   },
+   {
+    "index": 115,
+    "parsed": 90.0,
+    "correct": true
+   },
+   {
+    "index": 116,
+    "parsed": 42.0,
+    "correct": true
+   },
+   {
+    "index": 117,
+    "parsed": 360.0,
+    "correct": true
+   },
+   {
+    "index": 118,
+    "parsed": 4.0,
+    "correct": true
+   },
+   {
+    "index": 119,
+    "parsed": 99076.92,
+    "correct": false
+   },
+   {
+    "index": 120,
+    "parsed": 240.0,
+    "correct": true
+   },
+   {
+    "index": 121,
+    "parsed": 27.0,
+    "correct": true
+   },
+   {
+    "index": 122,
+    "parsed": 48.0,
+    "correct": true
+   },
+   {
+    "index": 123,
+    "parsed": 50.0,
+    "correct": true
+   },
+   {
+    "index": 124,
+    "parsed": 10.0,
+    "correct": true
+   },
+   {
+    "index": 125,
+    "parsed": 10.0,
+    "correct": true
+   },
+   {
+    "index": 126,
+    "parsed": 82.0,
+    "correct": true
+   },
+   {
+    "index": 127,
+    "parsed": 120.0,
+    "correct": true
+   },
+   {
+    "index": 128,
+    "parsed": 880.0,
+    "correct": true
+   },
+   {
+    "index": 129,
+    "parsed": 10000.0,
+    "correct": true
+   },
+   {
+    "index": 130,
+    "parsed": 30.0,
+    "correct": true
+   },
+   {
+    "index": 131,
+    "parsed": 940.0,
+    "correct": true
+   },
+   {
+    "index": 132,
+    "parsed": 60.0,
+    "correct": true
+   },
+   {
+    "index": 133,
+    "parsed": 13.0,
+    "correct": true
+   },
+   {
+    "index": 134,
+    "parsed": 720.0,
+    "correct": true
+   },
+   {
+    "index": 135,
+    "parsed": 40.0,
+    "correct": true
+   },
+   {
+    "index": 136,
+    "parsed": 6.0,
+    "correct": true
+   },
+   {
+    "index": 137,
+    "parsed": 29.0,
+    "correct": true
+   },
+   {
+    "index": 138,
+    "parsed": 105.0,
+    "correct": true
+   },
+   {
+    "index": 139,
+    "parsed": 70.0,
+    "correct": true
+   },
+   {
+    "index": 140,
+    "parsed": 20.0,
+    "correct": true
+   },
+   {
+    "index": 141,
+    "parsed": 400.0,
+    "correct": true
+   },
+   {
+    "index": 142,
+    "parsed": 140.0,
+    "correct": true
+   },
+   {
+    "index": 143,
+    "parsed": 16.0,
+    "correct": true
+   },
+   {
+    "index": 144,
+    "parsed": 20.0,
+    "correct": true
+   },
+   {
+    "index": 145,
+    "parsed": 4000.0,
+    "correct": true
+   },
+   {
+    "index": 146,
+    "parsed": 2125.0,
+    "correct": true
+   },
+   {
+    "index": 147,
+    "parsed": 15.0,
+    "correct": false
+   },
+   {
+    "index": 148,
+    "parsed": 30.0,
+    "correct": true
+   },
+   {
+    "index": 149,
+    "parsed": 16.0,
+    "correct": true
+   },
+   {
+    "index": 150,
+    "parsed": 4.0,
+    "correct": true
+   },
+   {
+    "index": 151,
+    "parsed": 5.0,
+    "correct": true
+   },
+   {
+    "index": 152,
+    "parsed": 4.0,
+    "correct": true
+   },
+   {
+    "index": 153,
+    "parsed": 48.0,
+    "correct": true
+   },
+   {
+    "index": 154,
+    "parsed": 272.0,
+    "correct": true
+   },
+   {
+    "index": 155,
+    "parsed": 280.0,
+    "correct": true
+   },
+   {
+    "index": 156,
+    "parsed": 1400.0,
+    "correct": true
+   },
+   {
+    "index": 157,
+    "parsed": 80.0,
+    "correct": true
+   },
+   {
+    "index": 158,
+    "parsed": 34.0,
+    "correct": true
+   },
+   {
+    "index": 159,
+    "parsed": 15.0,
+    "correct": true
+   },
+   {
+    "index": 160,
+    "parsed": 16.0,
+    "correct": true
+   },
+   {
+    "index": 161,
+    "parsed": 32.0,
+    "correct": true
+   },
+   {
+    "index": 162,
+    "parsed": 92.0,
+    "correct": true
+   },
+   {
+    "index": 163,
+    "parsed": 50.0,
+    "correct": true
+   },
+   {
+    "index": 164,
+    "parsed": 15.0,
+    "correct": true
+   },
+   {
+    "index": 165,
+    "parsed": 77.0,
+    "correct": true
+   },
+   {
+    "index": 166,
+    "parsed": 5.0,
+    "correct": true
+   },
+   {
+    "index": 167,
+    "parsed": 16.0,
+    "correct": true
+   },
+   {
+    "index": 168,
+    "parsed": 18.0,
+    "correct": true
+   },
+   {
+    "index": 169,
+    "parsed": 120.0,
+    "correct": true
+   },
+   {
+    "index": 170,
+    "parsed": 150.0,
+    "correct": true
+   },
+   {
+    "index": 171,
+    "parsed": 1210.0,
+    "correct": true
+   },
+   {
+    "index": 172,
+    "parsed": 51.0,
+    "correct": true
+   },
+   {
+    "index": 173,
+    "parsed": 18000.0,
+    "correct": true
+   },
+   {
+    "index": 174,
+    "parsed": 95.0,
+    "correct": true
+   },
+   {
+    "index": 175,
+    "parsed": 15.0,
+    "correct": true
+   },
+   {
+    "index": 176,
+    "parsed": 100.0,
+    "correct": true
+   },
+   {
+    "index": 177,
+    "parsed": 3850.0,
+    "correct": false
+   },
+   {
+    "index": 178,
+    "parsed": 122.0,
+    "correct": true
+   },
+   {
+    "index": 179,
+    "parsed": 130.0,
+    "correct": true
+   },
+   {
+    "index": 180,
+    "parsed": 20.0,
+    "correct": true
+   },
+   {
+    "index": 181,
+    "parsed": 160.0,
+    "correct": true
+   },
+   {
+    "index": 182,
+    "parsed": 23.0,
+    "correct": true
+   },
+   {
+    "index": 183,
+    "parsed": 2.0,
+    "correct": true
+   },
+   {
+    "index": 184,
+    "parsed": 25.0,
+    "correct": true
+   },
+   {
+    "index": 185,
+    "parsed": 30.0,
+    "correct": true
+   },
+   {
+    "index": 186,
+    "parsed": 5.0,
+    "correct": true
+   },
+   {
+    "index": 187,
+    "parsed": 106.12,
+    "correct": false
+   },
+   {
+    "index": 188,
+    "parsed": 50.0,
+    "correct": true
+   },
+   {
+    "index": 189,
+    "parsed": 34.0,
+    "correct": true
+   },
+   {
+    "index": 190,
+    "parsed": 360.0,
+    "correct": true
+   },
+   {
+    "index": 191,
+    "parsed": 5.0,
+    "correct": true
+   },
+   {
+    "index": 192,
+    "parsed": 91.0,
+    "correct": true
+   },
+   {
+    "index": 193,
+    "parsed": 24.0,
+    "correct": true
+   },
+   {
+    "index": 194,
+    "parsed": 10.0,
+    "correct": true
+   },
+   {
+    "index": 195,
+    "parsed": 12.0,
+    "correct": true
+   },
+   {
+    "index": 196,
+    "parsed": 120.0,
+    "correct": true
+   },
+   {
+    "index": 197,
+    "parsed": 6277.0,
+    "correct": true
+   },
+   {
+    "index": 198,
+    "parsed": 320.0,
+    "correct": true
+   },
+   {
+    "index": 199,
+    "parsed": 7500.0,
+    "correct": true
+   },
+   {
+    "index": 200,
+    "parsed": 55.0,
+    "correct": true
+   },
+   {
+    "index": 201,
+    "parsed": 114200.0,
+    "correct": true
+   },
+   {
+    "index": 202,
+    "parsed": 100.0,
+    "correct": true
+   },
+   {
+    "index": 203,
+    "parsed": 31.0,
+    "correct": true
+   },
+   {
+    "index": 204,
+    "parsed": 98.0,
+    "correct": true
+   },
+   {
+    "index": 205,
+    "parsed": 98.0,
+    "correct": true
+   },
+   {
+    "index": 206,
+    "parsed": 860.0,
+    "correct": true
+   },
+   {
+    "index": 207,
+    "parsed": 2600.0,
+    "correct": true
+   },
+   {
+    "index": 208,
+    "parsed": 76.0,
+    "correct": true
+   },
+   {
+    "index": 209,
+    "parsed": 145.0,
+    "correct": true
+   },
+   {
+    "index": 210,
+    "parsed": 10.0,
+    "correct": true
+   },
+   {
+    "index": 211,
+    "parsed": 4.0,
+    "correct": true
+   },
+   {
+    "index": 212,
+    "parsed": 5.0,
+    "correct": true
+   },
+   {
+    "index": 213,
+    "parsed": 250.0,
+    "correct": true
+   },
+   {
+    "index": 214,
+    "parsed": 16.0,
+    "correct": false
+   },
+   {
+    "index": 215,
+    "parsed": 44.0,
+    "correct": true
+   },
+   {
+    "index": 216,
+    "parsed": 220.0,
+    "correct": true
+   },
+   {
+    "index": 217,
+    "parsed": 15.0,
+    "correct": true
+   },
+   {
+    "index": 218,
+    "parsed": 45.0,
+    "correct": true
+   },
+   {
+    "index": 219,
+    "parsed": 10.0,
+    "correct": false
+   },
+   {
+    "index": 220,
+    "parsed": 70.0,
+    "correct": true
+   },
+   {
+    "index": 221,
+    "parsed": 90.0,
+    "correct": true
+   },
+   {
+    "index": 222,
+    "parsed": 140.0,
+    "correct": true
+   },
+   {
+    "index": 223,
+    "parsed": 20000.0,
+    "correct": true
+   },
+   {
+    "index": 224,
+    "parsed": 180.0,
+    "correct": true
+   },
+   {
+    "index": 225,
+    "parsed": 9.0,
+    "correct": true
+   },
+   {
+    "index": 226,
+    "parsed": 36.0,
+    "correct": false
+   },
+   {
+    "index": 227,
+    "parsed": 9.0,
+    "correct": true
+   },
+   {
+    "index": 228,
+    "parsed": 1.0,
+    "correct": true
+   },
+   {
+    "index": 229,
+    "parsed": 21.0,
+    "correct": true
+   },
+   {
+    "index": 230,
+    "parsed": 276000.0,
+    "correct": true
+   },
+   {
+    "index": 231,
+    "parsed": 50.0,
+    "correct": true
+   },
+   {
+    "index": 232,
+    "parsed": 75.0,
+    "correct": true
+   },
+   {
+    "index": 233,
+    "parsed": 12.0,
+    "correct": true
+   },
+   {
+    "index": 234,
+    "parsed": 21.0,
+    "correct": true
+   },
+   {
+    "index": 235,
+    "parsed": 10.0,
+    "correct": true
+   },
+   {
+    "index": 236,
+    "parsed": 31.0,
+    "correct": true
+   },
+   {
+    "index": 237,
+    "parsed": 90.0,
+    "correct": true
+   },
+   {
+    "index": 238,
+    "parsed": 68.0,
+    "correct": true
+   },
+   {
+    "index": 239,
+    "parsed": 280.0,
+    "correct": true
+   },
+   {
+    "index": 240,
+    "parsed": 21.0,
+    "correct": true
+   },
+   {
+    "index": 241,
+    "parsed": 6.0,
+    "correct": true
+   },
+   {
+    "index": 242,
+    "parsed": 3.0,
+    "correct": true
+   },
+   {
+    "index": 243,
+    "parsed": 250.0,
+    "correct": true
+   },
+   {
+    "index": 244,
+    "parsed": 20.0,
+    "correct": true
+   },
+   {
+    "index": 245,
+    "parsed": 7.0,
+    "correct": true
+   },
+   {
+    "index": 246,
+    "parsed": 27000.0,
+    "correct": true
+   },
+   {
+    "index": 247,
+    "parsed": 32.0,
+    "correct": true
+   },
+   {
+    "index": 248,
+    "parsed": 300.0,
+    "correct": true
+   },
+   {
+    "index": 249,
+    "parsed": 5600.0,
+    "correct": true
+   }
+  ],
+  "csv-sft.seed1.tool_use": [
+   {
+    "index": 0,
+    "correct": true
+   },
+   {
+    "index": 1,
+    "correct": true
+   },
+   {
+    "index": 2,
+    "correct": true
+   },
+   {
+    "index": 3,
+    "correct": true
+   },
+   {
+    "index": 4,
+    "correct": true
+   },
+   {
+    "index": 5,
+    "correct": true
+   },
+   {
+    "index": 6,
+    "correct": true
+   },
+   {
+    "index": 7,
+    "correct": true
+   },
+   {
+    "index": 8,
+    "correct": true
+   },
+   {
+    "index": 9,
+    "correct": true
+   },
+   {
+    "index": 10,
+    "correct": true
+   },
+   {
+    "index": 11,
+    "correct": true
+   },
+   {
+    "index": 12,
+    "correct": true
+   },
+   {
+    "index": 13,
+    "correct": true
+   },
+   {
+    "index": 14,
+    "correct": true
+   },
+   {
+    "index": 15,
+    "correct": true
+   },
+   {
+    "index": 16,
+    "correct": true
+   },
+   {
+    "index": 17,
+    "correct": true
+   },
+   {
+    "index": 18,
+    "correct": true
+   },
+   {
+    "index": 19,
+    "correct": true
+   },
+   {
+    "index": 20,
+    "correct": true
+   },
+   {
+    "index": 21,
+    "correct": true
+   },
+   {
+    "index": 22,
+    "correct": true
+   },
+   {
+    "index": 23,
+    "correct": true
+   },
+   {
+    "index": 24,
+    "correct": true
+   },
+   {
+    "index": 25,
+    "correct": true
+   },
+   {
+    "index": 26,
+    "correct": true
+   },
+   {
+    "index": 27,
+    "correct": true
+   },
+   {
+    "index": 28,
+    "correct": true
+   },
+   {
+    "index": 29,
+    "correct": true
+   },
+   {
+    "index": 30,
+    "correct": true
+   },
+   {
+    "index": 31,
+    "correct": true
+   },
+   {
+    "index": 32,
+    "correct": true
+   },
+   {
+    "index": 33,
+    "correct": true
+   },
+   {
+    "index": 34,
+    "correct": true
+   },
+   {
+    "index": 35,
+    "correct": true
+   },
+   {
+    "index": 36,
+    "correct": true
+   },
+   {
+    "index": 37,
+    "correct": true
+   },
+   {
+    "index": 38,
+    "correct": true
+   },
+   {
+    "index": 39,
+    "correct": true
+   },
+   {
+    "index": 40,
+    "correct": true
+   },
+   {
+    "index": 41,
+    "correct": true
+   },
+   {
+    "index": 42,
+    "correct": true
+   },
+   {
+    "index": 43,
+    "correct": true
+   },
+   {
+    "index": 44,
+    "correct": true
+   },
+   {
+    "index": 45,
+    "correct": true
+   },
+   {
+    "index": 46,
+    "correct": true
+   },
+   {
+    "index": 47,
+    "correct": true
+   },
+   {
+    "index": 48,
+    "correct": true
+   },
+   {
+    "index": 49,
+    "correct": true
+   },
+   {
+    "index": 50,
+    "correct": true
+   },
+   {
+    "index": 51,
+    "correct": true
+   },
+   {
+    "index": 52,
+    "correct": true
+   },
+   {
+    "index": 53,
+    "correct": true
+   },
+   {
+    "index": 54,
+    "correct": true
+   },
+   {
+    "index": 55,
+    "correct": true
+   },
+   {
+    "index": 56,
+    "correct": true
+   },
+   {
+    "index": 57,
+    "correct": true
+   },
+   {
+    "index": 58,
+    "correct": true
+   },
+   {
+    "index": 59,
+    "correct": true
+   },
+   {
+    "index": 60,
+    "correct": true
+   },
+   {
+    "index": 61,
+    "correct": true
+   },
+   {
+    "index": 62,
+    "correct": true
+   },
+   {
+    "index": 63,
+    "correct": true
+   },
+   {
+    "index": 64,
+    "correct": true
+   },
+   {
+    "index": 65,
+    "correct": true
+   },
+   {
+    "index": 66,
+    "correct": true
+   },
+   {
+    "index": 67,
+    "correct": true
+   },
+   {
+    "index": 68,
+    "correct": true
+   },
+   {
+    "index": 69,
+    "correct": true
+   },
+   {
+    "index": 70,
+    "correct": true
+   },
+   {
+    "index": 71,
+    "correct": true
+   },
+   {
+    "index": 72,
+    "correct": true
+   },
+   {
+    "index": 73,
+    "correct": true
+   },
+   {
+    "index": 74,
+    "correct": true
+   },
+   {
+    "index": 75,
+    "correct": true
+   },
+   {
+    "index": 76,
+    "correct": true
+   },
+   {
+    "index": 77,
+    "correct": true
+   },
+   {
+    "index": 78,
+    "correct": true
+   },
+   {
+    "index": 79,
+    "correct": true
+   },
+   {
+    "index": 80,
+    "correct": true
+   },
+   {
+    "index": 81,
+    "correct": true
+   },
+   {
+    "index": 82,
+    "correct": true
+   },
+   {
+    "index": 83,
+    "correct": true
+   },
+   {
+    "index": 84,
+    "correct": true
+   },
+   {
+    "index": 85,
+    "correct": true
+   },
+   {
+    "index": 86,
+    "correct": true
+   },
+   {
+    "index": 87,
+    "correct": true
+   },
+   {
+    "index": 88,
+    "correct": true
+   },
+   {
+    "index": 89,
+    "correct": true
+   },
+   {
+    "index": 90,
+    "correct": true
+   },
+   {
+    "index": 91,
+    "correct": true
+   },
+   {
+    "index": 92,
+    "correct": true
+   },
+   {
+    "index": 93,
+    "correct": true
+   },
+   {
+    "index": 94,
+    "correct": true
+   },
+   {
+    "index": 95,
+    "correct": true
+   },
+   {
+    "index": 96,
+    "correct": true
+   },
+   {
+    "index": 97,
+    "correct": true
+   },
+   {
+    "index": 98,
+    "correct": true
+   },
+   {
+    "index": 99,
+    "correct": true
+   },
+   {
+    "index": 100,
+    "correct": true
+   },
+   {
+    "index": 101,
+    "correct": true
+   },
+   {
+    "index": 102,
+    "correct": true
+   },
+   {
+    "index": 103,
+    "correct": true
+   },
+   {
+    "index": 104,
+    "correct": true
+   },
+   {
+    "index": 105,
+    "correct": true
+   },
+   {
+    "index": 106,
+    "correct": true
+   },
+   {
+    "index": 107,
+    "correct": true
+   },
+   {
+    "index": 108,
+    "correct": true
+   },
+   {
+    "index": 109,
+    "correct": true
+   },
+   {
+    "index": 110,
+    "correct": true
+   },
+   {
+    "index": 111,
+    "correct": true
+   },
+   {
+    "index": 112,
+    "correct": true
+   },
+   {
+    "index": 113,
+    "correct": true
+   },
+   {
+    "index": 114,
+    "correct": true
+   },
+   {
+    "index": 115,
+    "correct": true
+   },
+   {
+    "index": 116,
+    "correct": true
+   },
+   {
+    "index": 117,
+    "correct": true
+   },
+   {
+    "index": 118,
+    "correct": true
+   },
+   {
+    "index": 119,
+    "correct": true
+   }
+  ],
+  "csv-sft.seed2.gsm8k": [
+   {
+    "index": 0,
+    "parsed": 18.0,
+    "correct": true
+   },
+   {
+    "index": 1,
+    "parsed": 3.0,
+    "correct": true
+   },
+   {
+    "index": 2,
+    "parsed": 70000.0,
+    "correct": true
+   },
+   {
+    "index": 3,
+    "parsed": 540.0,
+    "correct": true
+   },
+   {
+    "index": 4,
+    "parsed": 0.0,
+    "correct": false
+   },
+   {
+    "index": 5,
+    "parsed": 64.0,
+    "correct": true
+   },
+   {
+    "index": 6,
+    "parsed": 260.0,
+    "correct": true
+   },
+   {
+    "index": 7,
+    "parsed": 160.0,
+    "correct": true
+   },
+   {
+    "index": 8,
+    "parsed": 45.0,
+    "correct": true
+   },
+   {
+    "index": 9,
+    "parsed": 460.0,
+    "correct": true
+   },
+   {
+    "index": 10,
+    "parsed": 366.0,
+    "correct": true
+   },
+   {
+    "index": 11,
+    "parsed": 694.0,
+    "correct": true
+   },
+   {
+    "index": 12,
+    "parsed": 12.0,
+    "correct": false
+   },
+   {
+    "index": 13,
+    "parsed": 18.0,
+    "correct": true
+   },
+   {
+    "index": 14,
+    "parsed": 60.0,
+    "correct": true
+   },
+   {
+    "index": 15,
+    "parsed": 1250.0,
+    "correct": false
+   },
+   {
+    "index": 16,
+    "parsed": 230.0,
+    "correct": true
+   },
+   {
+    "index": 17,
+    "parsed": 57500.0,
+    "correct": true
+   },
+   {
+    "index": 18,
+    "parsed": 7.0,
+    "correct": true
+   },
+   {
+    "index": 19,
+    "parsed": 6.0,
+    "correct": true
+   },
+   {
+    "index": 20,
+    "parsed": 15.0,
+    "correct": true
+   },
+   {
+    "index": 21,
+    "parsed": 14.0,
+    "correct": true
+   },
+   {
+    "index": 22,
+    "parsed": 7.0,
+    "correct": true
+   },
+   {
+    "index": 23,
+    "parsed": 8.0,
+    "correct": true
+   },
+   {
+    "index": 24,
+    "parsed": 26.0,
+    "correct": true
+   },
+   {
+    "index": 25,
+    "parsed": 2.0,
+    "correct": true
+   },
+   {
+    "index": 26,
+    "parsed": 243.0,
+    "correct": true
+   },
+   {
+    "index": 27,
+    "parsed": 16.0,
+    "correct": true
+   },
+   {
+    "index": 28,
+    "parsed": 25.0,
+    "correct": true
+   },
+   {
+    "index": 29,
+    "parsed": 104.0,
+    "correct": true
+   },
+   {
+    "index": 30,
+    "parsed": 109.0,
+    "correct": true
+   },
+   {
+    "index": 31,
+    "parsed": 80.0,
+    "correct": true
+   },
+   {
+    "index": 32,
+    "parsed": 35.0,
+    "correct": true
+   },
+   {
+    "index": 33,
+    "parsed": 70.0,
+    "correct": true
+   },
+   {
+    "index": 34,
+    "parsed": 23.0,
+    "correct": true
+   },
+   {
+    "index": 35,
+    "parsed": 9.0,
+    "correct": true
+   },
+   {
+    "index": 36,
+    "parsed": 75.0,
+    "correct": true
+   },
+   {
+    "index": 37,
+    "parsed": 11.0,
+    "correct": false
+   },
+   {
+    "index": 38,
+    "parsed": 10.0,
+    "correct": true
+   },
+   {
+    "index": 39,
+    "parsed": 18.0,
+    "correct": true
+   },
+   {
+    "index": 40,
+    "parsed": 8.0,
+    "correct": true
+   },
+   {
+    "index": 41,
+    "parsed": 200.0,
+    "correct": true
+   },
+   {
+    "index": 42,
+    "parsed": 26.0,
+    "correct": true
+   },
+   {
+    "index": 43,
+    "parsed": 48.0,
+    "correct": true
+   },
+   {
+    "index": 44,
+    "parsed": 20.0,
+    "correct": true
+   },
+   {
+    "index": 45,
+    "parsed": 104.0,
+    "correct": true
+   },
+   {
+    "index": 46,
+    "parsed": 163.0,
+    "correct": true
+   },
+   {
+    "index": 47,
+    "parsed": 800.0,
+    "correct": true
+   },
+   {
+    "index": 48,
+    "parsed": 8.0,
+    "correct": true
+   },
+   {
+    "index": 49,
+    "parsed": 30.0,
+    "correct": true
+   },
+   {
+    "index": 50,
+    "parsed": 294.0,
+    "correct": true
+   },
+   {
+    "index": 51,
+    "parsed": 5.0,
+    "correct": true
+   },
+   {
+    "index": 52,
+    "parsed": 15.0,
+    "correct": true
+   },
+   {
+    "index": 53,
+    "parsed": 40.0,
+    "correct": true
+   },
+   {
+    "index": 54,
+    "parsed": 40.0,
+    "correct": true
+   },
+   {
+    "index": 55,
+    "parsed": 14.0,
+    "correct": true
+   },
+   {
+    "index": 56,
+    "parsed": 3.0,
+    "correct": true
+   },
+   {
+    "index": 57,
+    "parsed": 83.0,
+    "correct": true
+   },
+   {
+    "index": 58,
+    "parsed": 57.0,
+    "correct": true
+   },
+   {
+    "index": 59,
+    "parsed": 187.0,
+    "correct": true
+   },
+   {
+    "index": 60,
+    "parsed": 17.0,
+    "correct": true
+   },
+   {
+    "index": 61,
+    "parsed": 1430.0,
+    "correct": true
+   },
+   {
+    "index": 62,
+    "parsed": 2500.0,
+    "correct": false
+   },
+   {
+    "index": 63,
+    "parsed": 1596.0,
+    "correct": true
+   },
+   {
+    "index": 64,
+    "parsed": 300.0,
+    "correct": true
+   },
+   {
+    "index": 65,
+    "parsed": 36.0,
+    "correct": true
+   },
+   {
+    "index": 66,
+    "parsed": 48.0,
+    "correct": true
+   },
+   {
+    "index": 67,
+    "parsed": 595.0,
+    "correct": true
+   },
+   {
+    "index": 68,
+    "parsed": 36.0,
+    "correct": true
+   },
+   {
+    "index": 69,
+    "parsed": 60.0,
+    "correct": true
+   },
+   {
+    "index": 70,
+    "parsed": 7425.0,
+    "correct": true
+   },
+   {
+    "index": 71,
+    "parsed": 60.0,
+    "correct": true
+   },
+   {
+    "index": 72,
+    "parsed": 221.0,
+    "correct": true
+   },
+   {
+    "index": 73,
+    "parsed": 255.0,
+    "correct": true
+   },
+   {
+    "index": 74,
+    "parsed": 88.0,
+    "correct": true
+   },
+   {
+    "index": 75,
+    "parsed": 7.5,
+    "correct": false
+   },
+   {
+    "index": 76,
+    "parsed": 5.0,
+    "correct": true
+   },
+   {
+    "index": 77,
+    "parsed": 100.0,
+    "correct": true
+   },
+   {
+    "index": 78,
+    "parsed": 6.0,
+    "correct": true
+   },
+   {
+    "index": 79,
+    "parsed": 70.0,
+    "correct": true
+   },
+   {
+    "index": 80,
+    "parsed": 10.0,
+    "correct": true
+   },
+   {
+    "index": 81,
+    "parsed": 17.0,
+    "correct": true
+   },
+   {
+    "index": 82,
+    "parsed": 623.0,
+    "correct": true
+   },
+   {
+    "index": 83,
+    "parsed": 600.0,
+    "correct": true
+   },
+   {
+    "index": 84,
+    "parsed": 15.0,
+    "correct": true
+   },
+   {
+    "index": 85,
+    "parsed": 44.0,
+    "correct": true
+   },
+   {
+    "index": 86,
+    "parsed": 4.0,
+    "correct": false
+   },
+   {
+    "index": 87,
+    "parsed": 7380.0,
+    "correct": false
+   },
+   {
+    "index": 88,
+    "parsed": 8000.0,
+    "correct": true
+   },
+   {
+    "index": 89,
+    "parsed": 18.0,
+    "correct": false
+   },
+   {
+    "index": 90,
+    "parsed": 225.0,
+    "correct": true
+   },
+   {
+    "index": 91,
+    "parsed": 28.0,
+    "correct": true
+   },
+   {
+    "index": 92,
+    "parsed": 4.0,
+    "correct": true
+   },
+   {
+    "index": 93,
+    "parsed": 36.0,
+    "correct": true
+   },
+   {
+    "index": 94,
+    "parsed": 348.0,
+    "correct": true
+   },
+   {
+    "index": 95,
+    "parsed": 40.0,
+    "correct": true
+   },
+   {
+    "index": 96,
+    "parsed": 3.0,
+    "correct": true
+   },
+   {
+    "index": 97,
+    "parsed": 12.0,
+    "correct": true
+   },
+   {
+    "index": 98,
+    "parsed": 5.0,
+    "correct": true
+   },
+   {
+    "index": 99,
+    "parsed": 58.0,
+    "correct": true
+   },
+   {
+    "index": 100,
+    "parsed": 765.0,
+    "correct": false
+   },
+   {
+    "index": 101,
+    "parsed": 6.25,
+    "correct": false
+   },
+   {
+    "index": 102,
+    "parsed": 26.0,
+    "correct": true
+   },
+   {
+    "index": 103,
+    "parsed": 140.0,
+    "correct": true
+   },
+   {
+    "index": 104,
+    "parsed": 500.0,
+    "correct": true
+   },
+   {
+    "index": 105,
+    "parsed": 20.0,
+    "correct": true
+   },
+   {
+    "index": 106,
+    "parsed": 72.0,
+    "correct": true
+   },
+   {
+    "index": 107,
+    "parsed": 3.0,
+    "correct": true
+   },
+   {
+    "index": 108,
+    "parsed": 50.0,
+    "correct": true
+   },
+   {
+    "index": 109,
+    "parsed": 28.0,
+    "correct": true
+   },
+   {
+    "index": 110,
+    "parsed": 45.0,
+    "correct": true
+   },
+   {
+    "index": 111,
+    "parsed": 16.0,
+    "correct": true
+   },
+   {
+    "index": 112,
+    "parsed": 24.0,
+    "correct": true
+   },
+   {
+    "index": 113,
+    "parsed": 25.0,
+    "correct": true
+   },
+   {
+    "index": 114,
+    "parsed": 250.0,
+    "correct": false
+   },
+   {
+    "index": 115,
+    "parsed": 60.0,
+    "correct": false
+   },
+   {
+    "index": 116,
+    "parsed": 42.0,
+    "correct": true
+   },
+   {
+    "index": 117,
+    "parsed": 360.0,
+    "correct": true
+   },
+   {
+    "index": 118,
+    "parsed": 4.0,
+    "correct": true
+   },
+   {
+    "index": 119,
+    "parsed": 99076.92,
+    "correct": false
+   },
+   {
+    "index": 120,
+    "parsed": 240.0,
+    "correct": true
+   },
+   {
+    "index": 121,
+    "parsed": 27.0,
+    "correct": true
+   },
+   {
+    "index": 122,
+    "parsed": 29.0,
+    "correct": false
+   },
+   {
+    "index": 123,
+    "parsed": 7.0,
+    "correct": false
+   },
+   {
+    "index": 124,
+    "parsed": 10.0,
+    "correct": true
+   },
+   {
+    "index": 125,
+    "parsed": 10.0,
+    "correct": true
+   },
+   {
+    "index": 126,
+    "parsed": 82.0,
+    "correct": true
+   },
+   {
+    "index": 127,
+    "parsed": 120.0,
+    "correct": true
+   },
+   {
+    "index": 128,
+    "parsed": 880.0,
+    "correct": true
+   },
+   {
+    "index": 129,
+    "parsed": 10000.0,
+    "correct": true
+   },
+   {
+    "index": 130,
+    "parsed": 30.0,
+    "correct": true
+   },
+   {
+    "index": 131,
+    "parsed": 940.0,
+    "correct": true
+   },
+   {
+    "index": 132,
+    "parsed": 60.0,
+    "correct": true
+   },
+   {
+    "index": 133,
+    "parsed": 13.0,
+    "correct": true
+   },
+   {
+    "index": 134,
+    "parsed": 720.0,
+    "correct": true
+   },
+   {
+    "index": 135,
+    "parsed": 40.0,
+    "correct": true
+   },
+   {
+    "index": 136,
+    "parsed": 6.0,
+    "correct": true
+   },
+   {
+    "index": 137,
+    "parsed": 29.0,
+    "correct": true
+   },
+   {
+    "index": 138,
+    "parsed": 105.0,
+    "correct": true
+   },
+   {
+    "index": 139,
+    "parsed": 70.0,
+    "correct": true
+   },
+   {
+    "index": 140,
+    "parsed": 20.0,
+    "correct": true
+   },
+   {
+    "index": 141,
+    "parsed": 400.0,
+    "correct": true
+   },
+   {
+    "index": 142,
+    "parsed": 140.0,
+    "correct": true
+   },
+   {
+    "index": 143,
+    "parsed": 16.0,
+    "correct": true
+   },
+   {
+    "index": 144,
+    "parsed": 20.0,
+    "correct": true
+   },
+   {
+    "index": 145,
+    "parsed": 4000.0,
+    "correct": true
+   },
+   {
+    "index": 146,
+    "parsed": 2125.0,
+    "correct": true
+   },
+   {
+    "index": 147,
+    "parsed": 30.0,
+    "correct": false
+   },
+   {
+    "index": 148,
+    "parsed": 30.0,
+    "correct": true
+   },
+   {
+    "index": 149,
+    "parsed": 16.0,
+    "correct": true
+   },
+   {
+    "index": 150,
+    "parsed": 4.0,
+    "correct": true
+   },
+   {
+    "index": 151,
+    "parsed": 5.0,
+    "correct": true
+   },
+   {
+    "index": 152,
+    "parsed": 4.0,
+    "correct": true
+   },
+   {
+    "index": 153,
+    "parsed": 48.0,
+    "correct": true
+   },
+   {
+    "index": 154,
+    "parsed": 272.0,
+    "correct": true
+   },
+   {
+    "index": 155,
+    "parsed": 280.0,
+    "correct": true
+   },
+   {
+    "index": 156,
+    "parsed": 1400.0,
+    "correct": true
+   },
+   {
+    "index": 157,
+    "parsed": 80.0,
+    "correct": true
+   },
+   {
+    "index": 158,
+    "parsed": 34.0,
+    "correct": true
+   },
+   {
+    "index": 159,
+    "parsed": 15.0,
+    "correct": true
+   },
+   {
+    "index": 160,
+    "parsed": 16.0,
+    "correct": true
+   },
+   {
+    "index": 161,
+    "parsed": 32.0,
+    "correct": true
+   },
+   {
+    "index": 162,
+    "parsed": 1.2,
+    "correct": false
+   },
+   {
+    "index": 163,
+    "parsed": 50.0,
+    "correct": true
+   },
+   {
+    "index": 164,
+    "parsed": 15.0,
+    "correct": true
+   },
+   {
+    "index": 165,
+    "parsed": 77.0,
+    "correct": true
+   },
+   {
+    "index": 166,
+    "parsed": 5.0,
+    "correct": true
+   },
+   {
+    "index": 167,
+    "parsed": 16.0,
+    "correct": true
+   },
+   {
+    "index": 168,
+    "parsed": 18.0,
+    "correct": true
+   },
+   {
+    "index": 169,
+    "parsed": 120.0,
+    "correct": true
+   },
+   {
+    "index": 170,
+    "parsed": 150.0,
+    "correct": true
+   },
+   {
+    "index": 171,
+    "parsed": 1210.0,
+    "correct": true
+   },
+   {
+    "index": 172,
+    "parsed": 51.0,
+    "correct": true
+   },
+   {
+    "index": 173,
+    "parsed": 18000.0,
+    "correct": true
+   },
+   {
+    "index": 174,
+    "parsed": 95.0,
+    "correct": true
+   },
+   {
+    "index": 175,
+    "parsed": 15.0,
+    "correct": true
+   },
+   {
+    "index": 176,
+    "parsed": 100.0,
+    "correct": true
+   },
+   {
+    "index": 177,
+    "parsed": 350.0,
+    "correct": true
+   },
+   {
+    "index": 178,
+    "parsed": 122.0,
+    "correct": true
+   },
+   {
+    "index": 179,
+    "parsed": 130.0,
+    "correct": true
+   },
+   {
+    "index": 180,
+    "parsed": 20.0,
+    "correct": true
+   },
+   {
+    "index": 181,
+    "parsed": 160.0,
+    "correct": true
+   },
+   {
+    "index": 182,
+    "parsed": 23.0,
+    "correct": true
+   },
+   {
+    "index": 183,
+    "parsed": 2.0,
+    "correct": true
+   },
+   {
+    "index": 184,
+    "parsed": 25.0,
+    "correct": true
+   },
+   {
+    "index": 185,
+    "parsed": 30.0,
+    "correct": true
+   },
+   {
+    "index": 186,
+    "parsed": 5.0,
+    "correct": true
+   },
+   {
+    "index": 187,
+    "parsed": 106.12,
+    "correct": false
+   },
+   {
+    "index": 188,
+    "parsed": 50.0,
+    "correct": true
+   },
+   {
+    "index": 189,
+    "parsed": 34.0,
+    "correct": true
+   },
+   {
+    "index": 190,
+    "parsed": 360.0,
+    "correct": true
+   },
+   {
+    "index": 191,
+    "parsed": 5.0,
+    "correct": true
+   },
+   {
+    "index": 192,
+    "parsed": 91.0,
+    "correct": true
+   },
+   {
+    "index": 193,
+    "parsed": 24.0,
+    "correct": true
+   },
+   {
+    "index": 194,
+    "parsed": 10.0,
+    "correct": true
+   },
+   {
+    "index": 195,
+    "parsed": 12.0,
+    "correct": true
+   },
+   {
+    "index": 196,
+    "parsed": 120.0,
+    "correct": true
+   },
+   {
+    "index": 197,
+    "parsed": 6277.0,
+    "correct": true
+   },
+   {
+    "index": 198,
+    "parsed": 320.0,
+    "correct": true
+   },
+   {
+    "index": 199,
+    "parsed": 7500.0,
+    "correct": true
+   },
+   {
+    "index": 200,
+    "parsed": 55.0,
+    "correct": true
+   },
+   {
+    "index": 201,
+    "parsed": 114200.0,
+    "correct": true
+   },
+   {
+    "index": 202,
+    "parsed": 100.0,
+    "correct": true
+   },
+   {
+    "index": 203,
+    "parsed": 31.0,
+    "correct": true
+   },
+   {
+    "index": 204,
+    "parsed": 98.0,
+    "correct": true
+   },
+   {
+    "index": 205,
+    "parsed": 98.0,
+    "correct": true
+   },
+   {
+    "index": 206,
+    "parsed": 860.0,
+    "correct": true
+   },
+   {
+    "index": 207,
+    "parsed": 2600.0,
+    "correct": true
+   },
+   {
+    "index": 208,
+    "parsed": 76.0,
+    "correct": true
+   },
+   {
+    "index": 209,
+    "parsed": 145.0,
+    "correct": true
+   },
+   {
+    "index": 210,
+    "parsed": 10.0,
+    "correct": true
+   },
+   {
+    "index": 211,
+    "parsed": 4.0,
+    "correct": true
+   },
+   {
+    "index": 212,
+    "parsed": 5.0,
+    "correct": true
+   },
+   {
+    "index": 213,
+    "parsed": 250.0,
+    "correct": true
+   },
+   {
+    "index": 214,
+    "parsed": 8.0,
+    "correct": true
+   },
+   {
+    "index": 215,
+    "parsed": 44.0,
+    "correct": true
+   },
+   {
+    "index": 216,
+    "parsed": 220.0,
+    "correct": true
+   },
+   {
+    "index": 217,
+    "parsed": 15.0,
+    "correct": true
+   },
+   {
+    "index": 218,
+    "parsed": 45.0,
+    "correct": true
+   },
+   {
+    "index": 219,
+    "parsed": 54.0,
+    "correct": true
+   },
+   {
+    "index": 220,
+    "parsed": 70.0,
+    "correct": true
+   },
+   {
+    "index": 221,
+    "parsed": 90.0,
+    "correct": true
+   },
+   {
+    "index": 222,
+    "parsed": 140.0,
+    "correct": true
+   },
+   {
+    "index": 223,
+    "parsed": 20000.0,
+    "correct": true
+   },
+   {
+    "index": 224,
+    "parsed": 180.0,
+    "correct": true
+   },
+   {
+    "index": 225,
+    "parsed": 9.0,
+    "correct": true
+   },
+   {
+    "index": 226,
+    "parsed": 36.0,
+    "correct": false
+   },
+   {
+    "index": 227,
+    "parsed": 9.0,
+    "correct": true
+   },
+   {
+    "index": 228,
+    "parsed": 1.0,
+    "correct": true
+   },
+   {
+    "index": 229,
+    "parsed": 21.0,
+    "correct": true
+   },
+   {
+    "index": 230,
+    "parsed": 276000.0,
+    "correct": true
+   },
+   {
+    "index": 231,
+    "parsed": 50.0,
+    "correct": true
+   },
+   {
+    "index": 232,
+    "parsed": 75.0,
+    "correct": true
+   },
+   {
+    "index": 233,
+    "parsed": 12.0,
+    "correct": true
+   },
+   {
+    "index": 234,
+    "parsed": 21.0,
+    "correct": true
+   },
+   {
+    "index": 235,
+    "parsed": 10.0,
+    "correct": true
+   },
+   {
+    "index": 236,
+    "parsed": 6.0,
+    "correct": false
+   },
+   {
+    "index": 237,
+    "parsed": 90.0,
+    "correct": true
+   },
+   {
+    "index": 238,
+    "parsed": 68.0,
+    "correct": true
+   },
+   {
+    "index": 239,
+    "parsed": 280.0,
+    "correct": true
+   },
+   {
+    "index": 240,
+    "parsed": 21.0,
+    "correct": true
+   },
+   {
+    "index": 241,
+    "parsed": 6.0,
+    "correct": true
+   },
+   {
+    "index": 242,
+    "parsed": 3.0,
+    "correct": true
+   },
+   {
+    "index": 243,
+    "parsed": 250.0,
+    "correct": true
+   },
+   {
+    "index": 244,
+    "parsed": 20.0,
+    "correct": true
+   },
+   {
+    "index": 245,
+    "parsed": 7.0,
+    "correct": true
+   },
+   {
+    "index": 246,
+    "parsed": 27000.0,
+    "correct": true
+   },
+   {
+    "index": 247,
+    "parsed": 32.0,
+    "correct": true
+   },
+   {
+    "index": 248,
+    "parsed": 300.0,
+    "correct": true
+   },
+   {
+    "index": 249,
+    "parsed": 5600.0,
+    "correct": true
+   }
+  ],
+  "csv-sft.seed2.tool_use": [
+   {
+    "index": 0,
+    "correct": true
+   },
+   {
+    "index": 1,
+    "correct": true
+   },
+   {
+    "index": 2,
+    "correct": true
+   },
+   {
+    "index": 3,
+    "correct": true
+   },
+   {
+    "index": 4,
+    "correct": true
+   },
+   {
+    "index": 5,
+    "correct": true
+   },
+   {
+    "index": 6,
+    "correct": true
+   },
+   {
+    "index": 7,
+    "correct": true
+   },
+   {
+    "index": 8,
+    "correct": true
+   },
+   {
+    "index": 9,
+    "correct": true
+   },
+   {
+    "index": 10,
+    "correct": true
+   },
+   {
+    "index": 11,
+    "correct": true
+   },
+   {
+    "index": 12,
+    "correct": true
+   },
+   {
+    "index": 13,
+    "correct": true
+   },
+   {
+    "index": 14,
+    "correct": true
+   },
+   {
+    "index": 15,
+    "correct": true
+   },
+   {
+    "index": 16,
+    "correct": true
+   },
+   {
+    "index": 17,
+    "correct": true
+   },
+   {
+    "index": 18,
+    "correct": true
+   },
+   {
+    "index": 19,
+    "correct": true
+   },
+   {
+    "index": 20,
+    "correct": true
+   },
+   {
+    "index": 21,
+    "correct": true
+   },
+   {
+    "index": 22,
+    "correct": true
+   },
+   {
+    "index": 23,
+    "correct": true
+   },
+   {
+    "index": 24,
+    "correct": true
+   },
+   {
+    "index": 25,
+    "correct": true
+   },
+   {
+    "index": 26,
+    "correct": true
+   },
+   {
+    "index": 27,
+    "correct": true
+   },
+   {
+    "index": 28,
+    "correct": true
+   },
+   {
+    "index": 29,
+    "correct": true
+   },
+   {
+    "index": 30,
+    "correct": true
+   },
+   {
+    "index": 31,
+    "correct": true
+   },
+   {
+    "index": 32,
+    "correct": true
+   },
+   {
+    "index": 33,
+    "correct": true
+   },
+   {
+    "index": 34,
+    "correct": true
+   },
+   {
+    "index": 35,
+    "correct": true
+   },
+   {
+    "index": 36,
+    "correct": true
+   },
+   {
+    "index": 37,
+    "correct": true
+   },
+   {
+    "index": 38,
+    "correct": true
+   },
+   {
+    "index": 39,
+    "correct": true
+   },
+   {
+    "index": 40,
+    "correct": true
+   },
+   {
+    "index": 41,
+    "correct": true
+   },
+   {
+    "index": 42,
+    "correct": true
+   },
+   {
+    "index": 43,
+    "correct": true
+   },
+   {
+    "index": 44,
+    "correct": true
+   },
+   {
+    "index": 45,
+    "correct": true
+   },
+   {
+    "index": 46,
+    "correct": true
+   },
+   {
+    "index": 47,
+    "correct": true
+   },
+   {
+    "index": 48,
+    "correct": true
+   },
+   {
+    "index": 49,
+    "correct": true
+   },
+   {
+    "index": 50,
+    "correct": true
+   },
+   {
+    "index": 51,
+    "correct": true
+   },
+   {
+    "index": 52,
+    "correct": true
+   },
+   {
+    "index": 53,
+    "correct": true
+   },
+   {
+    "index": 54,
+    "correct": true
+   },
+   {
+    "index": 55,
+    "correct": true
+   },
+   {
+    "index": 56,
+    "correct": true
+   },
+   {
+    "index": 57,
+    "correct": true
+   },
+   {
+    "index": 58,
+    "correct": true
+   },
+   {
+    "index": 59,
+    "correct": true
+   },
+   {
+    "index": 60,
+    "correct": true
+   },
+   {
+    "index": 61,
+    "correct": true
+   },
+   {
+    "index": 62,
+    "correct": true
+   },
+   {
+    "index": 63,
+    "correct": true
+   },
+   {
+    "index": 64,
+    "correct": true
+   },
+   {
+    "index": 65,
+    "correct": true
+   },
+   {
+    "index": 66,
+    "correct": true
+   },
+   {
+    "index": 67,
+    "correct": true
+   },
+   {
+    "index": 68,
+    "correct": true
+   },
+   {
+    "index": 69,
+    "correct": true
+   },
+   {
+    "index": 70,
+    "correct": true
+   },
+   {
+    "index": 71,
+    "correct": true
+   },
+   {
+    "index": 72,
+    "correct": true
+   },
+   {
+    "index": 73,
+    "correct": true
+   },
+   {
+    "index": 74,
+    "correct": true
+   },
+   {
+    "index": 75,
+    "correct": true
+   },
+   {
+    "index": 76,
+    "correct": true
+   },
+   {
+    "index": 77,
+    "correct": true
+   },
+   {
+    "index": 78,
+    "correct": true
+   },
+   {
+    "index": 79,
+    "correct": true
+   },
+   {
+    "index": 80,
+    "correct": true
+   },
+   {
+    "index": 81,
+    "correct": true
+   },
+   {
+    "index": 82,
+    "correct": true
+   },
+   {
+    "index": 83,
+    "correct": true
+   },
+   {
+    "index": 84,
+    "correct": true
+   },
+   {
+    "index": 85,
+    "correct": true
+   },
+   {
+    "index": 86,
+    "correct": true
+   },
+   {
+    "index": 87,
+    "correct": true
+   },
+   {
+    "index": 88,
+    "correct": true
+   },
+   {
+    "index": 89,
+    "correct": true
+   },
+   {
+    "index": 90,
+    "correct": true
+   },
+   {
+    "index": 91,
+    "correct": true
+   },
+   {
+    "index": 92,
+    "correct": true
+   },
+   {
+    "index": 93,
+    "correct": true
+   },
+   {
+    "index": 94,
+    "correct": true
+   },
+   {
+    "index": 95,
+    "correct": true
+   },
+   {
+    "index": 96,
+    "correct": true
+   },
+   {
+    "index": 97,
+    "correct": true
+   },
+   {
+    "index": 98,
+    "correct": true
+   },
+   {
+    "index": 99,
+    "correct": true
+   },
+   {
+    "index": 100,
+    "correct": true
+   },
+   {
+    "index": 101,
+    "correct": true
+   },
+   {
+    "index": 102,
+    "correct": true
+   },
+   {
+    "index": 103,
+    "correct": true
+   },
+   {
+    "index": 104,
+    "correct": true
+   },
+   {
+    "index": 105,
+    "correct": true
+   },
+   {
+    "index": 106,
+    "correct": true
+   },
+   {
+    "index": 107,
+    "correct": true
+   },
+   {
+    "index": 108,
+    "correct": true
+   },
+   {
+    "index": 109,
+    "correct": true
+   },
+   {
+    "index": 110,
+    "correct": true
+   },
+   {
+    "index": 111,
+    "correct": true
+   },
+   {
+    "index": 112,
+    "correct": true
+   },
+   {
+    "index": 113,
+    "correct": true
+   },
+   {
+    "index": 114,
+    "correct": true
+   },
+   {
+    "index": 115,
+    "correct": true
+   },
+   {
+    "index": 116,
+    "correct": true
+   },
+   {
+    "index": 117,
+    "correct": true
+   },
+   {
+    "index": 118,
+    "correct": true
+   },
+   {
+    "index": 119,
+    "correct": true
+   }
+  ],
+  "csv-sft.seed3.gsm8k": [
+   {
+    "index": 0,
+    "parsed": 18.0,
+    "correct": true
+   },
+   {
+    "index": 1,
+    "parsed": 3.0,
+    "correct": true
+   },
+   {
+    "index": 2,
+    "parsed": 70000.0,
+    "correct": true
+   },
+   {
+    "index": 3,
+    "parsed": 540.0,
+    "correct": true
+   },
+   {
+    "index": 4,
+    "parsed": 20.0,
+    "correct": true
+   },
+   {
+    "index": 5,
+    "parsed": 64.0,
+    "correct": true
+   },
+   {
+    "index": 6,
+    "parsed": 260.0,
+    "correct": true
+   },
+   {
+    "index": 7,
+    "parsed": 160.0,
+    "correct": true
+   },
+   {
+    "index": 8,
+    "parsed": 45.0,
+    "correct": true
+   },
+   {
+    "index": 9,
+    "parsed": 460.0,
+    "correct": true
+   },
+   {
+    "index": 10,
+    "parsed": 366.0,
+    "correct": true
+   },
+   {
+    "index": 11,
+    "parsed": 694.0,
+    "correct": true
+   },
+   {
+    "index": 12,
+    "parsed": 13.0,
+    "correct": true
+   },
+   {
+    "index": 13,
+    "parsed": 18.0,
+    "correct": true
+   },
+   {
+    "index": 14,
+    "parsed": 60.0,
+    "correct": true
+   },
+   {
+    "index": 15,
+    "parsed": 125.0,
+    "correct": true
+   },
+   {
+    "index": 16,
+    "parsed": 230.0,
+    "correct": true
+   },
+   {
+    "index": 17,
+    "parsed": 57500.0,
+    "correct": true
+   },
+   {
+    "index": 18,
+    "parsed": 7.0,
+    "correct": true
+   },
+   {
+    "index": 19,
+    "parsed": 6.0,
+    "correct": true
+   },
+   {
+    "index": 20,
+    "parsed": 15.0,
+    "correct": true
+   },
+   {
+    "index": 21,
+    "parsed": 14.0,
+    "correct": true
+   },
+   {
+    "index": 22,
+    "parsed": 7.0,
+    "correct": true
+   },
+   {
+    "index": 23,
+    "parsed": 8.0,
+    "correct": true
+   },
+   {
+    "index": 24,
+    "parsed": 26.0,
+    "correct": true
+   },
+   {
+    "index": 25,
+    "parsed": 2.0,
+    "correct": true
+   },
+   {
+    "index": 26,
+    "parsed": 243.0,
+    "correct": true
+   },
+   {
+    "index": 27,
+    "parsed": 16.0,
+    "correct": true
+   },
+   {
+    "index": 28,
+    "parsed": 25.0,
+    "correct": true
+   },
+   {
+    "index": 29,
+    "parsed": 104.0,
+    "correct": true
+   },
+   {
+    "index": 30,
+    "parsed": 109.0,
+    "correct": true
+   },
+   {
+    "index": 31,
+    "parsed": 80.0,
+    "correct": true
+   },
+   {
+    "index": 32,
+    "parsed": 35.0,
+    "correct": true
+   },
+   {
+    "index": 33,
+    "parsed": 70.0,
+    "correct": true
+   },
+   {
+    "index": 34,
+    "parsed": 23.0,
+    "correct": true
+   },
+   {
+    "index": 35,
+    "parsed": 9.0,
+    "correct": true
+   },
+   {
+    "index": 36,
+    "parsed": 75.0,
+    "correct": true
+   },
+   {
+    "index": 37,
+    "parsed": 160.0,
+    "correct": false
+   },
+   {
+    "index": 38,
+    "parsed": 10.0,
+    "correct": true
+   },
+   {
+    "index": 39,
+    "parsed": 18.0,
+    "correct": true
+   },
+   {
+    "index": 40,
+    "parsed": 8.0,
+    "correct": true
+   },
+   {
+    "index": 41,
+    "parsed": 200.0,
+    "correct": true
+   },
+   {
+    "index": 42,
+    "parsed": 26.0,
+    "correct": true
+   },
+   {
+    "index": 43,
+    "parsed": 48.0,
+    "correct": true
+   },
+   {
+    "index": 44,
+    "parsed": 20.0,
+    "correct": true
+   },
+   {
+    "index": 45,
+    "parsed": 104.0,
+    "correct": true
+   },
+   {
+    "index": 46,
+    "parsed": 163.0,
+    "correct": true
+   },
+   {
+    "index": 47,
+    "parsed": 800.0,
+    "correct": true
+   },
+   {
+    "index": 48,
+    "parsed": 8.0,
+    "correct": true
+   },
+   {
+    "index": 49,
+    "parsed": 30.0,
+    "correct": true
+   },
+   {
+    "index": 50,
+    "parsed": 294.0,
+    "correct": true
+   },
+   {
+    "index": 51,
+    "parsed": 5.0,
+    "correct": true
+   },
+   {
+    "index": 52,
+    "parsed": 15.0,
+    "correct": true
+   },
+   {
+    "index": 53,
+    "parsed": 40.0,
+    "correct": true
+   },
+   {
+    "index": 54,
+    "parsed": 40.0,
+    "correct": true
+   },
+   {
+    "index": 55,
+    "parsed": 14.0,
+    "correct": true
+   },
+   {
+    "index": 56,
+    "parsed": 3.0,
+    "correct": true
+   },
+   {
+    "index": 57,
+    "parsed": 83.0,
+    "correct": true
+   },
+   {
+    "index": 58,
+    "parsed": 57.0,
+    "correct": true
+   },
+   {
+    "index": 59,
+    "parsed": 187.0,
+    "correct": true
+   },
+   {
+    "index": 60,
+    "parsed": 17.0,
+    "correct": true
+   },
+   {
+    "index": 61,
+    "parsed": 1430.0,
+    "correct": true
+   },
+   {
+    "index": 62,
+    "parsed": 2500.0,
+    "correct": false
+   },
+   {
+    "index": 63,
+    "parsed": 1596.0,
+    "correct": true
+   },
+   {
+    "index": 64,
+    "parsed": 300.0,
+    "correct": true
+   },
+   {
+    "index": 65,
+    "parsed": 36.0,
+    "correct": true
+   },
+   {
+    "index": 66,
+    "parsed": 48.0,
+    "correct": true
+   },
+   {
+    "index": 67,
+    "parsed": 595.0,
+    "correct": true
+   },
+   {
+    "index": 68,
+    "parsed": 36.0,
+    "correct": true
+   },
+   {
+    "index": 69,
+    "parsed": 60.0,
+    "correct": true
+   },
+   {
+    "index": 70,
+    "parsed": 7425.0,
+    "correct": true
+   },
+   {
+    "index": 71,
+    "parsed": 60.0,
+    "correct": true
+   },
+   {
+    "index": 72,
+    "parsed": 221.0,
+    "correct": true
+   },
+   {
+    "index": 73,
+    "parsed": 255.0,
+    "correct": true
+   },
+   {
+    "index": 74,
+    "parsed": 88.0,
+    "correct": true
+   },
+   {
+    "index": 75,
+    "parsed": 60.0,
+    "correct": true
+   },
+   {
+    "index": 76,
+    "parsed": 5.0,
+    "correct": true
+   },
+   {
+    "index": 77,
+    "parsed": 100.0,
+    "correct": true
+   },
+   {
+    "index": 78,
+    "parsed": 6.0,
+    "correct": true
+   },
+   {
+    "index": 79,
+    "parsed": 70.0,
+    "correct": true
+   },
+   {
+    "index": 80,
+    "parsed": 10.0,
+    "correct": true
+   },
+   {
+    "index": 81,
+    "parsed": 17.0,
+    "correct": true
+   },
+   {
+    "index": 82,
+    "parsed": 623.0,
+    "correct": true
+   },
+   {
+    "index": 83,
+    "parsed": 600.0,
+    "correct": true
+   },
+   {
+    "index": 84,
+    "parsed": 15.0,
+    "correct": true
+   },
+   {
+    "index": 85,
+    "parsed": 44.0,
+    "correct": true
+   },
+   {
+    "index": 86,
+    "parsed": 22.0,
+    "correct": true
+   },
+   {
+    "index": 87,
+    "parsed": 9360.0,
+    "correct": true
+   },
+   {
+    "index": 88,
+    "parsed": 8000.0,
+    "correct": true
+   },
+   {
+    "index": 89,
+    "parsed": 18.0,
+    "correct": false
+   },
+   {
+    "index": 90,
+    "parsed": 225.0,
+    "correct": true
+   },
+   {
+    "index": 91,
+    "parsed": 28.0,
+    "correct": true
+   },
+   {
+    "index": 92,
+    "parsed": 4.0,
+    "correct": true
+   },
+   {
+    "index": 93,
+    "parsed": 36.0,
+    "correct": true
+   },
+   {
+    "index": 94,
+    "parsed": 348.0,
+    "correct": true
+   },
+   {
+    "index": 95,
+    "parsed": 40.0,
+    "correct": true
+   },
+   {
+    "index": 96,
+    "parsed": 3.0,
+    "correct": true
+   },
+   {
+    "index": 97,
+    "parsed": 12.0,
+    "correct": true
+   },
+   {
+    "index": 98,
+    "parsed": 5.0,
+    "correct": true
+   },
+   {
+    "index": 99,
+    "parsed": 58.0,
+    "correct": true
+   },
+   {
+    "index": 100,
+    "parsed": 175.0,
+    "correct": true
+   },
+   {
+    "index": 101,
+    "parsed": 6.0,
+    "correct": true
+   },
+   {
+    "index": 102,
+    "parsed": 26.0,
+    "correct": true
+   },
+   {
+    "index": 103,
+    "parsed": 140.0,
+    "correct": true
+   },
+   {
+    "index": 104,
+    "parsed": 500.0,
+    "correct": true
+   },
+   {
+    "index": 105,
+    "parsed": 20.0,
+    "correct": true
+   },
+   {
+    "index": 106,
+    "parsed": 72.0,
+    "correct": true
+   },
+   {
+    "index": 107,
+    "parsed": 3.0,
+    "correct": true
+   },
+   {
+    "index": 108,
+    "parsed": 50.0,
+    "correct": true
+   },
+   {
+    "index": 109,
+    "parsed": 28.0,
+    "correct": true
+   },
+   {
+    "index": 110,
+    "parsed": 45.0,
+    "correct": true
+   },
+   {
+    "index": 111,
+    "parsed": 16.0,
+    "correct": true
+   },
+   {
+    "index": 112,
+    "parsed": 24.0,
+    "correct": true
+   },
+   {
+    "index": 113,
+    "parsed": 25.0,
+    "correct": true
+   },
+   {
+    "index": 114,
+    "parsed": 250.0,
+    "correct": false
+   },
+   {
+    "index": 115,
+    "parsed": 90.0,
+    "correct": true
+   },
+   {
+    "index": 116,
+    "parsed": 42.0,
+    "correct": true
+   },
+   {
+    "index": 117,
+    "parsed": 360.0,
+    "correct": true
+   },
+   {
+    "index": 118,
+    "parsed": 4.0,
+    "correct": true
+   },
+   {
+    "index": 119,
+    "parsed": 99076.92,
+    "correct": false
+   },
+   {
+    "index": 120,
+    "parsed": 240.0,
+    "correct": true
+   },
+   {
+    "index": 121,
+    "parsed": 27.0,
+    "correct": true
+   },
+   {
+    "index": 122,
+    "parsed": 73.0,
+    "correct": false
+   },
+   {
+    "index": 123,
+    "parsed": 50.0,
+    "correct": true
+   },
+   {
+    "index": 124,
+    "parsed": 10.0,
+    "correct": true
+   },
+   {
+    "index": 125,
+    "parsed": 10.0,
+    "correct": true
+   },
+   {
+    "index": 126,
+    "parsed": 82.0,
+    "correct": true
+   },
+   {
+    "index": 127,
+    "parsed": 120.0,
+    "correct": true
+   },
+   {
+    "index": 128,
+    "parsed": 880.0,
+    "correct": true
+   },
+   {
+    "index": 129,
+    "parsed": 10000.0,
+    "correct": true
+   },
+   {
+    "index": 130,
+    "parsed": 30.0,
+    "correct": true
+   },
+   {
+    "index": 131,
+    "parsed": 940.0,
+    "correct": true
+   },
+   {
+    "index": 132,
+    "parsed": 60.0,
+    "correct": true
+   },
+   {
+    "index": 133,
+    "parsed": 13.0,
+    "correct": true
+   },
+   {
+    "index": 134,
+    "parsed": 720.0,
+    "correct": true
+   },
+   {
+    "index": 135,
+    "parsed": 40.0,
+    "correct": true
+   },
+   {
+    "index": 136,
+    "parsed": 6.0,
+    "correct": true
+   },
+   {
+    "index": 137,
+    "parsed": 29.0,
+    "correct": true
+   },
+   {
+    "index": 138,
+    "parsed": 105.0,
+    "correct": true
+   },
+   {
+    "index": 139,
+    "parsed": 70.0,
+    "correct": true
+   },
+   {
+    "index": 140,
+    "parsed": 20.0,
+    "correct": true
+   },
+   {
+    "index": 141,
+    "parsed": 400.0,
+    "correct": true
+   },
+   {
+    "index": 142,
+    "parsed": 140.0,
+    "correct": true
+   },
+   {
+    "index": 143,
+    "parsed": 16.3,
+    "correct": false
+   },
+   {
+    "index": 144,
+    "parsed": 20.0,
+    "correct": true
+   },
+   {
+    "index": 145,
+    "parsed": 4000.0,
+    "correct": true
+   },
+   {
+    "index": 146,
+    "parsed": 2125.0,
+    "correct": true
+   },
+   {
+    "index": 147,
+    "parsed": 15.0,
+    "correct": false
+   },
+   {
+    "index": 148,
+    "parsed": 30.0,
+    "correct": true
+   },
+   {
+    "index": 149,
+    "parsed": 16.0,
+    "correct": true
+   },
+   {
+    "index": 150,
+    "parsed": 4.0,
+    "correct": true
+   },
+   {
+    "index": 151,
+    "parsed": 5.0,
+    "correct": true
+   },
+   {
+    "index": 152,
+    "parsed": 4.0,
+    "correct": true
+   },
+   {
+    "index": 153,
+    "parsed": 48.0,
+    "correct": true
+   },
+   {
+    "index": 154,
+    "parsed": 272.0,
+    "correct": true
+   },
+   {
+    "index": 155,
+    "parsed": 280.0,
+    "correct": true
+   },
+   {
+    "index": 156,
+    "parsed": 1400.0,
+    "correct": true
+   },
+   {
+    "index": 157,
+    "parsed": 80.0,
+    "correct": true
+   },
+   {
+    "index": 158,
+    "parsed": 34.0,
+    "correct": true
+   },
+   {
+    "index": 159,
+    "parsed": 15.0,
+    "correct": true
+   },
+   {
+    "index": 160,
+    "parsed": 16.0,
+    "correct": true
+   },
+   {
+    "index": 161,
+    "parsed": 32.0,
+    "correct": true
+   },
+   {
+    "index": 162,
+    "parsed": 92.0,
+    "correct": true
+   },
+   {
+    "index": 163,
+    "parsed": 50.0,
+    "correct": true
+   },
+   {
+    "index": 164,
+    "parsed": 15.0,
+    "correct": true
+   },
+   {
+    "index": 165,
+    "parsed": 77.0,
+    "correct": true
+   },
+   {
+    "index": 166,
+    "parsed": 5.0,
+    "correct": true
+   },
+   {
+    "index": 167,
+    "parsed": 16.0,
+    "correct": true
+   },
+   {
+    "index": 168,
+    "parsed": 18.0,
+    "correct": true
+   },
+   {
+    "index": 169,
+    "parsed": 120.0,
+    "correct": true
+   },
+   {
+    "index": 170,
+    "parsed": 150.0,
+    "correct": true
+   },
+   {
+    "index": 171,
+    "parsed": 1210.0,
+    "correct": true
+   },
+   {
+    "index": 172,
+    "parsed": 51.0,
+    "correct": true
+   },
+   {
+    "index": 173,
+    "parsed": 18000.0,
+    "correct": true
+   },
+   {
+    "index": 174,
+    "parsed": 95.0,
+    "correct": true
+   },
+   {
+    "index": 175,
+    "parsed": 15.0,
+    "correct": true
+   },
+   {
+    "index": 176,
+    "parsed": 100.0,
+    "correct": true
+   },
+   {
+    "index": 177,
+    "parsed": 350.0,
+    "correct": true
+   },
+   {
+    "index": 178,
+    "parsed": 122.0,
+    "correct": true
+   },
+   {
+    "index": 179,
+    "parsed": 130.0,
+    "correct": true
+   },
+   {
+    "index": 180,
+    "parsed": 20.0,
+    "correct": true
+   },
+   {
+    "index": 181,
+    "parsed": 160.0,
+    "correct": true
+   },
+   {
+    "index": 182,
+    "parsed": 21.0,
+    "correct": false
+   },
+   {
+    "index": 183,
+    "parsed": 2.0,
+    "correct": true
+   },
+   {
+    "index": 184,
+    "parsed": 25.0,
+    "correct": true
+   },
+   {
+    "index": 185,
+    "parsed": 30.0,
+    "correct": true
+   },
+   {
+    "index": 186,
+    "parsed": 5.0,
+    "correct": true
+   },
+   {
+    "index": 187,
+    "parsed": 106.12,
+    "correct": false
+   },
+   {
+    "index": 188,
+    "parsed": 50.0,
+    "correct": true
+   },
+   {
+    "index": 189,
+    "parsed": 34.0,
+    "correct": true
+   },
+   {
+    "index": 190,
+    "parsed": 360.0,
+    "correct": true
+   },
+   {
+    "index": 191,
+    "parsed": 5.0,
+    "correct": true
+   },
+   {
+    "index": 192,
+    "parsed": 91.0,
+    "correct": true
+   },
+   {
+    "index": 193,
+    "parsed": 24.0,
+    "correct": true
+   },
+   {
+    "index": 194,
+    "parsed": 10.0,
+    "correct": true
+   },
+   {
+    "index": 195,
+    "parsed": 12.0,
+    "correct": true
+   },
+   {
+    "index": 196,
+    "parsed": 120.0,
+    "correct": true
+   },
+   {
+    "index": 197,
+    "parsed": 6277.0,
+    "correct": true
+   },
+   {
+    "index": 198,
+    "parsed": 320.0,
+    "correct": true
+   },
+   {
+    "index": 199,
+    "parsed": 7500.0,
+    "correct": true
+   },
+   {
+    "index": 200,
+    "parsed": 55.0,
+    "correct": true
+   },
+   {
+    "index": 201,
+    "parsed": 114200.0,
+    "correct": true
+   },
+   {
+    "index": 202,
+    "parsed": 100.0,
+    "correct": true
+   },
+   {
+    "index": 203,
+    "parsed": 31.0,
+    "correct": true
+   },
+   {
+    "index": 204,
+    "parsed": 98.0,
+    "correct": true
+   },
+   {
+    "index": 205,
+    "parsed": 98.0,
+    "correct": true
+   },
+   {
+    "index": 206,
+    "parsed": 860.0,
+    "correct": true
+   },
+   {
+    "index": 207,
+    "parsed": 2600.0,
+    "correct": true
+   },
+   {
+    "index": 208,
+    "parsed": 76.0,
+    "correct": true
+   },
+   {
+    "index": 209,
+    "parsed": 145.0,
+    "correct": true
+   },
+   {
+    "index": 210,
+    "parsed": 8.0,
+    "correct": false
+   },
+   {
+    "index": 211,
+    "parsed": 4.0,
+    "correct": true
+   },
+   {
+    "index": 212,
+    "parsed": 5.0,
+    "correct": true
+   },
+   {
+    "index": 213,
+    "parsed": 250.0,
+    "correct": true
+   },
+   {
+    "index": 214,
+    "parsed": 8.0,
+    "correct": true
+   },
+   {
+    "index": 215,
+    "parsed": 44.0,
+    "correct": true
+   },
+   {
+    "index": 216,
+    "parsed": 220.0,
+    "correct": true
+   },
+   {
+    "index": 217,
+    "parsed": 15.0,
+    "correct": true
+   },
+   {
+    "index": 218,
+    "parsed": 45.0,
+    "correct": true
+   },
+   {
+    "index": 219,
+    "parsed": 54.0,
+    "correct": true
+   },
+   {
+    "index": 220,
+    "parsed": 70.0,
+    "correct": true
+   },
+   {
+    "index": 221,
+    "parsed": 90.0,
+    "correct": true
+   },
+   {
+    "index": 222,
+    "parsed": 140.0,
+    "correct": true
+   },
+   {
+    "index": 223,
+    "parsed": 20000.0,
+    "correct": true
+   },
+   {
+    "index": 224,
+    "parsed": 180.0,
+    "correct": true
+   },
+   {
+    "index": 225,
+    "parsed": 9.0,
+    "correct": true
+   },
+   {
+    "index": 226,
+    "parsed": 36.0,
+    "correct": false
+   },
+   {
+    "index": 227,
+    "parsed": 9.0,
+    "correct": true
+   },
+   {
+    "index": 228,
+    "parsed": 1.0,
+    "correct": true
+   },
+   {
+    "index": 229,
+    "parsed": 21.0,
+    "correct": true
+   },
+   {
+    "index": 230,
+    "parsed": 276000.0,
+    "correct": true
+   },
+   {
+    "index": 231,
+    "parsed": 50.0,
+    "correct": true
+   },
+   {
+    "index": 232,
+    "parsed": 75.0,
+    "correct": true
+   },
+   {
+    "index": 233,
+    "parsed": 12.0,
+    "correct": true
+   },
+   {
+    "index": 234,
+    "parsed": 21.0,
+    "correct": true
+   },
+   {
+    "index": 235,
+    "parsed": 10.0,
+    "correct": true
+   },
+   {
+    "index": 236,
+    "parsed": 31.0,
+    "correct": true
+   },
+   {
+    "index": 237,
+    "parsed": 90.0,
+    "correct": true
+   },
+   {
+    "index": 238,
+    "parsed": 68.0,
+    "correct": true
+   },
+   {
+    "index": 239,
+    "parsed": 280.0,
+    "correct": true
+   },
+   {
+    "index": 240,
+    "parsed": 21.0,
+    "correct": true
+   },
+   {
+    "index": 241,
+    "parsed": 6.0,
+    "correct": true
+   },
+   {
+    "index": 242,
+    "parsed": 3.0,
+    "correct": true
+   },
+   {
+    "index": 243,
+    "parsed": 250.0,
+    "correct": true
+   },
+   {
+    "index": 244,
+    "parsed": 20.0,
+    "correct": true
+   },
+   {
+    "index": 245,
+    "parsed": 7.0,
+    "correct": true
+   },
+   {
+    "index": 246,
+    "parsed": 27000.0,
+    "correct": true
+   },
+   {
+    "index": 247,
+    "parsed": 32.0,
+    "correct": true
+   },
+   {
+    "index": 248,
+    "parsed": 300.0,
+    "correct": true
+   },
+   {
+    "index": 249,
+    "parsed": 5600.0,
+    "correct": true
+   }
+  ],
+  "csv-sft.seed3.tool_use": [
+   {
+    "index": 0,
+    "correct": true
+   },
+   {
+    "index": 1,
+    "correct": true
+   },
+   {
+    "index": 2,
+    "correct": true
+   },
+   {
+    "index": 3,
+    "correct": true
+   },
+   {
+    "index": 4,
+    "correct": true
+   },
+   {
+    "index": 5,
+    "correct": true
+   },
+   {
+    "index": 6,
+    "correct": true
+   },
+   {
+    "index": 7,
+    "correct": true
+   },
+   {
+    "index": 8,
+    "correct": true
+   },
+   {
+    "index": 9,
+    "correct": true
+   },
+   {
+    "index": 10,
+    "correct": true
+   },
+   {
+    "index": 11,
+    "correct": true
+   },
+   {
+    "index": 12,
+    "correct": true
+   },
+   {
+    "index": 13,
+    "correct": true
+   },
+   {
+    "index": 14,
+    "correct": true
+   },
+   {
+    "index": 15,
+    "correct": true
+   },
+   {
+    "index": 16,
+    "correct": true
+   },
+   {
+    "index": 17,
+    "correct": true
+   },
+   {
+    "index": 18,
+    "correct": true
+   },
+   {
+    "index": 19,
+    "correct": true
+   },
+   {
+    "index": 20,
+    "correct": true
+   },
+   {
+    "index": 21,
+    "correct": true
+   },
+   {
+    "index": 22,
+    "correct": true
+   },
+   {
+    "index": 23,
+    "correct": true
+   },
+   {
+    "index": 24,
+    "correct": true
+   },
+   {
+    "index": 25,
+    "correct": true
+   },
+   {
+    "index": 26,
+    "correct": true
+   },
+   {
+    "index": 27,
+    "correct": true
+   },
+   {
+    "index": 28,
+    "correct": true
+   },
+   {
+    "index": 29,
+    "correct": true
+   },
+   {
+    "index": 30,
+    "correct": true
+   },
+   {
+    "index": 31,
+    "correct": true
+   },
+   {
+    "index": 32,
+    "correct": true
+   },
+   {
+    "index": 33,
+    "correct": true
+   },
+   {
+    "index": 34,
+    "correct": true
+   },
+   {
+    "index": 35,
+    "correct": true
+   },
+   {
+    "index": 36,
+    "correct": true
+   },
+   {
+    "index": 37,
+    "correct": true
+   },
+   {
+    "index": 38,
+    "correct": true
+   },
+   {
+    "index": 39,
+    "correct": true
+   },
+   {
+    "index": 40,
+    "correct": true
+   },
+   {
+    "index": 41,
+    "correct": true
+   },
+   {
+    "index": 42,
+    "correct": true
+   },
+   {
+    "index": 43,
+    "correct": true
+   },
+   {
+    "index": 44,
+    "correct": true
+   },
+   {
+    "index": 45,
+    "correct": true
+   },
+   {
+    "index": 46,
+    "correct": true
+   },
+   {
+    "index": 47,
+    "correct": true
+   },
+   {
+    "index": 48,
+    "correct": true
+   },
+   {
+    "index": 49,
+    "correct": true
+   },
+   {
+    "index": 50,
+    "correct": true
+   },
+   {
+    "index": 51,
+    "correct": true
+   },
+   {
+    "index": 52,
+    "correct": true
+   },
+   {
+    "index": 53,
+    "correct": true
+   },
+   {
+    "index": 54,
+    "correct": true
+   },
+   {
+    "index": 55,
+    "correct": true
+   },
+   {
+    "index": 56,
+    "correct": true
+   },
+   {
+    "index": 57,
+    "correct": true
+   },
+   {
+    "index": 58,
+    "correct": true
+   },
+   {
+    "index": 59,
+    "correct": true
+   },
+   {
+    "index": 60,
+    "correct": true
+   },
+   {
+    "index": 61,
+    "correct": true
+   },
+   {
+    "index": 62,
+    "correct": true
+   },
+   {
+    "index": 63,
+    "correct": true
+   },
+   {
+    "index": 64,
+    "correct": true
+   },
+   {
+    "index": 65,
+    "correct": true
+   },
+   {
+    "index": 66,
+    "correct": true
+   },
+   {
+    "index": 67,
+    "correct": true
+   },
+   {
+    "index": 68,
+    "correct": true
+   },
+   {
+    "index": 69,
+    "correct": true
+   },
+   {
+    "index": 70,
+    "correct": true
+   },
+   {
+    "index": 71,
+    "correct": true
+   },
+   {
+    "index": 72,
+    "correct": true
+   },
+   {
+    "index": 73,
+    "correct": true
+   },
+   {
+    "index": 74,
+    "correct": true
+   },
+   {
+    "index": 75,
+    "correct": true
+   },
+   {
+    "index": 76,
+    "correct": true
+   },
+   {
+    "index": 77,
+    "correct": true
+   },
+   {
+    "index": 78,
+    "correct": true
+   },
+   {
+    "index": 79,
+    "correct": true
+   },
+   {
+    "index": 80,
+    "correct": true
+   },
+   {
+    "index": 81,
+    "correct": true
+   },
+   {
+    "index": 82,
+    "correct": true
+   },
+   {
+    "index": 83,
+    "correct": true
+   },
+   {
+    "index": 84,
+    "correct": true
+   },
+   {
+    "index": 85,
+    "correct": true
+   },
+   {
+    "index": 86,
+    "correct": true
+   },
+   {
+    "index": 87,
+    "correct": true
+   },
+   {
+    "index": 88,
+    "correct": true
+   },
+   {
+    "index": 89,
+    "correct": true
+   },
+   {
+    "index": 90,
+    "correct": true
+   },
+   {
+    "index": 91,
+    "correct": true
+   },
+   {
+    "index": 92,
+    "correct": true
+   },
+   {
+    "index": 93,
+    "correct": true
+   },
+   {
+    "index": 94,
+    "correct": true
+   },
+   {
+    "index": 95,
+    "correct": true
+   },
+   {
+    "index": 96,
+    "correct": true
+   },
+   {
+    "index": 97,
+    "correct": true
+   },
+   {
+    "index": 98,
+    "correct": true
+   },
+   {
+    "index": 99,
+    "correct": true
+   },
+   {
+    "index": 100,
+    "correct": true
+   },
+   {
+    "index": 101,
+    "correct": true
+   },
+   {
+    "index": 102,
+    "correct": true
+   },
+   {
+    "index": 103,
+    "correct": true
+   },
+   {
+    "index": 104,
+    "correct": true
+   },
+   {
+    "index": 105,
+    "correct": true
+   },
+   {
+    "index": 106,
+    "correct": true
+   },
+   {
+    "index": 107,
+    "correct": true
+   },
+   {
+    "index": 108,
+    "correct": true
+   },
+   {
+    "index": 109,
+    "correct": true
+   },
+   {
+    "index": 110,
+    "correct": true
+   },
+   {
+    "index": 111,
+    "correct": true
+   },
+   {
+    "index": 112,
+    "correct": true
+   },
+   {
+    "index": 113,
+    "correct": true
+   },
+   {
+    "index": 114,
+    "correct": true
+   },
+   {
+    "index": 115,
+    "correct": true
+   },
+   {
+    "index": 116,
+    "correct": true
+   },
+   {
+    "index": 117,
+    "correct": true
+   },
+   {
+    "index": 118,
+    "correct": true
+   },
+   {
+    "index": 119,
+    "correct": true
+   }
+  ]
+ }
+}
