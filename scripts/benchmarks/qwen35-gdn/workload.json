@@ -1,0 +1,9 @@
+{
+  "model": "Qwen/Qwen3.5-0.8B",
+  "revision": "2fc06364715b967f1860aea9cf38778875588b17",
+  "corpus_sha256": "39e3b2db49c8c413aca1836f44de9c697e8e03d2143e15e68ae75cf4b28739ff",
+  "representative": {
+    "seq": 8192,
+    "batch": 1
+  }
+}

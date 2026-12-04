@@ -31,10 +31,10 @@ track: "opt-hf"
 partner_tracks: []
 
 # One line naming what you did, for example "Fused MoE router removes two host syncs per layer".
-title: "Split the Hopper gated delta backward into score and state kernels"
+title: "Split the Hopper gated delta backward on Qwen3.5"
 
 # What you changed, where, and why it is better. Anyone can read it once you push this file to your public fork.
-description: "Compute the causal score gradient once per chunk and reuse it across key tiles in the state backward."
+description: "Two Triton kernels compute the causal score gradient once per chunk and reuse it across key tiles for the query, key, weight and gate gradients."
 
 # The commit of whitecircle/halo's competition branch that your work starts from: 40 lowercase hex
 # characters. It has to be a Halo commit, not one of your own. setup.sh fills it in. Everything between it
@@ -54,11 +54,145 @@ base_commit: "db5cca3f2f529557a50dc9c76d116469dfbbdb32"
 # With a reference row, this is its `compare.py measure` command at one point, or the trainer's launch line of
 # an rl or weight-sync row (README, "Measuring an optimization").
 run:
-  command: "python scripts/benchmarks/reference/compare.py measure qwen3.5-35b-a3b-sft-ep8 --point 4096x1"       # ONE command that reproduces your result
-  config: "scripts/benchmarks/reference/configs/qwen3.5-35b-a3b-sft-ep8.yaml"        # path of the configuration it uses, if any
-  gpus: 8           # GPUs it needs, 1 to 8, on one node
-  hardware: "H200"      # GPU type you measured on: H100 | H200 | B200 | B300 | RTX 6000 PRO. You are ranked per type.
-  minutes: null     # how long the command takes on that hardware
+  command: |-
+    HF_HUB_OFFLINE=0 HF_DATASETS_OFFLINE=0 OMP_NUM_THREADS=2 HALO_DATASET_NUM_PROC=1 TOKENIZERS_PARALLELISM=false PYTORCH_ALLOC_CONF=expandable_segments:True python - Qwen/Qwen3.5-0.8B 2fc06364715b967f1860aea9cf38778875588b17 8192 1 <<'PYTHON'
+    """One-GPU Qwen3.5 completion-only SFT. Run from the Halo checkout being measured."""
+
+    import argparse
+    import hashlib
+    import itertools
+    import json
+    import statistics
+    import tempfile
+    import time
+    from pathlib import Path
+
+    import halo  # Install Halo dispatch before importing model classes.
+
+    # isort: split
+
+    import numpy as np
+    import torch
+    from datasets import Dataset, load_dataset
+    from peft import LoraConfig, get_peft_model
+    from scripts.benchmarks.reference import data
+    from transformers import AutoConfig, AutoModelForImageTextToText
+
+    from halo.kernels.fla_launch import apply_fla_launch_options
+    from halo.model_loading.liger.dispatch import apply_liger_kernel
+
+    DATA_REVISION = "8049631c405ae6576f93f445c6b8166f76f5505a"
+    SEED = 4263
+
+
+    def build_corpus(model, revision):
+        row = {"id": "dense-ultrachat", "model": {"id": model, "revision": revision}}
+        render = {
+            "conversation_field": "messages",
+            "assistant_message_template": "<|im_start|>assistant\n",
+            "train_on_completions_only": True,
+            "pad_token": "<|endoftext|>",
+            "eos_token": "<|im_end|>",
+        }
+        tokenizer, path = data.load_row_tokenizer(row, render, 32768)
+        config = data.build_preprocessing_config(render, path, 32768)
+        source = load_dataset("HuggingFaceH4/ultrachat_200k", split="train_sft", revision=DATA_REVISION, streaming=True)
+        source = Dataset.from_list(list(itertools.islice(source, 512)))
+        with tempfile.TemporaryDirectory() as scratch:
+            conversations = list(data.TokenizedConversations(source, tokenizer, config, Path(scratch) / "bake"))
+        return np.stack([np.concatenate(column) for column in zip(*conversations, strict=True)]).astype("<i4")
+
+
+    def measure(model, revision, corpus, seq, batch, steps):
+        assert Path(halo.__file__).resolve().parent == (Path.cwd() / "halo").resolve()
+        torch.manual_seed(SEED)
+        config = AutoConfig.from_pretrained(model, revision=revision)
+        apply_liger_kernel(config)
+        apply_fla_launch_options()
+        network = AutoModelForImageTextToText.from_pretrained(
+            model,
+            revision=revision,
+            config=config,
+            dtype=torch.bfloat16,
+            device_map={"": 0},
+            attn_implementation="flash_attention_2",
+        )
+        targets = r"model\.language_model\.layers\.\d+\.(self_attn\.(q_proj|k_proj|v_proj|o_proj)|linear_attn\.(in_proj_qkv|in_proj_z|out_proj))"
+        network = get_peft_model(
+            network,
+            LoraConfig(task_type="CAUSAL_LM", r=16, lora_alpha=32, lora_dropout=0, bias="none", target_modules=targets),
+        )
+        network.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": True})
+        network.enable_input_require_grads()
+        network.train()
+        params = [p for p in network.parameters() if p.requires_grad]
+        optimizer = torch.optim.AdamW(params, lr=1e-5, weight_decay=0, fused=True)
+        digest = hashlib.sha256()
+        samples = []
+        indices = np.arange(batch * seq)
+        for step in range(steps):
+            # Contiguous complete conversations form one causal stream. Wrap at the fixed corpus boundary.
+            offsets = (step * len(indices) + indices) % corpus.shape[1]
+            rows = np.ascontiguousarray(corpus[:, offsets]).reshape(2, batch, seq)
+            digest.update(rows.tobytes())
+            ids, labels = torch.from_numpy(rows).to(device="cuda", dtype=torch.long).unbind()
+            torch.cuda.synchronize()
+            torch.cuda.reset_peak_memory_stats()
+            start = time.perf_counter()
+            optimizer.zero_grad(set_to_none=True)
+            with torch.autocast("cuda", dtype=torch.bfloat16):
+                loss = network(input_ids=ids, labels=labels, use_cache=False).loss
+            loss.backward()
+            norm = torch.nn.utils.clip_grad_norm_(params, 1.0)
+            optimizer.step()
+            torch.cuda.synchronize()
+            elapsed = time.perf_counter() - start
+            assert torch.isfinite(loss) and torch.isfinite(norm) and norm > 0
+            samples.append(
+                {
+                    "seconds": elapsed,
+                    "loss": loss.item(),
+                    "grad_norm": norm.item(),
+                    "peak_gib": torch.cuda.max_memory_allocated() / 2**30,
+                }
+            )
+        seconds = statistics.mean(s["seconds"] for s in samples[2:]) if steps > 2 else samples[-1]["seconds"]
+        return {
+            "model": model,
+            "revision": revision,
+            "seed": SEED,
+            "seq": seq,
+            "batch": batch,
+            "hardware": torch.cuda.get_device_name(),
+            "trainable": sum(p.numel() for p in params),
+            "batch_sha256": digest.hexdigest(),
+            "samples": samples,
+            "seconds": seconds,
+            "tokens_per_second": seq * batch / seconds,
+        }
+
+
+    if __name__ == "__main__":
+        parser = argparse.ArgumentParser(description=__doc__)
+        parser.add_argument("model")
+        parser.add_argument("revision")
+        parser.add_argument("seq", type=int)
+        parser.add_argument("batch", type=int)
+        parser.add_argument("--steps", type=int, default=8)
+        parser.add_argument("--corpus", type=Path, help="Prebuilt output of build_corpus for this checkpoint")
+        args = parser.parse_args()
+        corpus = np.load(args.corpus) if args.corpus else build_corpus(args.model, args.revision)
+        try:
+            record = measure(args.model, args.revision, corpus, args.seq, args.batch, args.steps)
+        except torch.OutOfMemoryError as exc:
+            print("CUDA_OOM", str(exc), flush=True)
+            raise SystemExit(75) from None
+        print("SFT_RESULT", json.dumps(record, allow_nan=False), flush=True)
+    PYTHON
+  config: "scripts/benchmarks/qwen35-gdn/workload.json"
+  gpus: 1
+  hardware: "H200"
+  minutes: 2.2
 
 # ------------------------------------------------------------------------------------------------------------
 # 3. What you measured                                                                          (every track)
@@ -68,18 +202,30 @@ run:
 # and the same data. With a reference row, python scripts/benchmarks/reference/compare.py run measures both,
 # and compare.py report prints the block for this section (README, "Measuring an optimization").
 result:
-  metric: ""        # what you measured, for example "tokens per second per GPU" or "task success"
-  unit: ""
-  baseline: null    # headline number WITHOUT your change (base commit, or the base model)
-  value: null       # the same WITH it
-  repeats: null     # how many times you measured each side. At least 3.
-  seed: null
-  conditions: ""    # anything else that fixes the measurement: batch size, context length, sampling settings
+  metric: "Geometric mean training tokens per second on one H200 across 12 SFT points, within-noise gains counted as 1"
+  unit: "tokens/s/GPU"
+  baseline: 20557.2938
+  value: 26866.5987
+  repeats: 3
+  seed: 4263
+  conditions: "Qwen3.5-0.8B, one H200, BF16 frozen weights and rank-16 attention LoRA. Six lengths, each at batch 1 and largest base-fitting batch. Each of three launches per checkout starts from the same weights and seed, runs eight AdamW updates, and measures steps 3 through 8. Raw point values are medians. Noise-adjusted throughput gain 1.306913x, raw geometric gain 1.306913x. Identical token/label digests. Step-one loss, per-step loss bands and mean loss passed at all 12 points."
   # Every point you measured, slowdowns included, and every point your category requires. A submission that
   # leaves one out isn't judged. For SFT step time the required points are sequence lengths 1k, 2k, 4k, 8k,
   # 16k and 32k, each at batch size 1 and at the largest batch that fits. Long-context work also needs 64k
   # and 128k.
-  points: []        # - {label: "seq 4k, batch 1", baseline: 41200, value: 48900}
+  points:
+    - {"label": "1024 tokens, batch 1 (batch1)", "baseline": 4609.2452, "value": 5561.0668}
+    - {"label": "1024 tokens, batch 91 (max)", "baseline": 29840.8005, "value": 40667.441}
+    - {"label": "2048 tokens, batch 1 (batch1)", "baseline": 9262.9052, "value": 10886.5384}
+    - {"label": "2048 tokens, batch 46 (max)", "baseline": 28128.7877, "value": 37741.6517}
+    - {"label": "4096 tokens, batch 1 (batch1)", "baseline": 17017.5176, "value": 20936.682}
+    - {"label": "4096 tokens, batch 23 (max)", "baseline": 27704.5461, "value": 36706.424}
+    - {"label": "8192 tokens, batch 1 (batch1)", "baseline": 26862.8725, "value": 39523.1122}
+    - {"label": "8192 tokens, batch 11 (max)", "baseline": 27540.1597, "value": 36942.6034}
+    - {"label": "16384 tokens, batch 1 (batch1)", "baseline": 28945.9562, "value": 39900.3982}
+    - {"label": "16384 tokens, batch 5 (max)", "baseline": 24478.1213, "value": 31329.3731}
+    - {"label": "32768 tokens, batch 1 (batch1)", "baseline": 25015.891, "value": 32397.35}
+    - {"label": "32768 tokens, batch 2 (max)", "baseline": 25710.1544, "value": 33494.1994}
 
 # ------------------------------------------------------------------------------------------------------------
 # 4. Optimization tracks                                                                         (opt-* only)
@@ -93,8 +239,8 @@ optimization:
   # We recommend FineWeb to test on. Name the dataset and subset you measured on, and if it is not FineWeb,
   # explain why in `dataset_reason`.
   dataset: "HuggingFaceH4/ultrachat_200k"
-  subset: "train_sft"
-  dataset_reason: "Dataset pinned by the reference row."
+  subset: "train_sft, first 512 conversations"
+  dataset_reason: "UltraChat provides real assistant completions for completion-only instruction tuning. The benchmark uses the first 512 conversations of the pinned train_sft split, in source order."
   post: ""          # Optional: address of your post on X (https://x.com/<you>/status/<number>) about your
                     # optimization, with a link to your writeup. Recommended for your final submission.
 
@@ -155,11 +301,11 @@ writeup: ""         # address of your writeup on your HuggingFace Space or on Lo
                     # are out. Cover: what you did and why, method, results, how to
                     # reproduce, third-party materials, your team lead (Team lead: @your-github-handle), and
                     # a "Platforms used" section.
-artifacts: ["competition/artifacts/gdn-layer-profile.json"]       # paths with logs, traces or profiles
+artifacts: ["competition/artifacts/dense-sft/cold-entrypoint.json", "competition/artifacts/dense-sft/cold.json", "competition/artifacts/dense-sft/launch-logs.tar.gz", "competition/artifacts/dense-sft/result.json", "competition/artifacts/dense-sft/selection.json", "competition/artifacts/dense-sft/transfer-35b.json", "competition/artifacts/gdn-layer-profile.json"]
 agents: [{name: "Codex", model: "gpt-6.2-astra"}]          # coding agents used: - {name: "Claude Code", model: "..."}
-notes: ""           # free form: anything else the judges should know
-limitations: ""     # free form: where it does not help, what it costs, what you did not test
+notes: "The representative command includes the benchmark source inline so it runs from an isolated checkout of either commit. Its copy in scripts/benchmarks/qwen35-gdn/dense-measure.py is the source used for the sweep."
+limitations: "Measured on one H200 with the public Hopper 1.3.0 image. The fast path covers BF16 or FP16 input heads of width 128, FP32 gates and 64-token chunks. The transfer measurement uses a frozen base with LoRA on one rank. Full fine-tuning with EP8 was outside this experiment."
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.
 # Every value under `extra` is a quoted string.
-extra: {model: "Qwen/Qwen3.5-35B-A3B", reference_row: "qwen3.5-35b-a3b-sft-ep8"}           # for example {model: "openai/gpt-oss-20b", reference_row: "gpt-oss-20b-sft-ep8"}
+extra: {"model": "Qwen/Qwen3.5-0.8B", "model_revision": "2fc06364715b967f1860aea9cf38778875588b17", "benchmark": "custom dense SFT", "transfer_model": "Qwen/Qwen3.5-35B-A3B", "transfer": "One H200, one-rank LoRA. Whole-step time fell 13.1% at 1024x1 and 22.4% at 8192x1. GDN took 50.4% and 46.8% of eager step time, respectively."}

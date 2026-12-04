@@ -1,41 +1,29 @@
-# Submission
+# Qwen3.5 gated delta backward on Hopper
 
-<!-- One page at most. This file says in words what submission.yaml says in fields, so keep the two in step:
-update this file in the same commit as the manifest, and state no number here that the manifest does not hold. -->
+The custom Qwen3.5-0.8B SFT workload reached **1.307× the baseline throughput** across twelve points on one H200. This is the geometric mean after applying Halo’s per-point timing-noise rule. Every point cleared its timing-noise margin. The table gives raw reductions in whole-step time.
 
-## Track
+| Tokens | Batch 1 time saved | Largest base batch | Time saved at that batch |
+|---:|---:|---:|---:|
+| 1,024 | 17.1% | 91 | 26.6% |
+| 2,048 | 14.9% | 46 | 25.5% |
+| 4,096 | 18.7% | 23 | 24.5% |
+| 8,192 | 32.0% | 11 | 25.5% |
+| 16,384 | 27.5% | 5 | 21.9% |
+| 32,768 | 22.8% | 2 | 23.2% |
 
-- Track: opt-hf
-- Model: Qwen/Qwen3.5-35B-A3B
-- Category (optimization tracks): sft-step-time
-- Reference row (optimization tracks): qwen3.5-35b-a3b-sft-ep8
-- Best-use tracks: none
-- Team lead: @Microck
-- Branch of the public fork that holds the final code: <!-- for example work -->
+The FLA release in the Hopper image refuses its fused gated delta backward on SM90. Halo’s baseline uses eager Torch at that call. The replacement computes the causal score gradient once per chunk and value head. A second Triton kernel reuses it across key tiles. FLA retains control of dispatch on other hardware.
 
-## What changed and why
+## Measurement
 
-On Hopper, FLA refuses its fused gated chunk backward under the Triton release in the competition image. Halo normally computes those gradients with eager torch. The new path computes the causal score gradient once per chunk and value head. A second kernel reuses it across key tiles to compute query, key, weight and gate gradients.
+Each checkout trained rank-16 attention LoRA on identical masked UltraChat rows. Each point has three fresh launches per side with the same seed. The timed window covers updates 3–8, including gradient clipping and AdamW. Per-step loss bands, mean-loss checks and input digests passed at every point. Each maximum batch has a recorded base OOM at the next integer batch.
 
-## Result
+The representative 8,192-token, batch-one command is in `competition/submission.yaml`. It runs from either clean checkout in `public.ecr.aws/whitecircle/halo:hopper-1.3.0`. The two base and two candidate cold launches took 8.44 minutes in total. The complete sweep driver and pinned workload are in `scripts/benchmarks/qwen35-gdn/`. Raw rates, losses, timing samples, memory probes and logs are in `competition/artifacts/dense-sft/`.
 
-The one-H200 layer profile records forward and backward time, peak allocated memory and per-sample kernel time in `competition/artifacts/gdn-layer-profile.json`. The EP8 reference result is pending.
+## Transfer and scope
 
-## How to reproduce
+On the released Qwen3.5-35B-A3B, one-rank LoRA on one H200 cut whole-step time by 13.1% at 1,024 tokens and 22.4% at 8,192 tokens, both at batch one. GDN accounted for 50.4% and 46.8% of eager step time. The 35B experiment had frozen base weights and no expert-parallel communication. The official 35B EP8 full-SFT row remains unmeasured.
 
-```bash
-python scripts/benchmarks/reference/compare.py measure qwen3.5-35b-a3b-sft-ep8 --point 4096x1
-```
-
-The reference command requires eight GPUs. The differential tests run on one H200 with `torchrun --standalone --nproc_per_node=1 tests/gpu/kernels/test_gdn_bwd_hopper.py`.
-
-## What it builds on
-
-The arithmetic follows Halo’s torch implementation of FLA’s gated delta backward. The backend uses FLA’s dispatcher and packed chunk indices.
-
-## Limits
-
-The fast path handles 128-wide half-precision key and value heads with FP32 gates in 64-token chunks. The layer profile excludes the optimizer, MoE and expert-parallel communication.
+Team lead @Microck. Track `opt-hf`, category `sft-step-time`, branch `opt/hf-hopper-gdn-bwd`. The kernel builds on Halo’s Torch arithmetic and FLA’s backend dispatcher. The fast path requires 128-wide half-precision key and value heads, FP32 gates and 64-token chunks.
 
 ## Acknowledgment
 
