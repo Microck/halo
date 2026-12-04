@@ -50,9 +50,10 @@ def main():
     out = args.out.resolve()
     out.mkdir(parents=True, exist_ok=False)
     sys.path.insert(0, str(trees["head"]))
-    from scripts.benchmarks.reference import data, judging
-    from scripts.benchmarks.reference.launching import render_config
-    from scripts.benchmarks.reference.rows import CANONICAL_FILE, data_dir
+    # Resolve the reference kit from the checkout selected by --head.
+    from scripts.benchmarks.reference import data, judging  # noqa: PLC0415
+    from scripts.benchmarks.reference.launching import render_config  # noqa: PLC0415
+    from scripts.benchmarks.reference.rows import CANONICAL_FILE, data_dir  # noqa: PLC0415
 
     row = {**ROW, "steps": args.steps, "points": [{"seq": args.seq, "batch": args.batch}]}
     run_config = data._run_config(row)

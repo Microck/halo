@@ -17,11 +17,11 @@ import numpy as np
 import torch
 from datasets import Dataset, load_dataset
 from peft import LoraConfig, get_peft_model
-from scripts.benchmarks.reference import data
 from transformers import AutoConfig, AutoModelForImageTextToText
 
 from halo.kernels.fla_launch import apply_fla_launch_options
 from halo.model_loading.liger.dispatch import apply_liger_kernel
+from scripts.benchmarks.reference import data
 
 DATA_REVISION = "8049631c405ae6576f93f445c6b8166f76f5505a"
 SEED = 4263
