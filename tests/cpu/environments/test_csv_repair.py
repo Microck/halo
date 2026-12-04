@@ -140,3 +140,7 @@ def test_expert_traces_replay_strict(items):
         assert not any(
             c["function"]["name"] == "edit_script" for m in trace["messages"] for c in m.get("tool_calls") or []
         )
+
+
+if __name__ == "__main__":
+    raise SystemExit(pytest.main([__file__, "-v"]))
