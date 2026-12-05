@@ -25,6 +25,10 @@ repro=$(python -c 'import yaml; print(yaml.safe_load(open("competition/submissio
 bash -c "$repro"
 ```
 
+## Platforms used
+
+- Lovable generated the results site from two build prompts (the site, then the explorer) and hosts it. Its interactive explorer shows this entry's 12 measured points, each linked to its source file. [Results page](https://white-halo-results-atlas.lovable.app/opt-hf).
+
 ## Acknowledgment
 
 <!-- Filled once per participant, after reading the Competition Terms and the README of this branch. -->
