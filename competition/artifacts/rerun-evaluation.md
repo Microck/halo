@@ -17,7 +17,7 @@ python3 -m scripts.csv_repair.run_eval --items $ITEMS --adapter "$adapter" --ada
 python3 -m scripts.csv_repair.run_eval --items $ITEMS --adapter "$adapter" --seeds 2 --controls --out "${TMPDIR:-/tmp}/csv-repair-seed2"
 ```
 
-`report.json` in the output directory holds per-seed values and the mean and standard deviation over seeds for each model and item file, and each episode is saved with its grade. `run.command` is the held-out split with one seed; on one H200 it took 197 seconds, including the base model download, and the full evaluation took 490 seconds.
+`report.json` in the output directory holds per-seed values and the mean and standard deviation over seeds for each model and item file, and each episode is saved with its grade. On one H200, `run.command` took 197 seconds for the held-out split with one seed. This included the base model download. The fixtures and adapter files were already cached. The full evaluation reused the cached base model and took 490 seconds.
 
 (e) Fresh items. Both generators take a new seed; the released items are `generator --split test --seed 1` and `fresh_generator --seed 9001`. From the root of this repository:
 

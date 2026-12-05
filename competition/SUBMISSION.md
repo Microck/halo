@@ -16,7 +16,7 @@ On model-generated trajectories, the grader accepted 123 of 128. Four failures d
 
 ## Reproduction
 
-The single-seed held-out check took 197 seconds including the base download. The full evaluation took 489.9 seconds with the base cached. The evaluator allowed the model to edit the Python validator. Use an unprivileged runtime without credentials or host mounts. Anonymous downloads require public Hub files. [Full evaluation, separate arms, seeds and fresh items](artifacts/rerun-evaluation.md)
+The single-seed held-out check took 197 seconds, including the base model download. The fixtures and adapter files were already cached. The full evaluation took 489.9 seconds with the base cached. The evaluator allowed the model to edit the Python validator. Use an unprivileged runtime without credentials or host mounts. Anonymous downloads require public Hub files. [Full evaluation, separate arms, seeds and fresh items](artifacts/rerun-evaluation.md)
 
 ```bash
 fixtures=$(hf download Microck/csv-import-repair --repo-type dataset --revision d3f3bc79d73244f9a27d0a2175f09913cf53a2c0 --quiet) && adapter=$(hf download Microck/qwen3-4b-csv-repair-lora --revision fd72c1cea90bcb34509fdef366a8d47685a9c554 --quiet) && cd "$fixtures" && python3 -m scripts.csv_repair.run_eval --items eval/test_items.jsonl --adapter "$adapter" --seeds 1 --out "${TMPDIR:-/tmp}/csv-repair-run"
