@@ -16,6 +16,8 @@ python scripts/benchmarks/reference/compare.py measure mistral-small-4-tokenizat
 
 Modal ran the CPU parity tests, paired diagnostic, five-repeat sweep and four-launch cold rehearsal in `public.ecr.aws/whitecircle/halo:hopper-1.3.0`. Each job used one H100 node and each benchmark launch used 16 pinned CPUs.
 
+- Lovable generated the results site from two build prompts (the site, then the explorer) and hosts it. Its interactive explorer shows this entry's 1 measured point, linked to its source file. [Results page](https://white-halo-results-atlas.lovable.app/opt-mistral).
+
 ## Acknowledgment
 
 <!-- Filled once per participant, after reading the Competition Terms and the README of this branch. -->
