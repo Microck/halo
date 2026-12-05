@@ -119,7 +119,7 @@ finetune:
   generated_with: []    # models that generated the data, each as "<service>: <model>"
   eval_command: "fixtures=$(hf download Microck/csv-import-repair --repo-type dataset --revision d3f3bc79d73244f9a27d0a2175f09913cf53a2c0 --quiet) && adapter=$(hf download Microck/qwen3-4b-csv-repair-lora --revision fd72c1cea90bcb34509fdef366a8d47685a9c554 --quiet) && cd \"$fixtures\" && python3 -m scripts.csv_repair.run_eval --items eval/test_items.jsonl eval/fresh_items.jsonl --adapter \"$adapter\" --seeds 1 2 3 --controls --out \"${TMPDIR:-/tmp}/csv-repair-eval\""
   eval_data: "https://huggingface.co/datasets/Microck/csv-import-repair/tree/d3f3bc79d73244f9a27d0a2175f09913cf53a2c0/eval"
-  post: ""              # FOR YOUR FINAL SUBMISSION: address of your post on X (https://x.com/<you>/status/<number>)
+  post: "https://x.com/JustMicrock/status/2129195095245418757"              # FOR YOUR FINAL SUBMISSION: address of your post on X (https://x.com/<you>/status/<number>)
                         # about what you fine-tuned with Halo, with a link to your writeup
 
 # ------------------------------------------------------------------------------------------------------------
@@ -158,7 +158,7 @@ final_review: false
 #      for example trajectories.tar.gz.
 trajectories: ["competition/trajectories.tar.gz"]
 builds_on: ["https://github.com/whitecircle/halo", "https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507", "https://huggingface.co/datasets/openai/gsm8k"]
-writeup: ""         # address of your writeup on your HuggingFace Space or on Lovable, open to anyone
+writeup: "https://huggingface.co/spaces/Microck/qwen3-csv-import-repair"         # address of your writeup on your HuggingFace Space or on Lovable, open to anyone
                     # without signing in. Required with final_review: true. Keep it online until results
                     # are out. Cover: what you did and why, method, results, how to
                     # reproduce, third-party materials, your team lead (Team lead: @your-github-handle), and
