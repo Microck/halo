@@ -22,6 +22,10 @@ Run once from each checkout on one H200. The base launch from an empty Hub cache
 python scripts/benchmarks/reference/compare.py measure inkling2-mini-sft-lora-1gpu --point 4096x1
 ```
 
+## Platforms used
+
+- Lovable generated the results site from two build prompts (the site, then the explorer) and hosts it. Its interactive explorer shows this entry's 9 measured points, plus 1 that did not fit, each linked to its source file. [Results page](https://white-halo-results-atlas.lovable.app/opt-inkling).
+
 ## Acknowledgment
 
 <!-- Filled once per participant, after reading the Competition Terms and the README of this branch. -->
