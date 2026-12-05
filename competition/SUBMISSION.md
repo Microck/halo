@@ -1,6 +1,6 @@
 # Muse Glimmer decoder step time
 
-Track `opt-meta`, `meta-models/Muse-Glimmer-30B`, SFT step time, Modal best use. Public-fork branch `opt/meta-glimmer-fused-kernels`. Team lead @Microck.
+Track `opt-meta`, `meta-models/Muse-Glimmer-30B`, SFT step time, Modal and Lovable best use. Public-fork branch `opt/meta-glimmer-fused-kernels`. Team lead @Microck.
 
 Throughput on the Muse Glimmer LoRA reference row rose from **2,296.8 to 2,785.9 tokens/s/GPU** on one H200. Both checkouts used seed 42 and three repeats per point. Nine distinct shapes fit across the 12 entries. At 16,384 tokens, batch one was also the maximum. At 32,768 tokens, both checkouts ran out of memory even at batch one. [Sweep](artifacts/muse-glimmer-h200-sweep.json)
 
@@ -12,7 +12,7 @@ The kernels supported a single GPU with float32 or bfloat16. The decoder norms r
 
 The kit compared batch digests and losses. It did not compare gradients. The first-step gradient norm differed at six of nine shapes, including 4.3 for base and 1.1 for fused at 16,384 tokens and batch one. Mean losses and median gradient norms agreed over 25 steps. The CPU test exercised only the fallback, and the GPU parity tests used small random inputs.
 
-Hugging Face Jobs ran the model-scale gradient check on an H200 after a CPU setup check. The entry claimed Modal best use only.
+Hugging Face Jobs ran the model-scale gradient check on an H200 after a CPU setup check. The entry claimed Modal and Lovable best use.
 
 At model scale the fused gradients were closer to the reference at every tested shape with dropout on or off. Neither bfloat16 path matched the fp32 reference, whose attention core also used bfloat16. [Gradient comparison](artifacts/gradient-parity-model-scale.md)
 
@@ -23,6 +23,10 @@ Modal ran the sweep on H200 and staged the model and data on CPU. The interleave
 ```bash
 python scripts/benchmarks/reference/compare.py measure muse-glimmer-30b-sft-lora-1gpu --point 4096x1
 ```
+
+## Platforms used
+
+- Lovable generated the results site from two build prompts (the site, then the explorer) and hosts it. Its interactive explorer shows this entry's 9 measured points, plus 1 that did not fit, each linked to its source file. [Results page](https://white-halo-results-atlas.lovable.app/opt-meta).
 
 ## Acknowledgment
 
