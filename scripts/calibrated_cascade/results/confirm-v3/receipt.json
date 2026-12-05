@@ -1,0 +1,40 @@
+{
+  "head": "28361ba1a5a610e524eaf9af87b715d2229e16e8",
+  "gpu": "NVIDIA H200",
+  "smoke": {
+    "items": 32,
+    "max_abs_diff": 0.0
+  },
+  "panel": {
+    "test_orders.jsonl": "9ac7bf4723327ed6798952e852312472d18a073ad7b79d6fc6799163f884a2d7",
+    "fresh_orders.jsonl": "cb3d7d8db8dba935029a1c078e431df58bee60196bf4fc70523f1f6fa5f94c4d",
+    "qa_test.jsonl": "c8bb74f0c10954c99fe55208460ef2968611d6faeeb4ecadbb45e2197296c456",
+    "controls.jsonl": "7c341871146f6fe9e594f9be61185d452466ac67e18d8313b2cbf862fd5dd54d"
+  },
+  "model_revision": "3d417ad071019dc53dd4642e19c8397bdb4e0ca6",
+  "dataset_revision": "e89b3d387731e911d04899e8edc9b7d2308e9586",
+  "seeds": [
+    1,
+    2,
+    3
+  ],
+  "short": {
+    "wall_ns": 195415651038,
+    "command_sha256": "b115e9c88fc891ef53014f7dd1473ffe8898f7dc947b054be6345c4d813d200f",
+    "result": {
+      "base": {
+        "accuracy": 0.16666666666666666,
+        "ece": 0.8225925925925927,
+        "brier": 0.8182,
+        "auroc": 0.4259259259259259
+      },
+      "final": {
+        "accuracy": 0.5,
+        "ece": 0.1461111111111111,
+        "brier": 0.12009074074074076,
+        "auroc": 0.8950617283950617
+      },
+      "seconds": 194.29297048295848
+    }
+  }
+}

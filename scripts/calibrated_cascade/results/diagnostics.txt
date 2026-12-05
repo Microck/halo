@@ -1,0 +1,87 @@
+## 1. AUROC within groups (mean over seeds)
+base pooled 0.474 {'qa/en': 0.613, 'qa/fr': 0.553, 'wo/fresh/en': 0.153, 'wo/fresh/fr': 0.136, 'wo/test/en': 0.197, 'wo/test/fr': 0.295}
+stage1 pooled 0.499 {'qa/en': 0.472, 'qa/fr': 0.525, 'wo/fresh/en': 0.478, 'wo/fresh/fr': 0.454, 'wo/test/en': 0.53, 'wo/test/fr': 0.505}
+sft_only pooled 0.507 {'qa/en': 0.54, 'qa/fr': 0.509, 'wo/fresh/en': 0.546, 'wo/fresh/fr': 0.488, 'wo/test/en': 0.602, 'wo/test/fr': 0.503}
+final pooled 0.592 {'qa/en': 0.64, 'qa/fr': 0.676, 'wo/fresh/en': 0.752, 'wo/fresh/fr': 0.666, 'wo/test/en': 0.683, 'wo/test/fr': 0.789}
+
+## pooled AUROC of a predictor that only knows the group (final arm, seed mean)
+stage1 0.612
+final 0.643
+
+## risk-coverage: accuracy of the most-confident x% (seed mean, task items)
+base 10%:0.048 20%:0.039 30%:0.035 50%:0.136 100%:0.283
+stage1 10%:0.407 20%:0.376 30%:0.370 50%:0.381 100%:0.381
+sft_only 10%:0.378 20%:0.352 30%:0.314 50%:0.381 100%:0.377
+final 10%:0.456 20%:0.409 30%:0.437 50%:0.371 100%:0.356
+
+## 2. Other signals (final arm). Agreement across the 3 seeds; length; format
+stage1
+   ALL {'stated': 0.499, 'agreement3': 0.593, 'neg_len': 0.627, 'stated+agree': 0.565}
+   qa/en {'stated': 0.473, 'agreement3': 0.603, 'neg_len': 0.488, 'stated+agree': 0.554}
+   qa/fr {'stated': 0.524, 'agreement3': 0.596, 'neg_len': 0.464, 'stated+agree': 0.585}
+   wo/fresh/en {'stated': 0.476, 'agreement3': 0.611, 'neg_len': 0.928, 'stated+agree': 0.559}
+   wo/fresh/fr {'stated': 0.453, 'agreement3': 0.618, 'neg_len': 0.931, 'stated+agree': 0.537}
+   wo/test/en {'stated': 0.529, 'agreement3': 0.598, 'neg_len': 0.81, 'stated+agree': 0.595}
+   wo/test/fr {'stated': 0.5, 'agreement3': 0.509, 'neg_len': 0.729, 'stated+agree': 0.51}
+final
+   ALL {'stated': 0.592, 'agreement3': 0.802, 'neg_len': 0.692, 'stated+agree': 0.814}
+   qa/en {'stated': 0.64, 'agreement3': 0.691, 'neg_len': 0.487, 'stated+agree': 0.727}
+   qa/fr {'stated': 0.676, 'agreement3': 0.759, 'neg_len': 0.527, 'stated+agree': 0.782}
+   wo/fresh/en {'stated': 0.753, 'agreement3': 0.921, 'neg_len': 0.939, 'stated+agree': 0.922}
+   wo/fresh/fr {'stated': 0.663, 'agreement3': 0.841, 'neg_len': 0.906, 'stated+agree': 0.855}
+   wo/test/en {'stated': 0.685, 'agreement3': 0.867, 'neg_len': 0.912, 'stated+agree': 0.876}
+   wo/test/fr {'stated': 0.782, 'agreement3': 0.829, 'neg_len': 0.885, 'stated+agree': 0.876}
+
+## 3. Work-order accuracy loss, stage1 -> final (seed means)
+split/gold_status
+    ('fresh', 'abstain') stage1 0.851 final 0.886 n 38
+    ('fresh', 'ok') stage1 0.076 final 0.056 n 162
+    ('test', 'abstain') stage1 0.762 final 0.722 n 42
+    ('test', 'ok') stage1 0.259 final 0.105 n 158
+grammar
+    ('fresh', 'fresh_form') stage1 0.262 final 0.233 n 93
+    ('fresh', 'fresh_letter') stage1 0.19 final 0.196 n 107
+    ('test', 'bulletin') stage1 0.361 final 0.222 n 96
+    ('test', 'dispatch') stage1 0.369 final 0.247 n 104
+ntasks
+    ('fresh', 2) stage1 0.333 final 0.241 n 18
+    ('fresh', 3) stage1 0.259 final 0.213 n 36
+    ('fresh', 4) stage1 0.173 final 0.208 n 56
+    ('fresh', 5) stage1 0.317 final 0.301 n 41
+    ('fresh', 6) stage1 0.115 final 0.128 n 26
+    ('fresh', 7) stage1 0.148 final 0.148 n 18
+    ('fresh', 8) stage1 0.2 final 0.133 n 5
+    ('test', 5) stage1 0.469 final 0.277 n 71
+    ('test', 6) stage1 0.348 final 0.289 n 67
+    ('test', 7) stage1 0.263 final 0.129 n 62
+lang
+    ('fresh', 'en') stage1 0.28 final 0.247 n 100
+    ('fresh', 'fr') stage1 0.167 final 0.18 n 100
+    ('test', 'en') stage1 0.4 final 0.287 n 100
+    ('test', 'fr') stage1 0.33 final 0.183 n 100
+
+error types (fraction of work orders), stage1 vs final
+   stage1 {'right_status_wrong_deadline': 0.657, 'right': 0.294, 'wrong_status': 0.049}
+   final {'right_status_wrong_deadline': 0.715, 'right': 0.224, 'wrong_status': 0.056, 'unparsed': 0.005}
+
+response length (chars) on work orders, mean:  {'stage1': 464, 'final': 469}
+final: share of WO responses with the trace truncated (no final JSON): 0.007
+
+## date control
+   base 0.722 mean len 23
+   stage1 0.706 mean len 6
+   sft_only 0.656 mean len 6
+   final 0.55 mean len 8
+lost on seed 1: 7
+--- Quel jour de la semaine était le 2025-09-30 ? Réponds par le nom du jour seulement. | gold {'type': 'weekday', 'value': 1}
+BASE: Mardi
+FINAL: vendredi
+--- Quelle date tombe 35 jours après le 2025-06-27 ? Réponds au format AAAA-MM-JJ. | gold {'type': 'contains', 'value': '2025-08-01'}
+BASE: 2025-08-01
+FINAL: 2025-07-22
+--- What date is 38 days after 2022-01-05? Answer as YYYY-MM-DD. | gold {'type': 'contains', 'value': '2022-02-12'}
+BASE: To calculate the date 38 days after **2022-01-05**, we add 38 days to that date:  - **2022-01-05** + 38 days = **2022-02-12**  So, the answer is: **2022-02-12**
+FINAL: 2022-02-13
+--- Quelle date tombe 27 jours après le 2021-10-06 ? Réponds au format AAAA-MM-JJ. | gold {'type': 'contains', 'value': '2021-11-02'}
+BASE: La date qui tombe 27 jours après le **2021-10-06** est **2021-11-02**.
+FINAL: 2021-11-03

@@ -1,0 +1,61 @@
+# SFT — Ministral 3 8B LoRA, the check adapter of the calibrated cascade (scripts/calibrated_cascade/check.py).
+# Each row is [system, request, a Stage 1 answer, "Is the answer above exactly right? Reply yes or no.", verdict],
+# and only the last assistant turn, "yes" or "no" as the verifier graded that exact answer, carries loss:
+# cross-entropy on that token is log loss on correctness, so P(yes) read from the logits is the confidence.
+# It trains over the merged Stage 1 weights, so Pass 1 (Stage 1 answering with this adapter disabled) is unchanged.
+# Data: python -m scripts.calibrated_cascade.check rows ... --out data/calibrated_cascade/train_check.jsonl
+# Launch: python scripts/training/sft.py <this config> --model_name_or_path=<merged Stage 1 directory>
+
+# --- Model ---
+model_name_or_path: checkpoints/stage1-merged   # the Stage 1 adapter merged into the base at fb3313d2
+use_liger_kernel: false               # Liger has no applier for this class; on, the run only warns
+
+# --- Dataset ---
+dataset:
+- data/calibrated_cascade/train_check.jsonl
+conversation_field: messages
+train_on_completions_only: true
+train_on_last_assistant_only: true    # the verdict only; the Stage 1 answer in the prompt gets no loss
+# no held-out split: the dev panel, scored after training, is the evaluation
+
+# --- LoRA ---
+use_peft: true
+lora_r: 16
+lora_alpha: 32
+lora_target_modules: '.*language_model\.layers\.\d+\.(self_attn\.(q_proj|k_proj|v_proj|o_proj)|mlp\.(gate_proj|up_proj|down_proj))'
+
+# --- Training ---
+seed: 1
+per_device_train_batch_size: 8
+gradient_accumulation_steps: 2        # 16 conversations per step on one GPU
+num_train_epochs: 1.0                 # the dev pilot at 2 epochs and 1e-4 pushed question confidences to 0.01 and 0.99
+                                      # (right 23% and 79% of the time there): each prompt's 8 samples share a label,
+                                      # and more passes memorise it
+gradient_checkpointing_kwargs:
+  use_reentrant: false
+learning_rate: 5.0e-05
+lr_scheduler_type: cosine
+warmup_steps: 10
+
+# --- Sequence Length & Packing ---
+max_length: 2048                      # system prompt, request, an answer of at most 640 tokens and the question
+packing: false
+
+# --- Output ---
+output_dir: checkpoints/sft-ministral3-8b-calibrated-cascade-check-lora
+eval_strategy: "no"
+save_strategy: epoch
+save_total_limit: 1
+save_only_model: true
+
+# --- Logging ---
+logging_steps: 5
+logging_first_step: true
+report_to: none
+
+# --- Data ---
+dataloader_num_workers: 2
+
+# --- Tokens & chat template ---
+# [/INST] immediately precedes the assistant content, so it is the completions marker; the span ends at </s>.
+assistant_message_template: "[/INST]"

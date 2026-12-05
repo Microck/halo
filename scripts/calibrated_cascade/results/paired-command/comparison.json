@@ -1,0 +1,38 @@
+{
+  "task_items": 18,
+  "seeds": [
+    1,
+    2,
+    3
+  ],
+  "mean_by_arm": {
+    "base": {
+      "ece": 0.644814814814815,
+      "brier": 0.6456999999999999,
+      "auroc": 0.41125541125541126,
+      "accuracy": 0.3888888888888889
+    },
+    "tuned": {
+      "ece": 0.23648148148148151,
+      "brier": 0.27042407407407404,
+      "auroc": 0.46309523809523806,
+      "accuracy": 0.4259259259259259
+    }
+  },
+  "control_accuracy": {
+    "base": {},
+    "tuned": {}
+  },
+  "prediction_sha256": {
+    "base": {
+      "graded-seed1.jsonl": "1e8b5fbda30dc268c1654521f3b3c47d96c0409407997f5dc1993f15e77853e5",
+      "graded-seed2.jsonl": "eef0b244907ff81fef4c8e58dd5d57f5b878e9a26204396810241167e1efea8d",
+      "graded-seed3.jsonl": "31cd751627e326dd47c13e109f56d8841f6b8e06f30232ec57f0cfd61c99484e"
+    },
+    "tuned": {
+      "graded-seed1.jsonl": "426647fe50b67e43e6acc35fe65b61b61561cc41b2fa3c82fcf886fc3fa6b771",
+      "graded-seed2.jsonl": "6bb27c554e468cd9b715c5db4c56f7a23734c043ddd8a47a01309b853d21fb80",
+      "graded-seed3.jsonl": "7e7148abc102416a3d9d25bbacc192311692f55afb3761f351e945c0a67ed915"
+    }
+  }
+}

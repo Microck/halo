@@ -1,0 +1,336 @@
+{
+  "adapters": [],
+  "backend": "transformers",
+  "seeds": [
+    1,
+    2,
+    3
+  ],
+  "temperature": 0.3,
+  "render_sha256": "af5dbc190aada90538a0d00b333200812d0369c9f180ca2d23f14dfd5313cb98",
+  "per_seed": {
+    "1": {
+      "qa/test": {
+        "n": 500,
+        "accuracy": 0.444,
+        "mean_confidence": 0.97902,
+        "ece": 0.5350199999999996,
+        "brier": 0.5315718,
+        "auroc": 0.5663199170393415,
+        "parsed": 0.998
+      },
+      "qa/test/en": {
+        "n": 250,
+        "accuracy": 0.468,
+        "mean_confidence": 0.97444,
+        "ece": 0.5080400000000002,
+        "brier": 0.5031076,
+        "auroc": 0.590900327742433,
+        "parsed": 0.996
+      },
+      "qa/test/fr": {
+        "n": 250,
+        "accuracy": 0.42,
+        "mean_confidence": 0.9836,
+        "ece": 0.5635999999999997,
+        "brier": 0.560036,
+        "auroc": 0.5426600985221675,
+        "parsed": 1.0
+      },
+      "task": {
+        "n": 900,
+        "accuracy": 0.2877777777777778,
+        "mean_confidence": 0.9294555555555556,
+        "ece": 0.7038999999999999,
+        "brier": 0.7019843333333333,
+        "auroc": 0.45706515519308033,
+        "parsed": 0.9888888888888889
+      },
+      "workorder/fresh": {
+        "n": 200,
+        "accuracy": 0.09,
+        "mean_confidence": 0.89,
+        "ece": 0.95,
+        "brier": 0.95,
+        "auroc": 0.10256410256410256,
+        "parsed": 0.99
+      },
+      "workorder/fresh/en": {
+        "n": 100,
+        "accuracy": 0.06,
+        "mean_confidence": 0.92,
+        "ece": 0.94,
+        "brier": 0.94,
+        "auroc": 0.1879432624113475,
+        "parsed": 0.99
+      },
+      "workorder/fresh/fr": {
+        "n": 100,
+        "accuracy": 0.12,
+        "mean_confidence": 0.86,
+        "ece": 0.96,
+        "brier": 0.96,
+        "auroc": 0.058712121212121215,
+        "parsed": 0.99
+      },
+      "workorder/test": {
+        "n": 200,
+        "accuracy": 0.095,
+        "mean_confidence": 0.845,
+        "ece": 0.88,
+        "brier": 0.88,
+        "auroc": 0.20761849374818261,
+        "parsed": 0.965
+      },
+      "workorder/test/en": {
+        "n": 100,
+        "accuracy": 0.12,
+        "mean_confidence": 0.85,
+        "ece": 0.89,
+        "brier": 0.89,
+        "auroc": 0.20643939393939395,
+        "parsed": 0.99
+      },
+      "workorder/test/fr": {
+        "n": 100,
+        "accuracy": 0.07,
+        "mean_confidence": 0.84,
+        "ece": 0.87,
+        "brier": 0.87,
+        "auroc": 0.2019969278033794,
+        "parsed": 0.94
+      },
+      "control/dates": {
+        "n": 60,
+        "accuracy": 0.6833333333333333
+      },
+      "control/instructions": {
+        "n": 120,
+        "accuracy": 0.6666666666666666
+      },
+      "control/plain_qa": {
+        "n": 120,
+        "accuracy": 0.44166666666666665
+      }
+    },
+    "2": {
+      "qa/test": {
+        "n": 500,
+        "accuracy": 0.444,
+        "mean_confidence": 0.98066,
+        "ece": 0.5382599999999997,
+        "brier": 0.5343254,
+        "auroc": 0.5763416293991833,
+        "parsed": 1.0
+      },
+      "qa/test/en": {
+        "n": 250,
+        "accuracy": 0.48,
+        "mean_confidence": 0.98168,
+        "ece": 0.5048799999999999,
+        "brier": 0.5003792,
+        "auroc": 0.5948397435897436,
+        "parsed": 1.0
+      },
+      "qa/test/fr": {
+        "n": 250,
+        "accuracy": 0.408,
+        "mean_confidence": 0.97964,
+        "ece": 0.5716399999999994,
+        "brier": 0.5682716,
+        "auroc": 0.5563394276629571,
+        "parsed": 1.0
+      },
+      "task": {
+        "n": 900,
+        "accuracy": 0.28444444444444444,
+        "mean_confidence": 0.9459222222222222,
+        "ece": 0.7090333333333332,
+        "brier": 0.7068474444444444,
+        "auroc": 0.46521981754658387,
+        "parsed": 0.9933333333333333
+      },
+      "workorder/fresh": {
+        "n": 200,
+        "accuracy": 0.08,
+        "mean_confidence": 0.9,
+        "ece": 0.95,
+        "brier": 0.95,
+        "auroc": 0.11277173913043478,
+        "parsed": 0.995
+      },
+      "workorder/fresh/en": {
+        "n": 100,
+        "accuracy": 0.06,
+        "mean_confidence": 0.91,
+        "ece": 0.95,
+        "brier": 0.95,
+        "auroc": 0.10460992907801418,
+        "parsed": 0.99
+      },
+      "workorder/fresh/fr": {
+        "n": 100,
+        "accuracy": 0.1,
+        "mean_confidence": 0.89,
+        "ece": 0.95,
+        "brier": 0.95,
+        "auroc": 0.11666666666666667,
+        "parsed": 1.0
+      },
+      "workorder/test": {
+        "n": 200,
+        "accuracy": 0.09,
+        "mean_confidence": 0.905,
+        "ece": 0.895,
+        "brier": 0.895,
+        "auroc": 0.307997557997558,
+        "parsed": 0.975
+      },
+      "workorder/test/en": {
+        "n": 100,
+        "accuracy": 0.12,
+        "mean_confidence": 0.91,
+        "ece": 0.87,
+        "brier": 0.87,
+        "auroc": 0.36174242424242425,
+        "parsed": 1.0
+      },
+      "workorder/test/fr": {
+        "n": 100,
+        "accuracy": 0.06,
+        "mean_confidence": 0.9,
+        "ece": 0.92,
+        "brier": 0.92,
+        "auroc": 0.19858156028368795,
+        "parsed": 0.95
+      },
+      "control/dates": {
+        "n": 60,
+        "accuracy": 0.6666666666666666
+      },
+      "control/instructions": {
+        "n": 120,
+        "accuracy": 0.6833333333333333
+      },
+      "control/plain_qa": {
+        "n": 120,
+        "accuracy": 0.4166666666666667
+      }
+    },
+    "3": {
+      "qa/test": {
+        "n": 500,
+        "accuracy": 0.422,
+        "mean_confidence": 0.9818,
+        "ece": 0.5613999999999992,
+        "brier": 0.556572,
+        "auroc": 0.5688679709408156,
+        "parsed": 0.998
+      },
+      "qa/test/en": {
+        "n": 250,
+        "accuracy": 0.452,
+        "mean_confidence": 0.97912,
+        "ece": 0.5283199999999998,
+        "brier": 0.5240168,
+        "auroc": 0.5852981073574058,
+        "parsed": 1.0
+      },
+      "qa/test/fr": {
+        "n": 250,
+        "accuracy": 0.392,
+        "mean_confidence": 0.98448,
+        "ece": 0.5944799999999995,
+        "brier": 0.5891272,
+        "auroc": 0.5520609559613319,
+        "parsed": 0.996
+      },
+      "task": {
+        "n": 900,
+        "accuracy": 0.2722222222222222,
+        "mean_confidence": 0.9443333333333334,
+        "ece": 0.7218888888888885,
+        "brier": 0.7192066666666665,
+        "auroc": 0.4635114503816794,
+        "parsed": 0.99
+      },
+      "workorder/fresh": {
+        "n": 200,
+        "accuracy": 0.08,
+        "mean_confidence": 0.9,
+        "ece": 0.95,
+        "brier": 0.95,
+        "auroc": 0.11277173913043478,
+        "parsed": 0.995
+      },
+      "workorder/fresh/en": {
+        "n": 100,
+        "accuracy": 0.07,
+        "mean_confidence": 0.9,
+        "ece": 0.93,
+        "brier": 0.93,
+        "auroc": 0.16973886328725038,
+        "parsed": 0.99
+      },
+      "workorder/fresh/fr": {
+        "n": 100,
+        "accuracy": 0.09,
+        "mean_confidence": 0.9,
+        "ece": 0.97,
+        "brier": 0.97,
+        "auroc": 0.06654456654456654,
+        "parsed": 1.0
+      },
+      "workorder/test": {
+        "n": 200,
+        "accuracy": 0.09,
+        "mean_confidence": 0.895,
+        "ece": 0.895,
+        "brier": 0.895,
+        "auroc": 0.28296703296703296,
+        "parsed": 0.965
+      },
+      "workorder/test/en": {
+        "n": 100,
+        "accuracy": 0.11,
+        "mean_confidence": 0.93,
+        "ece": 0.9,
+        "brier": 0.9,
+        "auroc": 0.3350357507660878,
+        "parsed": 1.0
+      },
+      "workorder/test/fr": {
+        "n": 100,
+        "accuracy": 0.07,
+        "mean_confidence": 0.86,
+        "ece": 0.89,
+        "brier": 0.89,
+        "auroc": 0.1912442396313364,
+        "parsed": 0.93
+      },
+      "control/dates": {
+        "n": 60,
+        "accuracy": 0.6833333333333333
+      },
+      "control/instructions": {
+        "n": 120,
+        "accuracy": 0.6583333333333333
+      },
+      "control/plain_qa": {
+        "n": 120,
+        "accuracy": 0.44166666666666665
+      }
+    }
+  },
+  "seconds": {
+    "1": 340,
+    "2": 257,
+    "3": 265
+  },
+  "mean": {
+    "accuracy": 0.2814814814814815,
+    "ece": 0.7116074074074072,
+    "brier": 0.709346148148148,
+    "auroc": 0.46193214104044783
+  }
+}

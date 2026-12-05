@@ -1,0 +1,41 @@
+{
+  "tried": 700,
+  "accepted": 465,
+  "rejected": 235,
+  "rejection_rate": 0.3357,
+  "rejected_by_reason": {
+    "site_zone": 28,
+    "received_weekday": 90,
+    "received_local": 9,
+    "task_after": 16,
+    "task_restated_duration": 25,
+    "task_duration": 8,
+    "report_zone": 1,
+    "received_zone": 2,
+    "task_ids": 2,
+    "target": 1,
+    "added_year": 2,
+    "added_zone_claim": 7,
+    "added_holiday_rule": 44
+  },
+  "writer": {
+    "provider": "nebius",
+    "model": "Qwen/Qwen3-30B-A3B-Instruct-2507",
+    "recorded_calls": 503,
+    "recorded_cost_usd": 0.0506,
+    "estimated_cost_all_700_usd": 0.0704
+  },
+  "checker": {
+    "provider": "mistral",
+    "model": "mistral-large-2512",
+    "recorded_calls": 503,
+    "recorded_cost_eur": 0.3814,
+    "estimated_cost_all_700_eur": 0.5308
+  },
+  "note": "The first 197 rows were written by a process that stopped before saving its token counts; totals scale the 503 recorded calls.",
+  "writer_cost_per_accepted_row_usd": 0.000151,
+  "writer_plus_checker_per_accepted_row": {
+    "usd": 0.000151,
+    "eur": 0.001142
+  }
+}

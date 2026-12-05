@@ -1,0 +1,30 @@
+{
+ "note": "done",
+ "seconds": 2502,
+ "steps": {
+  "hashes": {
+   "seconds": 0,
+   "rc": 0
+  },
+  "adapters": {
+   "seconds": 4,
+   "rc": 0
+  },
+  "smoke": {
+   "seconds": 211,
+   "rc": 0
+  },
+  "final": {
+   "seconds": 1065,
+   "rc": 0
+  },
+  "base": {
+   "seconds": 940,
+   "rc": 0
+  },
+  "readers": {
+   "seconds": 272,
+   "rc": 0
+  }
+ }
+}

@@ -1,0 +1,2 @@
+check adapter | nebius | saving 0.4% [0.3, 2.7] | escalated 0.97 | accuracy 0.853 vs hosted 0.853
+perfect router | nebius | saving 24.0% [20.1, 28.3] | escalated 0.60 | accuracy 0.880 vs hosted 0.853

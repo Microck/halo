@@ -1,0 +1,22 @@
+--- phase-b/r7.py (before, aae56ee1)
++++ phase-b/r7.py (after, a7df3bdf)
+@@ -15,7 +15,9 @@
+ arm = {s: {i: {**r, "confidence": conf[(s, i)]} for i, r in rows.items() if r["kind"] != "control"}
+        for s, rows in report.load_arm(graded).items()}
+ ids = sorted(arm[min(arm)])
+-front = {h: {r["id"]: r for r in read_jsonl(f"{fdir}/frontier_{h}_{panel}.jsonl")} for h in ("nebius", "mistral")}
++import os  # a provider with no answer file is skipped (Mistral on test: not measured, gates-v2 Amendment 3)
++front = {h: {r["id"]: r for r in read_jsonl(f"{fdir}/frontier_{h}_{panel}.jsonl")} for h in ("nebius", "mistral")
++         if os.path.exists(f"{fdir}/frontier_{h}_{panel}.jsonl")}
+ oracle = {s: {i: {**r, "confidence": 1.0 if r["correct"] else 0.0} for i, r in rows.items()} for s, rows in arm.items()}
+ 
+ 
+@@ -30,7 +32,7 @@
+ 
+ 
+ for name, a in (("check adapter", arm), ("perfect router", oracle)):
+-    for h in ("nebius", "mistral"):
++    for h in front:
+         m = report.cascade(a, front[h], "task")["operating"]["matched"]
+         lo, hi = boot(a, h)
+         print(f"{name} | {h} | saving {100*m['saving']:.1f}% [{100*lo:.1f}, {100*hi:.1f}] | escalated {m['escalated']:.2f} "

@@ -1,0 +1,71 @@
+{
+  "purpose": "Second held-out panel, built and hashed before any model generated a response to it. The first panel (eval_command) is the dev set from here on.",
+  "command": "python -m scripts.calibrated_cascade.testset_v2 --raw data/calibrated_cascade/mintaka --download --out data/calibrated_cascade/v2",
+  "test_files": [
+    "test_orders.jsonl",
+    "fresh_orders.jsonl",
+    "qa_test.jsonl",
+    "controls.jsonl"
+  ],
+  "dev_files": [
+    "dev_dates.jsonl"
+  ],
+  "files": {
+    "test_orders.jsonl": {
+      "sha256": "4a6ddb1e0197c5a45f938fe74458552c87a68f6bc748dea7052b2d45ebe0eb1a",
+      "items": 200,
+      "groups": {
+        "workorder/test/en": 100,
+        "workorder/test/fr": 100
+      }
+    },
+    "fresh_orders.jsonl": {
+      "sha256": "30c5376762b8fd821faf6fc3e29976e2fb3a91c50e3d7607d9942ddd5ff5c6fb",
+      "items": 200,
+      "groups": {
+        "workorder/fresh/en": 100,
+        "workorder/fresh/fr": 100
+      }
+    },
+    "qa_test.jsonl": {
+      "sha256": "2a82c3603486fd45a4c8d659fbcf40e5fbe3767325289e05eedde7e7502447ee",
+      "items": 500,
+      "groups": {
+        "qa/test/en": 250,
+        "qa/test/fr": 250
+      }
+    },
+    "controls.jsonl": {
+      "sha256": "790779439991d5278270219ac0092251ef6c8117dface8e1c3049faa0beb7e96",
+      "items": 540,
+      "groups": {
+        "dates": 300,
+        "instructions": 120,
+        "plain_qa": 120
+      }
+    },
+    "dev_dates.jsonl": {
+      "sha256": "6da47128f720bee99fd94a54bef5e15c82df4814c30594f1f3429cd4cadcd747",
+      "items": 300,
+      "groups": {
+        "dates": 300
+      }
+    }
+  },
+  "seeds": {
+    "test_orders": 2,
+    "fresh_orders": 9002,
+    "qa_test": 2,
+    "controls": 2,
+    "dev_dates": 3
+  },
+  "sources": {
+    "testset_v2.py": "044f6b036f109f6c210a131569a75ea1b23f3fb1e420d46701f3c03782beeb7c",
+    "workorders.py": "170629b0a63df3b48637bc5c9b6fb0d0a934034287b24c12bdd3a88df2a56996",
+    "fresh_workorders.py": "0418b201396ab1a6b8dc218b03a72faaa761bccfc2d377797f67e8a59f6ec8e2",
+    "qa_pool.py": "b81b05afb90d57e662155b097acc49115c0c55fa94fa4243bd46d8c9a27186ed",
+    "controls.py": "c4a9f977b06f5c30a9f92315c2ccf44e05e602efe14d65e40b07b684fe7b1079",
+    "verifier.py": "5b4cd9b416a631c839b7760bcdded7a512bfecc84ca84b835ca5be57d4ca0919",
+    "common.py": "e77ed7f6563c623f4b981702c930bc1cb411091e9c804b40a287c9d23e999727"
+  }
+}

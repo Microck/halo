@@ -1,0 +1,69 @@
+{
+  "task_items": 900,
+  "seeds": [
+    1,
+    2,
+    3
+  ],
+  "mean_by_arm": {
+    "base": {
+      "ece": 0.7116074074074074,
+      "brier": 0.7093461481481483,
+      "auroc": 0.46193214104044794,
+      "accuracy": 0.28148148148148144
+    },
+    "tuned": {
+      "ece": 0.17743333333333333,
+      "brier": 0.2533415185185183,
+      "auroc": 0.6041335073397738,
+      "accuracy": 0.3551851851851852
+    }
+  },
+  "control_accuracy": {
+    "base": {
+      "instructions": 0.6694444444444444,
+      "plain_qa": 0.43333333333333335,
+      "dates": 0.6777777777777778
+    },
+    "tuned": {
+      "instructions": 0.7111111111111111,
+      "plain_qa": 0.4638888888888889,
+      "dates": 0.5277777777777778
+    }
+  },
+  "prediction_sha256": {
+    "base": {
+      "graded-seed1.jsonl": "ef2b0d0a3e378eb7fb17849da30647671bae4b97315b2b2fa110c285be26a93d",
+      "graded-seed2.jsonl": "6dea6659bd4d9bab7aee853905ecd47e1d0b6f1a4b9e26e778284d0ece8c289e",
+      "graded-seed3.jsonl": "61c85a00b178c34b4fd4edbe3d9b2eae29c2de76669138e4788a92a3c04292c6"
+    },
+    "tuned": {
+      "graded-seed1.jsonl": "451278065c26cae6cfde86778076a7eca850e32b9f091057fc458d356ce07b8b",
+      "graded-seed2.jsonl": "05c0bb4ee1188073f861fae7233cd841ee5a4cb563c40a8eaa4dfc0d372f3e15",
+      "graded-seed3.jsonl": "23d768de42f2aa33ac2968feed6c87f20390f0ac7d38125a21e15a3acb73a3f2"
+    }
+  },
+  "paired_method": "Percentile interval from 2000 shared multinomial item bootstrap samples, NumPy default_rng(1). Each draw computes each metric per seed then averages across the three seeds. AUROC ties count half.",
+  "tuned_minus_base": {
+    "ece": {
+      "difference": -0.534174074074074,
+      "low": -0.5579725,
+      "high": -0.5072368518518517
+    },
+    "brier": {
+      "difference": -0.45600462962963,
+      "low": -0.4851116518518521,
+      "high": -0.4288447388888889
+    },
+    "auroc": {
+      "difference": 0.14220136629932584,
+      "low": 0.10232014410832052,
+      "high": 0.182955085107593
+    },
+    "accuracy": {
+      "difference": 0.07370370370370377,
+      "low": 0.05184259259259256,
+      "high": 0.09519444444444447
+    }
+  }
+}

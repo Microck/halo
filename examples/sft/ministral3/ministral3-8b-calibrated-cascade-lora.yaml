@@ -1,0 +1,61 @@
+# SFT — Ministral 3 8B LoRA, Stage 1 of the calibrated cascade (scripts/calibrated_cascade): EN/FR work-order
+# scheduling with step lines, and short question answers, each ending in a JSON line with a confidence.
+# Every row carries the task's fixed system prompt: without one the hub template adds a default that states the
+# day's date, and the same row would tokenize differently on another day.
+# Data: python -m scripts.calibrated_cascade.build_data sft ... --out data/calibrated_cascade/train_sft.jsonl
+# Launch: PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True python scripts/training/sft.py <this config> --report_to=none
+
+# --- Model ---
+model_name_or_path: mistralai/Ministral-3-8B-Instruct-2512-BF16
+model_revision: fb3313d27dd71163eb24636a1845883489b542f2
+use_liger_kernel: false               # Liger has no applier for this class; on, the run only warns
+
+# --- Dataset ---
+dataset:
+- data/calibrated_cascade/train_sft.jsonl
+conversation_field: messages
+train_on_completions_only: true
+test_size: 0.02
+
+# --- LoRA ---
+use_peft: true
+lora_r: 32
+lora_alpha: 64
+# The language model's projections only. A name list (q_proj, ..., down_proj) also matches Pixtral's attention and
+# feed-forward, 168 more modules.
+lora_target_modules: '.*language_model\.layers\.\d+\.(self_attn\.(q_proj|k_proj|v_proj|o_proj)|mlp\.(gate_proj|up_proj|down_proj))'
+
+# --- Training ---
+seed: 1
+per_device_train_batch_size: 8
+per_device_eval_batch_size: 8
+num_train_epochs: 3.0
+gradient_accumulation_steps: 2        # 16 conversations per step on one GPU
+gradient_checkpointing_kwargs:
+  use_reentrant: false
+learning_rate: 1.0e-04
+lr_scheduler_type: cosine
+warmup_steps: 10
+
+# --- Sequence Length & Packing ---
+max_length: 2048                      # the longest row is under 1,700 tokens
+packing: false
+
+# --- Output ---
+output_dir: checkpoints/sft-ministral3-8b-calibrated-cascade-lora
+eval_strategy: epoch
+save_strategy: epoch
+save_total_limit: 1
+save_only_model: true
+
+# --- Logging ---
+logging_steps: 5
+logging_first_step: true
+report_to: none
+
+# --- Data ---
+dataloader_num_workers: 2
+
+# --- Tokens & chat template ---
+# [/INST] immediately precedes the assistant content, so it is the completions marker; the span ends at </s>.
+assistant_message_template: "[/INST]"

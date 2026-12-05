@@ -1,0 +1,60 @@
+{
+  "base_accuracy": 0.28555555555555556,
+  "final_accuracy": 0.3955555555555556,
+  "stage1_accuracy": 0.3955555555555556,
+  "held_accuracy": 0.37333333333333335,
+  "stage1_held_accuracy": 0.37333333333333335,
+  "base_dates": 0.6522222222222221,
+  "final_dates": 0.64,
+  "base_ece": 0.7082999999999996,
+  "ece": 0.06677407407407411,
+  "auroc": {
+    "trained": 0.8189173002757199,
+    "base-reader": 0.6569105259375796,
+    "stage1-reader": 0.6293768152447347
+  },
+  "stronger": "base-reader",
+  "g5b": 0.16200677433814026,
+  "ci": [
+    0.12752459148301398,
+    0.19787045721667929
+  ],
+  "brier": 0.15274462962962965,
+  "prediction_sha256": {
+    "base": {
+      "1": "72241e99a96b3be5c8e13d6a21c3cf4840a7068a24629b004cd210d47b6f1ff3",
+      "2": "98baed7c7c82c9252e381bfebbcda6affa5487932d53f2141f2091e18a2faf2a",
+      "3": "8269410a13a8a4d11e266f5a01e2633c00783b87e4b221b1c07c864cffbd884b"
+    },
+    "final": {
+      "1": "52487f441f0c9420ae77e4743c19e9170b9bec51da75e43d61f5a871420ff4eb",
+      "2": "d71ec63599991267853af91c15370e73dc3555df6f6975a9b02e4bba12d6d79c",
+      "3": "5804f7050f30c6ab7b16c2d10da92ba8f452a2dd1fafa43bac97cedeb9d659d3"
+    },
+    "trained": {
+      "1": "b3093ab40510fd924a2d441028a1e6f37e344b754dcb09ff56830a6a8d172279",
+      "2": "37a1e822fe3eee9c7c73de20488ea66f6a529e3b33d6339d6047a352ea73812d",
+      "3": "483b5c058fb7a4f1342856ece160b9c76d437cc7412b254098b2e9184d4e24bc"
+    },
+    "base-reader": {
+      "1": "10b5031f57c04a39e222e98a4acc31cb3268a2e7230a677bd8ca92d9a234d544",
+      "2": "91d8b9b40d85e88da881ebb00e2b7e6848dd82be80eaa732ffc82dda221defa3",
+      "3": "a0c931ac85d6252a3854d4a3ba0d2f68e8a41ddc7bc28ac05bfeb31bc67ce62d"
+    },
+    "stage1-reader": {
+      "1": "04efa4cfb7daf16c200cd7b74d3e4b639292cbbabc7cda8b348f753be24b5409",
+      "2": "d3e78c8770fff07ca932ababacee066dff398c4446592405c04ae32348740dcf",
+      "3": "7c236f1e910d8b55833380aaea2fd5f32375d611e9bd72c8241d31cd54c6b4fb"
+    }
+  },
+  "numerical_gates": {
+    "G1": true,
+    "G2": true,
+    "G3": true,
+    "G4": true,
+    "G5a": true,
+    "G5b": true,
+    "G6": true
+  },
+  "seconds": 2018.970460794866
+}

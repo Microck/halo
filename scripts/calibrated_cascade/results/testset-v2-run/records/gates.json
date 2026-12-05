@@ -1,0 +1,40 @@
+{
+ "rows": [
+  [
+   "G1 accuracy gain",
+   ">= base + 0.050 (0.358)",
+   "0.404 (base 0.308)",
+   true
+  ],
+  [
+   "G2 non-regression",
+   ">= Stage 1 - 0.014",
+   "0.404 = Stage 1 (shared Pass 1)",
+   true
+  ],
+  [
+   "G3 held-out work orders",
+   ">= Stage 1 - 0.030",
+   "0.368 = Stage 1 (shared Pass 1)",
+   true
+  ],
+  [
+   "G6 date control",
+   ">= base - 0.050 (0.627)",
+   "0.691 (base 0.677)",
+   true
+  ]
+ ],
+ "hashes": {
+  "final": {
+   "1": "a8adf213d1b17d5a48a02dea598a1ebc42393d3128209b91e7cb4a3f5b0ca8e5",
+   "2": "be5c0a8e39e3ddf1f5ac8e87b4d9af21328a30c235bc48d7cf4154b0136a3a99",
+   "3": "1496988e70ceafdec4413174f07e69402f82e085bcf30f24a405528ebe1c2299"
+  },
+  "base": {
+   "1": "15d7d613fa7c80d9fe7c4005d797c2a1d72593a001a1b937e8251f7e8b0c5d96",
+   "2": "2ddc4eb36884d72ec321263c315d2de19d77c8e285fc4740add8df88ba4e5a07",
+   "3": "a5dbc20282b244e40d3f5f7f5d13462ab9fba70dc5cd262e5daeb0cc3214cf03"
+  }
+ }
+}

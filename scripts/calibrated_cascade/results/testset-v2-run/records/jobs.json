@@ -1,0 +1,72 @@
+{
+ "p1": {
+  "created": "2026-12-05 01:18:09.817000+00:00",
+  "started": "2026-12-05 01:18:12.515000+00:00",
+  "finished": "2026-12-05 01:37:57.997000+00:00",
+  "stage": "COMPLETED",
+  "flavor": "h200",
+  "image": "public.ecr.aws/whitecircle/halo@sha256:aaeab65bf047504335f83964f88e41575e0d7d4b7e3562392b68f297701425c5",
+  "env": {
+   "STAGE": "p1"
+  },
+  "durations": "JobDurations(scheduling_secs=2, running_secs=1185, total_secs=1188)",
+  "billed_minutes": 20,
+  "credits": 1.66666
+ },
+ "p2": {
+  "created": "2026-12-05 01:41:57.524000+00:00",
+  "started": "2026-12-05 01:42:02.073000+00:00",
+  "finished": "2026-12-05 02:04:49.097000+00:00",
+  "stage": "COMPLETED",
+  "flavor": "h200",
+  "image": "public.ecr.aws/whitecircle/halo@sha256:aaeab65bf047504335f83964f88e41575e0d7d4b7e3562392b68f297701425c5",
+  "env": {
+   "STAGE": "p2"
+  },
+  "durations": "JobDurations(scheduling_secs=4, running_secs=1367, total_secs=1371)",
+  "billed_minutes": 23,
+  "credits": 1.916659
+ },
+ "p2b": {
+  "created": "2026-12-05 02:08:13.124000+00:00",
+  "started": "2026-12-05 02:08:15.896000+00:00",
+  "finished": "2026-12-05 02:22:15.172000+00:00",
+  "stage": "COMPLETED",
+  "flavor": "h200",
+  "image": "public.ecr.aws/whitecircle/halo@sha256:aaeab65bf047504335f83964f88e41575e0d7d4b7e3562392b68f297701425c5",
+  "env": {
+   "STAGE": "p2b"
+  },
+  "durations": "JobDurations(scheduling_secs=2, running_secs=839, total_secs=842)",
+  "billed_minutes": 15,
+  "credits": 1.249995
+ },
+ "p3": {
+  "created": "2026-12-05 02:26:05.809000+00:00",
+  "started": "2026-12-05 02:26:11.047000+00:00",
+  "finished": "2026-12-05 03:06:52.981000+00:00",
+  "stage": "COMPLETED",
+  "flavor": "h200",
+  "image": "public.ecr.aws/whitecircle/halo@sha256:aaeab65bf047504335f83964f88e41575e0d7d4b7e3562392b68f297701425c5",
+  "env": {
+   "STAGE": "p3"
+  },
+  "durations": "JobDurations(scheduling_secs=5, running_secs=2441, total_secs=2447)",
+  "billed_minutes": 41,
+  "credits": 3.416653
+ },
+ "t1": {
+  "created": "2026-12-05 11:52:00.155000+00:00",
+  "started": "2026-12-05 11:52:04.948000+00:00",
+  "finished": "2026-12-05 12:33:53.480000+00:00",
+  "stage": "COMPLETED",
+  "flavor": "h200",
+  "image": "public.ecr.aws/whitecircle/halo@sha256:aaeab65bf047504335f83964f88e41575e0d7d4b7e3562392b68f297701425c5",
+  "env": {
+   "STAGE": "t1"
+  },
+  "durations": "JobDurations(scheduling_secs=4, running_secs=2508, total_secs=2513)",
+  "billed_minutes": 42,
+  "credits": 3.499986
+ }
+}

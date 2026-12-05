@@ -1,0 +1,26 @@
+[
+ {
+  "name": "hashes",
+  "cmd": "python -c \"import hashlib,json,sys; f=json.loads(sys.argv[1]); bad=[n for n,h in f.items() if hashlib.sha256(open('data/calibrated_cascade/'+n,'rb').read()).hexdigest()!=h]; print('panel hashes', 'MISMATCH '+str(bad) if bad else 'match frozen 1675a9d2'); sys.exit(1 if bad else 0)\" '{\"test_orders.jsonl\": \"4a6ddb1e0197c5a45f938fe74458552c87a68f6bc748dea7052b2d45ebe0eb1a\", \"fresh_orders.jsonl\": \"30c5376762b8fd821faf6fc3e29976e2fb3a91c50e3d7607d9942ddd5ff5c6fb\", \"qa_test.jsonl\": \"2a82c3603486fd45a4c8d659fbcf40e5fbe3767325289e05eedde7e7502447ee\", \"controls.jsonl\": \"790779439991d5278270219ac0092251ef6c8117dface8e1c3049faa0beb7e96\"}'"
+ },
+ {
+  "name": "adapters",
+  "cmd": "python -c \"import os; from huggingface_hub import snapshot_download as s; s(os.environ['CHECKPOINT_REPO'], revision=os.environ['CHECKPOINT_REV'], allow_patterns=['stage1/*','check/*'], local_dir='/tmp/lora')\" && echo 'c4b3bca0dcf89ac9b2cfa96e45f9d78bd0501e379f30c1224fe64110d575f75f  /tmp/lora/check/adapter_model.safetensors' | sha256sum -c - && ls -la /tmp/lora/stage1 /tmp/lora/check"
+ },
+ {
+  "name": "smoke",
+  "cmd": "head -n 32 data/calibrated_cascade/dev_items.jsonl > /tmp/smoke_items.jsonl && python -m scripts.calibrated_cascade.run_eval --items /tmp/smoke_items.jsonl --seeds 1 --adapters /tmp/lora/stage1 --check-adapter /tmp/lora/check --no-score --out /tmp/smoke && python -c \"import json; rows=[json.loads(l) for l in open('/tmp/smoke/responses-seed1.jsonl')]; open('/tmp/smoke_p1.jsonl','w').writelines(json.dumps({'id':r['id'],'seed':r['seed'],'response':r['pass1_response']})+'\\n' for r in rows if 'p_yes' in r)\" && python -m scripts.calibrated_cascade.check score --items /tmp/smoke_items.jsonl --responses /tmp/smoke_p1.jsonl --adapters /tmp/lora/stage1 --check-adapter /tmp/lora/check --out /tmp/smoke_score.jsonl && python -c \"import json,sys; a={r['id']:r['p_yes'] for r in map(json.loads,open('/tmp/smoke/responses-seed1.jsonl')) if 'p_yes' in r}; b={r['id']:r['p_yes'] for r in map(json.loads,open('/tmp/smoke_score.jsonl'))}; d=max(abs(a[k]-b[k]) for k in a); print('smoke rows', len(a), len(b), 'max |diff|', d); sys.exit(0 if len(a)==len(b)>=20 and d<0.02 else 1)\" && cp /tmp/smoke_score.jsonl $OUT/smoke-check-score.jsonl"
+ },
+ {
+  "name": "final",
+  "cmd": "python -m scripts.calibrated_cascade.run_eval --items data/calibrated_cascade/test_orders.jsonl data/calibrated_cascade/fresh_orders.jsonl data/calibrated_cascade/qa_test.jsonl data/calibrated_cascade/controls.jsonl --seeds 1 2 3 --adapters /tmp/lora/stage1 --check-adapter /tmp/lora/check --out $OUT/final"
+ },
+ {
+  "name": "base",
+  "cmd": "python -m scripts.calibrated_cascade.run_eval --items data/calibrated_cascade/test_orders.jsonl data/calibrated_cascade/fresh_orders.jsonl data/calibrated_cascade/qa_test.jsonl data/calibrated_cascade/controls.jsonl --seeds 1 2 3 --out $OUT/base"
+ },
+ {
+  "name": "readers",
+  "cmd": "python -c \"import json; [open(f'/tmp/final-p1-seed{s}.jsonl','w').writelines(json.dumps({'id':r['id'],'seed':r['seed'],'response':r.get('pass1_response',r['response'])})+'\\n' for r in map(json.loads,open(f'$OUT/final/responses-seed{s}.jsonl'))) for s in (1,2,3)]\" && python -m scripts.calibrated_cascade.check score --items data/calibrated_cascade/test_orders.jsonl data/calibrated_cascade/fresh_orders.jsonl data/calibrated_cascade/qa_test.jsonl --responses /tmp/final-p1-seed1.jsonl /tmp/final-p1-seed2.jsonl /tmp/final-p1-seed3.jsonl --out $OUT/pyes-base.jsonl && python -m scripts.calibrated_cascade.check score --items data/calibrated_cascade/test_orders.jsonl data/calibrated_cascade/fresh_orders.jsonl data/calibrated_cascade/qa_test.jsonl --responses /tmp/final-p1-seed1.jsonl /tmp/final-p1-seed2.jsonl /tmp/final-p1-seed3.jsonl --adapters /tmp/lora/stage1 --out $OUT/pyes-stage1.jsonl"
+ }
+]

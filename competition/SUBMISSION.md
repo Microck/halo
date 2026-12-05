@@ -1,42 +1,31 @@
 # Submission
 
-<!-- One page at most. This file says in words what submission.yaml says in fields, so keep the two in step:
-update this file in the same commit as the manifest, and state no number here that the manifest does not hold. -->
+`ft-mistral` · `mistralai/Ministral-3-8B-Instruct-2512-BF16` · Nebius best use. Team lead: @Microck. Branch: `ft/mistral-calibrated-cascade`.
 
-## Track
+## Method
 
-- Track: <!-- for example opt-gemma or ft-gpt-oss -->
-- Model: <!-- its Hub ID, for example openai/gpt-oss-20b: the same value as extra.model in submission.yaml -->
-- Category (optimization tracks): <!-- data-processing | tokenization | sft-step-time | async-rl | weight-sync | other -->
-- Reference row (optimization tracks): <!-- the row ID, the same value as extra.reference_row in submission.yaml -->
-- Best-use tracks: <!-- modal, baseten, nebius, openrouter, firecrawl, lovable, white-circle, or none -->
-- Team lead: <!-- @github-handle -->
-- Branch of the public fork that holds the final code: <!-- for example work -->
+Stage 1 writes an English or French scheduling or knowledge answer. A second LoRA reader sees the request and that exact answer, then estimates whether it is right. Its confidence is the probability mass of the yes tokens divided by the combined mass of yes and no, rounded to two decimals. The check adapter is disabled during answer generation. Controls use only the answer pass. Both adapters are pinned at `3d417ad071019dc53dd4642e19c8397bdb4e0ca6`, under `stage1/` and `check/` respectively.
 
-## What changed and why
+Stage 1 used Halo SFT and a 1,998-row source. The check stage used one epoch of SFT on 3,000 labeled Stage 1 samples: 2,209 from Modal vLLM rollouts and 791 from HF Jobs. Labels come from the deterministic graders. The pilot retry was selected on dev, not on the confirmation panel.
 
-<!-- Three to six sentences: what you changed, where in Halo, and why it is better. -->
+## Confirmation v3
 
-## Result
+One H200, 900 new task items and 540 controls, three evaluation seeds. ECE uses ten bins. AUROC compares readers on the same answers; the gain interval resamples 900 paired items 2,000 times keeping all three seeds together. The scalar slots below are unmeasured until filled from a passing job.
 
-<!-- The headline number without and with your change, the unit, and the conditions that fix it: GPU type and
-count, model, sequence length, batch size, seed, repeats. Then one line per measured point, slowdowns included. -->
+| Measure | Reference | Final |
+|---|---:|---:|
+| Strict task accuracy, base / final | 0.285556 | 0.395556 |
+| Strict task accuracy, Stage 1 / final | 0.395556 | 0.395556 |
+| Held-family work orders, Stage 1 / final | 0.373333 | 0.373333 |
+| Task ECE, base stated / trained check | 0.708300 | 0.066774 |
+| AUROC, stronger untrained / trained | 0.656911 | 0.818917 |
+| Date accuracy, base / final | 0.652222 | 0.640000 |
 
-## How to reproduce
+Reader AUROC gain: 0.162007 (paired 95% interval 0.127525 to 0.197870). The manifest's `run.command` is the separate two-arm check on 18 dev items, timed end to end on the same H200 with artifacts pre-cached: 195.416 seconds. `finetune.eval_command` scores the full v3 panel.
 
-```bash
-# the one command from run.command in submission.yaml
-```
+## Scope
 
-<!-- GPUs it needs, the GPU type you measured on, and how many minutes it takes. -->
-
-## What it builds on
-
-<!-- Anyone else's published work you reused, with links, or "nothing". The same entries as builds_on. -->
-
-## Limits
-
-<!-- Where it does not help, what it costs, what you did not test. -->
+The historical routing gate failed on dev (pilot retry -0.13 points [-1.46, +0.98]; full -0.15 [-1.72, +1.39]) and was dropped before v2. On v2, equal realized spend gave -0.83 [-1.66, +0.22]; equal estimated spend gave +2.58 [+1.52, +3.65]. No Mistral R7 was measured. The v2 process gate failed. An answer-length reader fitted on dev also cleared the v2 numerical calibration gates. V3 measures calibration and accuracy, not deployment savings. Nebius supplied rewrite candidates and historical hosted answers, not v3 answers. QA uses Mintaka (CC-BY-4.0); work orders are synthetic.
 
 ## Acknowledgment
 

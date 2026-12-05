@@ -1,0 +1,67 @@
+# Offline GRPO — Ministral 3 8B LoRA, Stage 2 of the calibrated cascade (scripts/calibrated_cascade): fit the
+# stated confidence with a Brier reward, on one GPU.
+# The base is the Stage 1 adapter merged into the release (scripts/after_training/merge_peft_adapters.py), and
+# the adapter trained here goes on top of it.
+# Each row is one prompt with 8 sampled Stage 1 responses, whose confidence fields cover the 8-value grid once
+# each; the reward is 1 - (p - correct)^2 + 0.5 * correct.
+# Data: python -m scripts.calibrated_cascade.build_data grpo ... --out data/calibrated_cascade/train_grpo.jsonl
+# Launch: PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True python scripts/training/grpo/offline.py <this config> --report_to=none
+
+# --- Model ---
+model_name_or_path: checkpoints/ministral3-8b-calibrated-cascade-stage1-merged
+use_liger_kernel: false               # Liger has no applier for this class; on, the run only warns
+
+# --- Dataset ---
+dataset:
+- data/calibrated_cascade/train_grpo.jsonl
+test_size: 0.02
+
+# --- Offline GRPO Hyperparameters ---
+loss_type: dapo
+# z_norm is affine in the reward within a group. The rank methods are not: they would send the confidence to the
+# end of the grid on whichever side of 0.5 the accuracy falls, and the Brier reward would no longer be proper.
+advantage_method: z_norm
+# Log-likelihood weighting: the one token that sets the confidence keeps its gradient while its probability is low.
+policy_gradient_formulation: reinforce
+
+# --- LoRA ---
+use_peft: true
+lora_r: 32
+lora_alpha: 64
+lora_target_modules: '.*language_model\.layers\.\d+\.(self_attn\.(q_proj|k_proj|v_proj|o_proj)|mlp\.(gate_proj|up_proj|down_proj))'
+
+# --- Training ---
+seed: 1
+per_device_train_batch_size: 8
+per_device_eval_batch_size: 8
+num_train_epochs: 1.0
+gradient_accumulation_steps: 4        # 32 rows, four groups' worth, per step
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: false
+learning_rate: 5.0e-05
+weight_decay: 0.0
+lr_scheduler_type: cosine
+warmup_steps: 10
+
+# --- Sequence Lengths ---
+# The prompt cap truncates from the left, which would cut the system prompt; no prompt reaches 2,048 tokens.
+max_prompt_length: 2048
+max_completion_length: 640
+
+# --- Output ---
+output_dir: checkpoints/offline-grpo-ministral3-8b-calibrated-cascade-lora
+eval_strategy: "no"
+save_strategy: epoch
+save_total_limit: 1
+save_only_model: true
+
+# --- Logging ---
+logging_steps: 5
+logging_first_step: true
+report_to: none
+
+# --- Data ---
+dataloader_num_workers: 2
+remove_unused_columns: false
+dataloader_drop_last: true

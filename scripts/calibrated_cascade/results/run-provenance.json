@@ -1,0 +1,100 @@
+{
+  "stage1": {
+    "head": "4171a29c6c73ec9fb1c037c7861581a987dcdf4b",
+    "gpu": "NVIDIA H100 80GB HBM3, 81559 MiB",
+    "rows": "train_sft.jsonl",
+    "rows_sha256": "dc973d783ffe439c0bb00f2367c014a9ba338696cb72a97c536101e3b228baaa",
+    "command": "python scripts/training/sft.py examples/sft/ministral3/ministral3-8b-calibrated-cascade-lora.yaml --output_dir=/mnt/halo/checkpoints/stage1 --report_to=none",
+    "train_seconds": 1090.5,
+    "adapter": "/mnt/halo/checkpoints/stage1/checkpoint-369",
+    "rc": 0,
+    "adapter_sha256": "3b3552c27e4a541eefe6b5025ecca3bbe74c956c6d4205ad08ddbd0529698b84"
+  },
+  "stage2": {
+    "head": "4171a29c6c73ec9fb1c037c7861581a987dcdf4b",
+    "gpu": "NVIDIA H100 80GB HBM3, 81559 MiB",
+    "rows": "train_grpo.jsonl",
+    "rows_sha256": "efe06f33a406acde9449b2a8827ddec3cb471126a0b64297d20f4077edd56e1c",
+    "command": "python scripts/training/grpo/offline.py examples/grpo/offline/ministral3/offline-grpo-ministral3-8b-calibrated-cascade-lora.yaml --output_dir=/mnt/halo/checkpoints/stage2 --report_to=none --model_name_or_path=/mnt/halo/checkpoints/stage1-merged",
+    "train_seconds": 2671.5,
+    "adapter": "/mnt/halo/checkpoints/stage2/checkpoint-363",
+    "rc": 0,
+    "adapter_sha256": "d5672201cfcdef2087e18f17dbef3464a995a74cde8782cbb4130daaf3f37e57"
+  },
+  "base_vllm": {
+    "head": "4bc5d0fc63042088abcd72c4f966e44c1b04abe9",
+    "items": [
+      "/mnt/halo/data/eval_items.jsonl",
+      "/mnt/halo/data/controls.jsonl"
+    ],
+    "rc": 0,
+    "eval_seconds": 209.3,
+    "command": "python -m scripts.calibrated_cascade.run_eval --items /mnt/halo/data/eval_items.jsonl /mnt/halo/data/controls.jsonl --model-dir /mnt/halo/models/ministral3-8b-base --seeds 1 2 3 --samples 1 --temperature 0.3 --max-tokens 640 --out /mnt/halo/evals/base-eval3",
+    "render_sha256": "af5dbc190aada90538a0d00b333200812d0369c9f180ca2d23f14dfd5313cb98"
+  },
+  "tuned_vllm": {
+    "head": "263980832eb69207aeb2f2d6319268c298c6ff9c",
+    "items": [
+      "/mnt/halo/data/eval_items.jsonl",
+      "/mnt/halo/data/controls.jsonl"
+    ],
+    "rc": 0,
+    "eval_seconds": 237.5,
+    "command": "python -m scripts.calibrated_cascade.run_eval --items /mnt/halo/data/eval_items.jsonl /mnt/halo/data/controls.jsonl --model-dir /mnt/halo/models/final-adapters-eval3 --seeds 1 2 3 --samples 1 --temperature 0.3 --max-tokens 640 --out /mnt/halo/evals/final-adapters-eval3 --adapters /mnt/halo/checkpoints/stage1/checkpoint-369 /mnt/halo/checkpoints/stage2/checkpoint-363",
+    "render_sha256": "af5dbc190aada90538a0d00b333200812d0369c9f180ca2d23f14dfd5313cb98"
+  },
+  "tuned_transformers": {
+    "head": "e63ea68afb60901a3613cc88541bb0b6f4311a90",
+    "gpu": "NVIDIA H100 80GB HBM3",
+    "timeout_minutes": 65,
+    "arms": {
+      "tuned": {
+        "command": "python -m scripts.calibrated_cascade.workorders --split test --count 200 --seed 1 --out data/calibrated_cascade/test_orders.jsonl && python -m scripts.calibrated_cascade.fresh_workorders --count 200 --seed 9001 --out data/calibrated_cascade/fresh_orders.jsonl && python -m scripts.calibrated_cascade.qa_pool --raw data/calibrated_cascade/mintaka --download --out data/calibrated_cascade/qa_pool.jsonl && python -m scripts.calibrated_cascade.qa_pool --raw data/calibrated_cascade/mintaka --split test --out data/calibrated_cascade/qa_test.jsonl && python -m scripts.calibrated_cascade.controls --raw data/calibrated_cascade/mintaka --pool data/calibrated_cascade/qa_pool.jsonl --out data/calibrated_cascade/controls.jsonl && python -m scripts.calibrated_cascade.run_eval --items data/calibrated_cascade/test_orders.jsonl data/calibrated_cascade/fresh_orders.jsonl data/calibrated_cascade/qa_test.jsonl data/calibrated_cascade/controls.jsonl --adapters Microck/ministral3-8b-calibrated-cascade-lora:stage1 Microck/ministral3-8b-calibrated-cascade-lora:stage2 --seeds 1 2 3 --out results/calibrated_cascade/tuned",
+        "rc": 0,
+        "seconds": 872.3
+      }
+    },
+    "wall_seconds": 876.6
+  },
+  "base_transformers": {
+    "head": "e63ea68afb60901a3613cc88541bb0b6f4311a90",
+    "gpu": "NVIDIA H100 80GB HBM3",
+    "command": [
+      "python",
+      "-m",
+      "scripts.calibrated_cascade.run_eval",
+      "--items",
+      "data/calibrated_cascade/test_orders.jsonl",
+      "data/calibrated_cascade/fresh_orders.jsonl",
+      "data/calibrated_cascade/qa_test.jsonl",
+      "data/calibrated_cascade/controls.jsonl",
+      "--seeds",
+      "1",
+      "2",
+      "3",
+      "--out",
+      "/mnt/halo/evals/closing-cf336f75/base"
+    ],
+    "seconds": 889.2,
+    "rc": 0,
+    "input_sha256": {
+      "controls.jsonl": "793f93faf3167a404863b0f92897ad7af2196025e9a18bf35da2768874d0b17b",
+      "fresh_orders.jsonl": "dc4f48891959db9727ee2de456b122c408e6d40d5cbef4a21adefe564d47d673",
+      "qa_pool.jsonl": "b158e8ea8a6b6c1c6d89667204e87ad2a1e386f58a216dcbe98eb4e97eaa388e",
+      "qa_test.jsonl": "fd8ddadae46ed628c4f2e63cba9868404d22f1d911834f2131f21481221679ee",
+      "test_orders.jsonl": "0721f742b127e1c6f6d5ec8973e421b6dca86996fa24544b5db13f5bd01f2136"
+    }
+  },
+  "paired_transformers": {
+    "head": "cf336f754f2fd72762fd03f29fe07afb392a2c57",
+    "gpu": "NVIDIA H100 80GB HBM3",
+    "command": [
+      "bash",
+      "-ce",
+      "python -m scripts.calibrated_cascade.paired_eval"
+    ],
+    "seconds": 217.1,
+    "rc": 0,
+    "items_sha256": "c7cddf802539157d42d4f62de228f630edbbc19e1670fa66051f8d25b3b2cba1"
+  }
+}
