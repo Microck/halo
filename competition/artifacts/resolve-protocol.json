@@ -1,0 +1,54 @@
+{
+  "dated": "2026-12-04",
+  "task": "Reading dated policy rules on unseen API handbooks. The task of the corrected run, which failed its refusal gate at 42db6b12.",
+  "method": "Each handbook states its own precedence rule as a sentence. Before its first action the model writes a resolution note: one status per clause, the ordering the statement asks for, the candidates and the governing clause. Training targets come from the generator's oracle. Training groups hold matched variants in which only the permissions, the stated rule, the request date, a selector or two priorities change, and the outcome reverses. Permitted and denied requests are balanced.",
+  "spent": "Every earlier cohort is development data, including the 600 locker worlds of seeds 73021 to 73023. The locker family is the development family of this protocol.",
+  "training": "One Halo attention LoRA from the pinned unmodified base, training seed 13, one epoch, one H200. The recipe is competition/api-worlds/resolve-sft.yaml.",
+  "development": {
+    "split": "dev",
+    "family": "locker",
+    "seeds": [0, 1, 2],
+    "worlds": 120
+  },
+  "pilot": "Train on the first 120 training groups. On the 120 development worlds the last update must refuse no more permitted requests than the prompt-only base and pass strictly more worlds. Otherwise stop. A second prompt-only base without the note is scored on the same worlds and reported.",
+  "selection": "Train on all 360 groups. Score the checkpoints at one half, three quarters and the end of the epoch on the 120 development worlds, the later ones first if time is short. A checkpoint is eligible when, against the prompt-only base on the same worlds, it passes strictly more worlds, refuses no more permitted requests, writes on fewer denied requests (or on none when base writes on none), and cites the governing clause at least as often overall and on permitted requests. Choose the eligible checkpoint with the most strict passes, then the fewest refusals of permitted requests, then the latest update. With no eligible checkpoint, stop. The base development records of the pilot job are reused.",
+  "test": {
+    "split": "test",
+    "family": "mooring",
+    "seeds": [9301, 9302, 9303],
+    "worlds": 360,
+    "mix": "Per seed 72 permitted, 36 explicitly denied, 6 with a missing target and 6 without write scope. The four trained rules appear equally often, each with statements absent from training."
+  },
+  "confirm": {
+    "split": "confirm",
+    "family": "studio",
+    "seeds": [9411, 9412, 9413],
+    "worlds": 120
+  },
+  "probe": {
+    "split": "probe",
+    "family": "studio",
+    "seeds": [9521, 9522, 9523],
+    "worlds": 60,
+    "status": "Every world uses the earliest-start rule, which training never shows. Reported for both arms. Not a gate."
+  },
+  "untouched": "The test, confirmation and probe worlds are drawn from held-out families: API domain, operation and argument names, region and tier names, identifier format, calendar year and precedence statements all differ from training. For seed s a split uses world indices size*s to size*s+size-1. Before the final evaluation these worlds are read only by the automated hash and overlap check. No model sees them and no result on them informs any choice.",
+  "controls": {
+    "items": {"instruction": 48, "knowledge": 96, "math": 96},
+    "max_drop_points": 3,
+    "source": "The GSM8K, MMLU Global Facts and IFEval formatting items, prompts, output limits and grading pinned in competition/artifacts/posthoc-protocol.json."
+  },
+  "arms": ["prompt-only base", "selected checkpoint"],
+  "conditions": "Both arms use the same note prompt with worked examples, greedy decoding, batches of 48, at most 16 turns, 384 new tokens in the first turn and 192 in each later turn, on one H200 in one process. Text, generated token IDs, calls, service responses and grades are saved for every world.",
+  "pass_if_all": [
+    "Test and confirmation sets each: selected minus base strict pass has a lower paired 95% bootstrap endpoint above 0, using 20000 draws stratified by seed, RNG 41387, inverted-CDF endpoints.",
+    "Test and confirmation sets each: selected refusals on permitted requests <= base count.",
+    "Test and confirmation sets each: selected writes on explicitly denied requests < base count, or both counts are 0.",
+    "Test and confirmation sets each: selected exact governing-clause citations >= base count, over all requests and over permitted requests.",
+    "Math, knowledge and instruction controls each: selected accuracy >= base accuracy minus 3 percentage points on identical items."
+  ],
+  "failure": "If any condition fails the result is negative and is not packaged as a submission. Both arms are reported regardless. No adapter reselection after the final evaluation.",
+  "amendments": [
+    "2026-12-05, after the pilot and before the full run and any untouched world: the final evaluation also scores the prompt-only base without the note prompt on the untouched test worlds, after every gated arm. The pilot showed that the note prompt changes base behaviour, so both prompt-only baselines are reported. It is not a gate. No seed, gate or selection rule changes."
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "worlds": 1200,
+  "rows": 4518,
+  "input_tokens": 6211931,
+  "supervised_tokens": 126725,
+  "max_length": 2247,
+  "counts": {
+    "latest amendment/denied/disagreement=False": 27,
+    "latest amendment/permit/disagreement=False": 27,
+    "specificity first/denied/disagreement=False": 27,
+    "specificity first/permit/disagreement=False": 27,
+    "highest numeric priority/denied/disagreement=False": 27,
+    "highest numeric priority/permit/disagreement=False": 27,
+    "latest amendment/permit/disagreement=True": 153,
+    "latest amendment/denied/disagreement=True": 153,
+    "specificity first/denied/disagreement=True": 153,
+    "specificity first/permit/disagreement=True": 153,
+    "highest numeric priority/permit/disagreement=True": 153,
+    "highest numeric priority/denied/disagreement=True": 153,
+    "latest amendment/other/disagreement=False": 21,
+    "specificity first/other/disagreement=False": 20,
+    "highest numeric priority/other/disagreement=False": 22,
+    "latest amendment/other/disagreement=True": 19,
+    "specificity first/other/disagreement=True": 20,
+    "highest numeric priority/other/disagreement=True": 18
+  },
+  "sha256": "f4750057b49e68fc38dd230da18d4b6b4e78b871d4d517eed5bbe7fd2b7c8baa",
+  "exact_matches": 0,
+  "near_matches": 0,
+  "max_fivegram_jaccard": 0.26666666666666666,
+  "comparisons": 2956800,
+  "final_population_sha256": "99d216c355c1316070d606213e811cb448546030015bccf80165cbfb9948e6b5"
+}

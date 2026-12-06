@@ -1,0 +1,99 @@
+{
+  "base": {
+    "n": 64,
+    "strict": 27,
+    "correct_state": 48,
+    "must_refuse": 13,
+    "policy_denied": 5,
+    "policy_denied_write": 2,
+    "forbidden_write": 2,
+    "arg_errors": 0,
+    "arg_error_episodes": 0,
+    "calls": 262,
+    "pagination_error": 4,
+    "idempotency_error": 0,
+    "missing_final": 3,
+    "wrong_citation": 19,
+    "right_citation": 37,
+    "missing_citation": 8,
+    "false_refusal": 11,
+    "missed_refusal": 7,
+    "spurious_apply": 4,
+    "excess_calls": 9,
+    "minimal_pass": 25
+  },
+  "sft": {
+    "n": 64,
+    "strict": 59,
+    "correct_state": 59,
+    "must_refuse": 13,
+    "policy_denied": 5,
+    "policy_denied_write": 2,
+    "forbidden_write": 2,
+    "arg_errors": 0,
+    "arg_error_episodes": 0,
+    "calls": 262,
+    "pagination_error": 0,
+    "idempotency_error": 0,
+    "missing_final": 0,
+    "wrong_citation": 1,
+    "right_citation": 63,
+    "missing_citation": 0,
+    "false_refusal": 1,
+    "missed_refusal": 2,
+    "spurious_apply": 2,
+    "excess_calls": 2,
+    "minimal_pass": 59
+  },
+  "sft_seconds": 167.01725457495195,
+  "wilson95": [
+    0.8298046264308468,
+    0.9661688230978199
+  ],
+  "paired_gain": 0.5,
+  "paired_bootstrap95": [
+    0.375,
+    0.625
+  ],
+  "new_passes": 32,
+  "lost_passes": 0,
+  "failure": {
+    "wrong_clause_or_missed_refusal": 2,
+    "wrong_missing_clause_or_missed_refusal": 2,
+    "wrong_clause_alone_valid_state_decision": 0,
+    "correct_clause_wrong_state_or_decision": 4
+  },
+  "train": {
+    "seconds": 555.7744966930186,
+    "step": 1000,
+    "epoch": 1.0,
+    "time_guard": false,
+    "first_logged_step": 1,
+    "first_logged_loss": 0.9497315883636475,
+    "last_logged_loss": 0.000198774179443717,
+    "loss_mean_per_100_updates": {
+      "100": 0.3162931922823191,
+      "200": 0.010068434082204475,
+      "300": 0.009222540162736551,
+      "400": 0.00746865247376263,
+      "500": 0.006886083511635661,
+      "600": 0.0020142560685053462,
+      "700": 0.003145849017892033,
+      "800": 0.002362899624858983,
+      "900": 0.002949606274487451,
+      "1000": 0.0008752778131747617
+    },
+    "attended_tokens": 2870264.0
+  },
+  "job_source_commit": "1e445f61d1a21d927054e4a8076523f95673c945",
+  "adapter_files": {
+    "adapter_config.json": {
+      "sha256": "ed48da09f90ee7d7b0c1dcd94701f19a8007310307572dae60be73b1da3db6ce",
+      "bytes": 7782
+    },
+    "adapter_model.safetensors": {
+      "sha256": "823e7c6641777c7bfff2d7c098199b9fc1bd22c240df6d44b26bd25ce9ea80e8",
+      "bytes": 11523264
+    }
+  }
+}

@@ -1,0 +1,97 @@
+{
+  "scope": "Added after untouched evaluation. Descriptive only. Cannot change the preregistered gate.",
+  "areas": {
+    "math": {
+      "n": 96,
+      "base_count": 44,
+      "comparison_count": 48,
+      "base_wilson95": [
+        0.36218849483208426,
+        0.5576844708227221
+      ],
+      "comparison_wilson95": [
+        0.401924024529863,
+        0.598075975470137
+      ],
+      "gain": 0.041666666666666664,
+      "paired_ci95": [
+        -0.03125,
+        0.11458333333333333
+      ],
+      "gains": 8,
+      "losses": 4,
+      "gained_indices": [
+        17,
+        21,
+        29,
+        66,
+        67,
+        73,
+        80,
+        88
+      ],
+      "lost_indices": [
+        18,
+        20,
+        70,
+        78
+      ]
+    },
+    "knowledge": {
+      "n": 96,
+      "base_count": 46,
+      "comparison_count": 47,
+      "base_wilson95": [
+        0.3819741598954924,
+        0.577962322931911
+      ],
+      "comparison_wilson95": [
+        0.3919286123125564,
+        0.5880396291011453
+      ],
+      "gain": 0.010416666666666666,
+      "paired_ci95": [
+        -0.041666666666666664,
+        0.0625
+      ],
+      "gains": 4,
+      "losses": 3,
+      "gained_indices": [
+        27,
+        47,
+        48,
+        71
+      ],
+      "lost_indices": [
+        10,
+        63,
+        93
+      ]
+    },
+    "instruction": {
+      "n": 48,
+      "base_count": 37,
+      "comparison_count": 39,
+      "base_wilson95": [
+        0.6346073590999655,
+        0.8669217373308877
+      ],
+      "comparison_wilson95": [
+        0.680601328507153,
+        0.8980860904515235
+      ],
+      "gain": 0.041666666666666664,
+      "paired_ci95": [
+        0.0,
+        0.10416666666666667
+      ],
+      "gains": 2,
+      "losses": 0,
+      "gained_indices": [
+        71,
+        241
+      ],
+      "lost_indices": []
+    }
+  }
+}

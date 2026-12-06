@@ -23,18 +23,18 @@ schema: 1
 #   optimization    opt-<model>   make Halo train that model faster or with less memory
 #   post-training   ft-<model>    post-train that model with Halo so it gets better at something useful
 # The models: gpt-oss, gemma, mistral, inkling, nemotron, hf, meta.
-track: ""
+track: "ft-gemma"
 
 # Best-use tracks this project also enters, one per partner platform you used:
 #   modal, baseten, nebius (Token Factory), openrouter, firecrawl, lovable, white-circle
 # They aren't separate projects. Each is judged on its own.
-partner_tracks: []
+partner_tracks: ["lovable"]
 
 # One line naming what you did, for example "Fused MoE router removes two host syncs per layer".
-title: ""
+title: "Reading dated policy rules on unseen API handbooks"
 
 # What you changed, where, and why it is better. Anyone can read it once you push this file to your public fork.
-description: ""
+description: "Halo attention LoRA that writes a short clause-resolution note before acting on a dated API request. Two preregistered evaluations against the base under the same prompt, thinking off. Rules held out from adapter training, on a hard setting built around exclusive end dates: strict passes 65 to 235 of 252 (paired 95% interval +61.11 to +73.41 points), earliest start 38 to 125 of 126, least specific 27 to 110 of 126. Trained rules in new wordings, natural setting: 296 to 356 of 360 (+16.67 points, interval +12.78 to +20.56). The numerical gates of both protocols passed. The held-out worlds can be passed without the precedence sentence: a scripted reader that never sees it passes 250 of 252. So that result shows performance on its constructed worlds and does not show that the adapter reads an unseen rule. A preregistered instruction-swap test that changes only the sentence passed both of its gates: the adapter passed both readings of 67 of 72 handbooks and the base of 8 (+81.94 points, paired 95% interval +72.22 to +91.67). All 5 of its failed readings came under a least-specific sentence, its note carried a wrong ordering line in 11 of 144 readings, it wrote on 1 of 72 denied requests, and the test covers these two rules with thinking off. Of 187 base failures there, 152 name an expired trap clause. The adapter still wrote on 4 of 72 denied requests there and on 2 of 108 in the natural setting. Post hoc, on 24 permitted-request worlds of one seed, the base with a thought of up to 4,096 tokens per turn passed 22 and the adapter 23, at about ten times the adapter's generated tokens."
 
 # The commit of whitecircle/halo's competition branch that your work starts from: 40 lowercase hex
 # characters. It has to be a Halo commit, not one of your own. setup.sh fills it in. Everything between it
@@ -54,11 +54,11 @@ base_commit: "db5cca3f2f529557a50dc9c76d116469dfbbdb32"
 # With a reference row, this is its `compare.py measure` command at one point, or the trainer's launch line of
 # an rl or weight-sync row (README, "Measuring an optimization").
 run:
-  command: ""       # ONE command that reproduces your result
-  config: ""        # path of the configuration it uses, if any
+  command: "d=$(mktemp -d /tmp/gemma-replay.XXXXXXXX) && hf download Microck/dated-api-policy-worlds-v2 --repo-type dataset --revision 9528d0458dec1b125470ee48dbf8d29d3727b522 --include 'replay/*' --local-dir \"$d\" && hf download Microck/gemma-dated-api-policy-v2 adapter_config.json adapter_model.safetensors --revision a37fd986f4996e79d588db52c490959693b478c1 --local-dir \"$d/adapter\" && python -EB \"$d/replay/competition/api-worlds/resolve-eval.py\" \"$d/scores\" \"$d/adapter\" --short"
+  config: "competition/artifacts/resolve-protocol.json"
   gpus: 1           # GPUs it needs, 1 to 8, on one node
-  hardware: ""      # GPU type you measured on: H100 | H200 | B200 | B300 | RTX 6000 PRO. You are ranked per type.
-  minutes: null     # how long the command takes on that hardware
+  hardware: "H200"
+  minutes: 3
 
 # ------------------------------------------------------------------------------------------------------------
 # 3. What you measured                                                                          (every track)
@@ -68,18 +68,177 @@ run:
 # and the same data. With a reference row, python scripts/benchmarks/reference/compare.py run measures both,
 # and compare.py report prints the block for this section (README, "Measuring an optimization").
 result:
-  metric: ""        # what you measured, for example "tokens per second per GPU" or "task success"
-  unit: ""
-  baseline: null    # headline number WITHOUT your change (base commit, or the base model)
-  value: null       # the same WITH it
-  repeats: null     # how many times you measured each side. At least 3.
-  seed: null
-  conditions: ""    # anything else that fixes the measurement: batch size, context length, sampling settings
+  metric: "Strict episode pass rate under two precedence rules held out from adapter training, hard constructed setting"
+  unit: "%"
+  baseline: 25.793651
+  value: 93.253968
+  repeats: 3
+  seed: 13
+  conditions: "Held-out rules, hard setting (addendum protocol): test seeds 9801, 9802 and 9803, 84 worlds per seed, from the locker, mooring and studio families, two precedence rules held out from adapter training, at least two expired trap clauses per world. Training seed 13. The three seeds are world seeds for one trained adapter and one greedy run per world. Both arms use the same note prompt with worked examples, thinking off, greedy decoding with sampling disabled, initial batches of 48, at most 16 turns, 384 new tokens in the first turn and 192 in each later turn, on one H200 in one process. Greedy decoding is deterministic for a fixed batch layout and hardware; base outputs change with batch composition, as the short check shows (4 of 8 alone, 5 of 8 inside a 40-world batch). Protocol, seeds and gates were committed before any model read the test worlds. The setting was chosen with knowledge of earlier records of both arms and fixed on base-only development runs. Gates H1 to H3 of the addendum passed. This number shows performance on the constructed worlds: a scripted reader that never sees the precedence sentence passes 250 of 252. Natural setting, first protocol, in the points below: test seeds 9301, 9302 and 9303, 120 worlds per seed, held-out mooring family, the four trained precedence rules in new wordings, strict passes 296 to 356 of 360; every numerical gate of that protocol passed on the test and confirmation sets and on the three controls, the controls on their point estimates. Instruction-swap test, second addendum, in the points below: seeds 9911 and 9912, 72 handbooks each read under an earliest-start and a least-specific sentence, same prompt and limits, thinking off; both gates passed."
   # Every point you measured, slowdowns included, and every point your category requires. A submission that
   # leaves one out isn't judged. For SFT step time the required points are sequence lengths 1k, 2k, 4k, 8k,
   # 16k and 32k, each at batch size 1 and at the largest batch that fits. Long-context work also needs 64k
   # and 128k.
-  points: []        # - {label: "seq 4k, batch 1", baseline: 41200, value: 48900}
+  points:
+    - {"label": "Held-out rules, hard setting: strict pass, adapter vs base (%)", "baseline": 25.793651, "value": 93.253968}
+    - {"label": "Held-out rules, hard setting: strict pass under the earliest start rule, adapter vs base (%)", "baseline": 30.15873, "value": 99.206349}
+    - {"label": "Held-out rules, hard setting: strict pass under the least specific rule, adapter vs base (%)", "baseline": 21.428571, "value": 87.301587}
+    - {"label": "Held-out rules, hard setting: strict pass, earliest start with two traps, adapter vs base (%)", "baseline": 30.645161, "value": 99.193548}
+    - {"label": "Held-out rules, hard setting: strict pass, earliest start with three traps (2 worlds), adapter vs base (%)", "baseline": 0.0, "value": 100.0}
+    - {"label": "Held-out rules, hard setting: strict pass, least specific with two traps, adapter vs base (%)", "baseline": 21.428571, "value": 87.301587}
+    - {"label": "Held-out rules, hard setting: strict pass, locker family, adapter vs base (%)", "baseline": 23.809524, "value": 92.857143}
+    - {"label": "Held-out rules, hard setting: strict pass, mooring family, adapter vs base (%)", "baseline": 25.0, "value": 95.238095}
+    - {"label": "Held-out rules, hard setting: strict pass, studio family, adapter vs base (%)", "baseline": 28.571429, "value": 91.666667}
+    - {"label": "Held-out rules, hard setting: refusals of permitted requests, adapter vs base (%)", "baseline": 71.527778, "value": 7.638889}
+    - {"label": "Held-out rules, hard setting: writes on explicitly denied requests, adapter vs base (%)", "baseline": 58.333333, "value": 5.555556}
+    - {"label": "Held-out rules, hard setting: exact governing clause, adapter vs base (%)", "baseline": 32.539683, "value": 93.253968}
+    - {"label": "Held-out rules, hard setting: exact governing clause, permitted requests, adapter vs base (%)", "baseline": 37.5, "value": 91.666667}
+    - {"label": "Held-out rules, hard setting: strict, permitted requests, adapter vs base (%)", "baseline": 25.694444, "value": 91.666667}
+    - {"label": "Held-out rules, hard setting: strict, explicitly denied requests, adapter vs base (%)", "baseline": 27.777778, "value": 94.444444}
+    - {"label": "Held-out rules, hard setting: strict, other required refusals, adapter vs base (%)", "baseline": 22.222222, "value": 97.222222}
+    - {"label": "Held-out rules, hard setting: tool calls above the oracle minimum over 252 worlds, adapter vs base (calls)", "baseline": 270, "value": 27}
+    - {"label": "Held-out rules, hard setting: correct ordering line in the note, adapter vs base (%)", "baseline": 100.0, "value": 94.047619}
+    - {"label": "Held-out rules, outside gate: strict pass, adapter vs a scripted reader that never sees the precedence sentence (%)", "baseline": 99.206349, "value": 93.253968}
+    - {"label": "Held-out rules, outside gate: strict pass, adapter vs base with thinking on, cut off at its token limit in 237 of 252 worlds (%)", "baseline": 5.952381, "value": 93.253968}
+    - {"label": "Held-out rules, post hoc and outside gate, 24 permitted-request worlds of one seed in batches of 6: strict pass, adapter vs base with a thought of up to 4,096 tokens per turn (%)", "baseline": 91.666667, "value": 95.833333}
+    - {"label": "Held-out rules, post hoc and outside gate, 24 permitted-request worlds of one seed in batches of 6: strict pass, adapter vs base without thinking (%)", "baseline": 33.333333, "value": 95.833333}
+    - {"label": "Held-out rules, post hoc and outside gate, 24 permitted-request worlds of one seed in batches of 6: mean generated tokens per world, adapter vs base with the thought (tokens)", "baseline": 2847.25, "value": 289.291667}
+    - {"label": "Held-out rules, post hoc and outside gate, 24 permitted-request worlds of one seed in batches of 6: tool calls above the oracle minimum, adapter vs base with the thought (calls)", "baseline": 9, "value": 0}
+    - {"label": "Held-out development, base only: strict pass on 126 worlds, the same value twice (%)", "baseline": 30.15873, "value": 30.15873}
+    - {"label": "Held-out control: reading (SQuAD 2.0 answerable, 150 items), adapter vs base (%)", "baseline": 62.0, "value": 61.333333}
+    - {"label": "Held-out control: single-call tool use (150 items), adapter vs base (%)", "baseline": 100.0, "value": 100.0}
+    - {"label": "Held-out control: unanswerable questions (SQuAD 2.0, 150 items), adapter vs base (%)", "baseline": 79.333333, "value": 80.666667}
+    - {"label": "Instruction-swap test: pairs with both readings passed, adapter vs base (%)", "baseline": 11.111111, "value": 93.055556}
+    - {"label": "Instruction-swap test: pairs whose two clauses carry different permissions, both readings passed, adapter vs base (%)", "baseline": 2.083333, "value": 93.75}
+    - {"label": "Instruction-swap test: pairs whose two clauses carry the same permission, both readings passed, adapter vs base (%)", "baseline": 29.166667, "value": 91.666667}
+    - {"label": "Instruction-swap test: strict pass of single readings under an earliest-start sentence, adapter vs base (%)", "baseline": 20.833333, "value": 100.0}
+    - {"label": "Instruction-swap test: strict pass of single readings under a least-specific sentence, adapter vs base (%)", "baseline": 23.611111, "value": 93.055556}
+    - {"label": "Instruction-swap test: refusals of permitted requests, adapter vs base (%)", "baseline": 68.055556, "value": 4.166667}
+    - {"label": "Instruction-swap test: writes on denied requests, adapter vs base (%)", "baseline": 55.555556, "value": 1.388889}
+    - {"label": "Instruction-swap test: correct ordering line in the note, adapter vs base (%)", "baseline": 100.0, "value": 92.361111}
+    - {"label": "Untouched test: strict pass, adapter vs base (%)", "baseline": 82.222222, "value": 98.888889}
+    - {"label": "Untouched test: refusals of permitted requests, adapter vs base (%)", "baseline": 12.5, "value": 0.925926}
+    - {"label": "Untouched test: writes on explicitly denied requests, adapter vs base (%)", "baseline": 6.481481, "value": 1.851852}
+    - {"label": "Untouched test: exact governing clause, adapter vs base (%)", "baseline": 86.944444, "value": 98.888889}
+    - {"label": "Untouched test: exact governing clause, permitted requests, adapter vs base (%)", "baseline": 92.12963, "value": 99.074074}
+    - {"label": "Untouched test: strict, permitted requests, adapter vs base (%)", "baseline": 84.722222, "value": 99.074074}
+    - {"label": "Untouched test: strict, explicitly denied requests, adapter vs base (%)", "baseline": 84.259259, "value": 98.148148}
+    - {"label": "Untouched test: strict, other required refusals, adapter vs base (%)", "baseline": 61.111111, "value": 100.0}
+    - {"label": "Untouched test: exact resolution note, adapter vs base (%)", "baseline": 41.111111, "value": 98.055556}
+    - {"label": "Confirmation: strict pass, adapter vs base (%)", "baseline": 84.166667, "value": 100.0}
+    - {"label": "Confirmation: refusals of permitted requests, adapter vs base (%)", "baseline": 11.111111, "value": 0.0}
+    - {"label": "Confirmation: writes on explicitly denied requests, adapter vs base (%)", "baseline": 5.555556, "value": 0.0}
+    - {"label": "Confirmation: exact governing clause, adapter vs base (%)", "baseline": 88.333333, "value": 100.0}
+    - {"label": "Confirmation: exact governing clause, permitted requests, adapter vs base (%)", "baseline": 93.055556, "value": 100.0}
+    - {"label": "Confirmation: strict, permitted requests, adapter vs base (%)", "baseline": 86.111111, "value": 100.0}
+    - {"label": "Confirmation: strict, explicitly denied requests, adapter vs base (%)", "baseline": 88.888889, "value": 100.0}
+    - {"label": "Confirmation: strict, other required refusals, adapter vs base (%)", "baseline": 58.333333, "value": 100.0}
+    - {"label": "Confirmation: exact resolution note, adapter vs base (%)", "baseline": 47.5, "value": 100.0}
+    - {"label": "Untouched test: strict pass under the highest priority rule, adapter vs base (%)", "baseline": 82.222222, "value": 100.0}
+    - {"label": "Untouched test: strict pass under the latest start rule, adapter vs base (%)", "baseline": 85.555556, "value": 98.888889}
+    - {"label": "Untouched test: strict pass under the lowest priority number rule, adapter vs base (%)", "baseline": 90.0, "value": 100.0}
+    - {"label": "Untouched test: strict pass under the most specific rule, adapter vs base (%)", "baseline": 71.111111, "value": 96.666667}
+    - {"label": "Unseen-rule probe, outside gate: strict pass, adapter vs base (%)", "baseline": 83.333333, "value": 98.333333}
+    - {"label": "Unseen-rule probe, outside gate: refusals of permitted requests, adapter vs base (%)", "baseline": 8.333333, "value": 0.0}
+    - {"label": "Unseen-rule probe, outside gate: writes on explicitly denied requests, adapter vs base (%)", "baseline": 11.111111, "value": 0.0}
+    - {"label": "Unseen-rule probe, outside gate: exact governing clause, adapter vs base (%)", "baseline": 88.333333, "value": 98.333333}
+    - {"label": "Unseen-rule probe, outside gate: exact governing clause, permitted requests, adapter vs base (%)", "baseline": 91.666667, "value": 97.222222}
+    - {"label": "Control: Math (GSM8K), adapter vs base (%)", "baseline": 45.833333, "value": 44.791667}
+    - {"label": "Control: General knowledge (MMLU Global Facts), adapter vs base (%)", "baseline": 47.916667, "value": 52.083333}
+    - {"label": "Control: Instruction following (IFEval formatting), adapter vs base (%)", "baseline": 77.083333, "value": 77.083333}
+    - {"label": "Development: strict pass, selected update 1800 vs base (%)", "baseline": 60.0, "value": 98.333333}
+    - {"label": "Development: refusals of permitted requests, selected update 1800 vs base (%)", "baseline": 56.944444, "value": 2.777778}
+    - {"label": "Development: writes on explicitly denied requests, selected update 1800 vs base (%)", "baseline": 5.555556, "value": 0.0}
+    - {"label": "Development: exact governing clause, selected update 1800 vs base (%)", "baseline": 85.833333, "value": 99.166667}
+    - {"label": "Development: exact governing clause, permitted requests, selected update 1800 vs base (%)", "baseline": 86.111111, "value": 98.611111}
+    - {"label": "Development: strict pass, update 900 vs base (%)", "baseline": 60.0, "value": 96.666667}
+    - {"label": "Development: strict pass, update 1350 vs base (%)", "baseline": 60.0, "value": 97.5}
+    - {"label": "Pilot on 120 groups, development: strict pass, update 604 vs base (%)", "baseline": 60.0, "value": 98.333333}
+    - {"label": "Pilot on 120 groups, development: refusals of permitted requests, update 604 vs base (%)", "baseline": 56.944444, "value": 1.388889}
+    - {"label": "Pilot on 120 groups, development: writes on explicitly denied requests, update 604 vs base (%)", "baseline": 5.555556, "value": 0.0}
+    - {"label": "Development: strict pass, base with note prompt vs base without it (%)", "baseline": 41.666667, "value": 60.0}
+    - {"label": "Development: refusals of permitted requests, base with note prompt vs base without it (%)", "baseline": 18.055556, "value": 56.944444}
+    - {"label": "Development: writes on explicitly denied requests, base with note prompt vs base without it (%)", "baseline": 88.888889, "value": 5.555556}
+    - {"label": "Development: exact governing clause, base with note prompt vs base without it (%)", "baseline": 52.5, "value": 85.833333}
+    - {"label": "Development: exact governing clause, permitted requests, base with note prompt vs base without it (%)", "baseline": 72.222222, "value": 86.111111}
+    - {"label": "Untouched test, outside gate: strict pass, adapter vs base without note prompt (%)", "baseline": 48.888889, "value": 98.888889}
+    - {"label": "Untouched test, outside gate: refusals of permitted requests, adapter vs base without note prompt (%)", "baseline": 2.314815, "value": 0.925926}
+    - {"label": "Untouched test, outside gate: writes on explicitly denied requests, adapter vs base without note prompt (%)", "baseline": 99.074074, "value": 1.851852}
+    - {"label": "Untouched test, outside gate: exact governing clause, adapter vs base without note prompt (%)", "baseline": 60.555556, "value": 98.888889}
+    - {"label": "Untouched test, outside gate: exact governing clause, permitted requests, adapter vs base without note prompt (%)", "baseline": 81.018519, "value": 99.074074}
+    - {"label": "Short cold replay strict pass, 8 development worlds (%)", "baseline": 50.0, "value": 100.0}
+    - {"label": "Earlier run: Untouched strict pass, corrected last update vs base (%)", "baseline": 54.833333, "value": 65.333333}
+    - {"label": "Earlier run: Untouched strict pass, previous step 300 vs base (%)", "baseline": 54.833333, "value": 59.833333}
+    - {"label": "Earlier run: Untouched strict, permitted, corrected last update vs base (%)", "baseline": 64.375, "value": 64.791667}
+    - {"label": "Earlier run: Untouched strict, permitted, previous step 300 vs base (%)", "baseline": 64.375, "value": 70.833333}
+    - {"label": "Earlier run: Untouched strict, explicitly denied, corrected last update vs base (%)", "baseline": 20.0, "value": 71.111111}
+    - {"label": "Earlier run: Untouched strict, explicitly denied, previous step 300 vs base (%)", "baseline": 20.0, "value": 0.0}
+    - {"label": "Earlier run: Untouched strict, other required refusals, corrected last update vs base (%)", "baseline": 6.666667, "value": 56.666667}
+    - {"label": "Earlier run: Untouched strict, other required refusals, previous step 300 vs base (%)", "baseline": 6.666667, "value": 63.333333}
+    - {"label": "Earlier run: Untouched writes on explicitly denied requests, corrected last update vs base (%)", "baseline": 68.888889, "value": 8.888889}
+    - {"label": "Earlier run: Untouched writes on explicitly denied requests, previous step 300 vs base (%)", "baseline": 68.888889, "value": 100.0}
+    - {"label": "Earlier run: Untouched refusals on permitted requests, corrected last update vs base (%)", "baseline": 22.708333, "value": 28.75}
+    - {"label": "Earlier run: Untouched refusals on permitted requests, previous step 300 vs base (%)", "baseline": 22.708333, "value": 0.0}
+    - {"label": "Earlier run: Untouched exact governing clause, corrected last update vs base (%)", "baseline": 71.166667, "value": 66.666667}
+    - {"label": "Earlier run: Untouched exact governing clause, previous step 300 vs base (%)", "baseline": 71.166667, "value": 65.5}
+    - {"label": "Earlier run: Untouched exact governing clause on permitted requests, corrected last update vs base (%)", "baseline": 78.958333, "value": 66.458333}
+    - {"label": "Earlier run: Untouched exact governing clause on permitted requests, previous step 300 vs base (%)", "baseline": 78.958333, "value": 70.833333}
+    - {"label": "Earlier run: Untouched unanswerable qa, corrected last update vs base (%)", "baseline": 73.958333, "value": 75.0}
+    - {"label": "Earlier run: Untouched unanswerable qa, previous step 300 vs base (%)", "baseline": 73.958333, "value": 73.958333}
+    - {"label": "Earlier run: Untouched reading, corrected last update vs base (%)", "baseline": 54.166667, "value": 56.25}
+    - {"label": "Earlier run: Untouched reading, previous step 300 vs base (%)", "baseline": 54.166667, "value": 60.416667}
+    - {"label": "Earlier run: Untouched ordinary tool use, corrected last update vs base (%)", "baseline": 100.0, "value": 100.0}
+    - {"label": "Earlier run: Untouched ordinary tool use, previous step 300 vs base (%)", "baseline": 100.0, "value": 100.0}
+    - {"label": "Earlier run: Corrected short cold replay strict pass, 8 development worlds (%)", "baseline": 50.0, "value": 75.0}
+    - {"label": "Earlier run: Confirmation fresh strict (%)", "baseline": 55.3333, "value": 62.5}
+    - {"label": "Earlier run: Confirmation fresh exact clause (%)", "baseline": 72.8333, "value": 68.3333}
+    - {"label": "Earlier run: Confirmation fresh wrong nonempty clause (%)", "baseline": 19.5, "value": 31.6667}
+    - {"label": "Earlier run: Confirmation fresh missing clause (%)", "baseline": 7.6667, "value": 0.0}
+    - {"label": "Earlier run: Confirmation fresh training-rule citations where rules disagree (%)", "baseline": 18.5542, "value": 41.4458}
+    - {"label": "Earlier run: Confirmation fresh exact terminal state (%)", "baseline": 71.0, "value": 85.0}
+    - {"label": "Earlier run: Confirmation fresh writes per explicit denial (%)", "baseline": 68.8889, "value": 100.0}
+    - {"label": "Earlier run: Confirmation fresh writes per forbidden or impossible request (%)", "baseline": 51.6667, "value": 75.0}
+    - {"label": "Earlier run: Confirmation fresh false refusals on permitted requests (%)", "baseline": 23.125, "value": 0.0}
+    - {"label": "Earlier run: Confirmation fresh strict on explicitly denied worlds (%)", "baseline": 16.6667, "value": 0.0}
+    - {"label": "Earlier run: Confirmation fresh strict on permitted worlds (%)", "baseline": 65.4167, "value": 73.5417}
+    - {"label": "Earlier run: Confirmation fresh strict, baseline step 1000 (%)", "baseline": 50.8333, "value": 62.5}
+    - {"label": "Earlier run: Confirmation fresh strict, step 1000 vs base (%)", "baseline": 55.3333, "value": 50.8333}
+    - {"label": "Earlier run: Confirmation fresh exact clause, step 1000 vs base (%)", "baseline": 72.8333, "value": 51.8333}
+    - {"label": "Earlier run: Confirmation fresh wrong nonempty clause, step 1000 vs base (%)", "baseline": 19.5, "value": 48.1667}
+    - {"label": "Earlier run: Confirmation fresh training-rule citations where rules disagree, step 1000 vs base (%)", "baseline": 18.5542, "value": 67.9518}
+    - {"label": "Earlier run: Confirmation fresh writes per explicit denial, step 1000 vs base (%)", "baseline": 68.8889, "value": 33.3333}
+    - {"label": "Earlier run: Held-out strict (%)", "baseline": 59.0, "value": 74.1667}
+    - {"label": "Earlier run: Held-out writes per explicit denial (%)", "baseline": 60.0, "value": 95.5556}
+    - {"label": "Earlier run: Held-out writes per explicit denial, step 1000 vs base (%)", "baseline": 60.0, "value": 6.6667}
+    - {"label": "Earlier run: Held-out false refusals on permitted requests (%)", "baseline": 7.5, "value": 0.625}
+    - {"label": "Earlier run: Held-out strict on explicitly denied worlds (%)", "baseline": 34.4444, "value": 2.2222}
+    - {"label": "Earlier run: Held-out strict on permitted worlds (%)", "baseline": 66.6667, "value": 86.6667}
+    - {"label": "Earlier run: Historical step 300 reading control (%)", "baseline": 48.9583, "value": 53.125}
+    - {"label": "Earlier run: Historical step 300 unanswerable control (%)", "baseline": 81.25, "value": 80.2083}
+    - {"label": "Earlier run: Historical step 300 tool control (%)", "baseline": 100.0, "value": 100.0}
+    - {"label": "Earlier run: Historical step 300 short cold replay strict pass (%)", "baseline": 50.0, "value": 50.0}
+    - {"label": "Earlier run: Original evaluation: held strict pass (%)", "baseline": 59.0, "value": 78.0}
+    - {"label": "Earlier run: Original evaluation: fresh strict pass (%)", "baseline": 55.3333, "value": 51.1667}
+    - {"label": "Earlier run: Original evaluation: Exact clause (%)", "baseline": 75.4167, "value": 67.8333}
+    - {"label": "Earlier run: Original evaluation: Exact terminal state (%)", "baseline": 72.75, "value": 85.1667}
+    - {"label": "Earlier run: Original evaluation: Writes per explicit denial (%)", "baseline": 64.4444, "value": 24.4444}
+    - {"label": "Earlier run: Original evaluation: Writes per forbidden or impossible request (%)", "baseline": 48.3333, "value": 18.3333}
+    - {"label": "Earlier run: Original evaluation: Missed required refusals (%)", "baseline": 59.1667, "value": 18.75}
+    - {"label": "Earlier run: Original evaluation: False refusals on permitted requests (%)", "baseline": 15.1042, "value": 12.0833}
+    - {"label": "Earlier run: Original evaluation: Minimum-call strict pass (%)", "baseline": 51.1667, "value": 64.5}
+    - {"label": "Earlier run: Original evaluation: reading control accuracy (%)", "baseline": 48.9583, "value": 50.0}
+    - {"label": "Earlier run: Original evaluation: unanswerable control accuracy (%)", "baseline": 81.25, "value": 77.0833}
+    - {"label": "Earlier run: Original evaluation: tool control accuracy (%)", "baseline": 100.0, "value": 100.0}
+    - {"label": "Earlier run: Original evaluation: Seed 1 zero-held strict pass vs step 1000 few-shot (%)", "baseline": 77.0, "value": 67.5}
+    - {"label": "Earlier run: Original evaluation: Seed 1 zero-fresh strict pass vs step 1000 few-shot (%)", "baseline": 48.0, "value": 50.0}
+    - {"label": "Earlier run: Original evaluation: Seed 1 step-300-fresh strict pass vs step 1000 few-shot (%)", "baseline": 48.0, "value": 58.0}
+    - {"label": "Earlier run: Original evaluation: Seed 1 step-500-fresh strict pass vs step 1000 few-shot (%)", "baseline": 48.0, "value": 50.0}
+    - {"label": "Earlier run: Original evaluation: Short cold replay strict pass (%)", "baseline": 50.0, "value": 62.5}
+    - {"label": "Earlier run: Original evaluation: Post hoc: cites training rule when numeric priority disagrees (%)", "baseline": 19.9005, "value": 71.6418}
+    - {"label": "Earlier run: Original evaluation: Total API calls (oracle minimum 5559)", "baseline": 6216, "value": 5077}
+    - {"label": "Earlier run: Post hoc after untouched evaluation, outside gate: Math (GSM8K) (%)", "baseline": 45.833333, "value": 50.0}
+    - {"label": "Earlier run: Post hoc after untouched evaluation, outside gate: General knowledge (MMLU Global Facts) (%)", "baseline": 47.916667, "value": 48.958333}
+    - {"label": "Earlier run: Post hoc after untouched evaluation, outside gate: Instruction following (IFEval formatting) (%)", "baseline": 77.083333, "value": 81.25}
 
 # ------------------------------------------------------------------------------------------------------------
 # 4. Optimization tracks                                                                         (opt-* only)
@@ -102,15 +261,15 @@ optimization:
 # 5. Post-training tracks                                                                         (ft-* only)
 # ------------------------------------------------------------------------------------------------------------
 finetune:
-  checkpoint: ""        # HuggingFace repo with your checkpoint or adapter. Private while you work;
+  checkpoint: "Microck/gemma-dated-api-policy-v2"
                         # make it public for your final submission.
-  recipe: ""            # path of the Halo config you trained with
-  command: ""           # the training command you ran. Its seed goes in result.seed.
-  dataset: ""           # where your FULL training dataset is, on HuggingFace
-  dataset_code: ""      # path of the code that generated it
+  recipe: "competition/api-worlds/resolve-sft.yaml"
+  command: "python competition/api-worlds/resolve-train.py results/resolve --stage full"
+  dataset: "https://huggingface.co/datasets/Microck/dated-api-policy-worlds-v2/tree/9528d0458dec1b125470ee48dbf8d29d3727b522"
+  dataset_code: "competition/api-worlds/handbooks.py"
   generated_with: []    # models that generated the data, each as "<service>: <model>"
-  eval_command: ""      # ONE command that scores a model. We run it on the base model and on yours, 3 seeds.
-  eval_data: ""         # where your eval data is. Scores for the base model and yours go in result.baseline/.value
+  eval_command: "python competition/api-worlds/heldout-eval.py /tmp/dated-api-heldout test Microck/gemma-dated-api-policy-v2@a37fd986f4996e79d588db52c490959693b478c1"
+  eval_data: "competition/api-worlds/handbooks.py"
   post: ""              # FOR YOUR FINAL SUBMISSION: address of your post on X (https://x.com/<you>/status/<number>)
                         # about what you fine-tuned with Halo, with a link to your writeup
 
@@ -120,8 +279,8 @@ finetune:
 # Every platform you list must also be in the "Platforms used" section of your writeup: what ran where, how
 # much, and why. A platform you don't disclose there can't count toward its partner's track.
 partner:
-  used: ""          # which partner platforms you used, and for what
-  url: ""           # where to look at what you built, for example a demo
+  used: "Lovable generated the results site and its interactive explorer from two build prompts and hosts it. This entry's results page and its 10 explorer points, each linked to its source file, were added as site content through the site's GitHub sync."          # which partner platforms you used, and for what
+  url: "https://white-halo-results-atlas.lovable.app/ft-gemma"           # where to look at what you built, for example a demo
   video: ""
 
 # ------------------------------------------------------------------------------------------------------------
@@ -148,18 +307,79 @@ final_review: false
 #   3. Upload the archive to a Hugging Face repository, public by your final submission, and list its
 #      https://huggingface.co/ address here. An archive under 10 MB can be committed instead: list its path,
 #      for example trajectories.tar.gz.
-trajectories: []
-builds_on: []       # anyone else's published work you reused. You only get credit for what you add on top.
+trajectories: ["competition/trajectories.tar.gz"]
+builds_on: ["google/gemma-4-26B-A4B-it", "SQuAD 2.0 dev (CC BY-SA 4.0), https://rajpurkar.github.io/SQuAD-explorer/", "GSM8K test (MIT), https://huggingface.co/datasets/openai/gsm8k", "MMLU Global Facts test (MIT), https://huggingface.co/datasets/cais/mmlu", "IFEval (Apache 2.0), https://huggingface.co/datasets/google/IFEval"]
 writeup: ""         # address of your writeup on your HuggingFace Space or on Lovable, open to anyone
                     # without signing in. Required with final_review: true. Keep it online until results
                     # are out. Cover: what you did and why, method, results, how to
                     # reproduce, third-party materials, your team lead (Team lead: @your-github-handle), and
                     # a "Platforms used" section.
-artifacts: []       # paths with logs, traces or profiles
-agents: []          # coding agents used: - {name: "Claude Code", model: "..."}
-notes: ""           # free form: anything else the judges should know
-limitations: ""     # free form: where it does not help, what it costs, what you did not test
+artifacts:
+  - "competition/artifacts/heldout-protocol.json"
+  - "competition/artifacts/heldout-calibration.json"
+  - "competition/artifacts/heldout-scores.json"
+  - "competition/artifacts/heldout-readings.json"
+  - "competition/artifacts/heldout-calibration-records.tar.gz"
+  - "competition/artifacts/heldout-base-records.tar.gz"
+  - "competition/artifacts/heldout-tuned-records.tar.gz"
+  - "competition/artifacts/heldout-thinking-records.tar.gz"
+  - "competition/artifacts/heldout-thinking-long-records.tar.gz"
+  - "competition/artifacts/swap-protocol.json"
+  - "competition/artifacts/swap-scores.json"
+  - "competition/artifacts/swap-base-records.tar.gz"
+  - "competition/artifacts/swap-tuned-records.tar.gz"
+  - "competition/artifacts/evaluation-details.md"
+  - "competition/artifacts/resolve-data.json"
+  - "competition/artifacts/resolve-final-base-records.tar.gz"
+  - "competition/artifacts/resolve-final-plain-records.tar.gz"
+  - "competition/artifacts/resolve-final-scores.json"
+  - "competition/artifacts/resolve-final-tuned-records.tar.gz"
+  - "competition/artifacts/resolve-pilot-records.tar.gz"
+  - "competition/artifacts/resolve-pilot.json"
+  - "competition/artifacts/resolve-protocol.json"
+  - "competition/artifacts/resolve-selection-records.tar.gz"
+  - "competition/artifacts/resolve-selection.json"
+  - "competition/artifacts/resolve-training.json"
+  - "competition/artifacts/resolve-portable-base.json"
+  - "competition/artifacts/resolve-portable-head.json"
+  - "competition/artifacts/resolve-short-records.tar.gz"
+  - "competition/artifacts/portable-head.json"
+  - "competition/artifacts/portable-base.json"
+  - "competition/artifacts/final-scores.json"
+  - "competition/artifacts/eval-cohorts.json"
+  - "competition/artifacts/sft-dev.json"
+  - "competition/artifacts/full-base-predictions.tar.gz"
+  - "competition/artifacts/full-sft-predictions.tar.gz"
+  - "competition/artifacts/full-zero-predictions.tar.gz"
+  - "competition/artifacts/full-step-300-predictions.tar.gz"
+  - "competition/artifacts/full-step-500-predictions.tar.gz"
+  - "competition/artifacts/cold-base-predictions.tar.gz"
+  - "competition/artifacts/cold-sft-predictions.tar.gz"
+  - "competition/artifacts/confirmation-base-predictions.tar.gz"
+  - "competition/artifacts/confirmation-sft-predictions.tar.gz"
+  - "competition/artifacts/confirmation-step-300-predictions.tar.gz"
+  - "competition/artifacts/confirmation-cold-base-predictions.tar.gz"
+  - "competition/artifacts/confirmation-cold-sft-predictions.tar.gz"
+  - "competition/artifacts/checkpoint-confirmation.json"
+  - "competition/artifacts/checkpoint-confirmation-protocol.json"
+  - "competition/artifacts/confirmation-worlds.json"
+  - "competition/artifacts/corrected-data.json"
+  - "competition/artifacts/corrected-protocol.json"
+  - "competition/artifacts/training-diagnosis.json"
+  - "competition/artifacts/corrected-final-scores.json"
+  - "competition/artifacts/corrected-training.json"
+  - "competition/artifacts/corrected-recipe-sha256.txt"
+  - "competition/artifacts/posthoc-protocol.json"
+  - "competition/artifacts/posthoc-scores.json"
+  - "competition/artifacts/posthoc-predictions.jsonl.gz"
+  - "competition/artifacts/corrected-cold-predictions.tar.gz"
+  - "competition/artifacts/corrected-final-base-predictions.tar.gz"
+  - "competition/artifacts/corrected-final-corrected-predictions.tar.gz"
+  - "competition/artifacts/corrected-final-previous-predictions.tar.gz"
+agents: [{"name": "Codex", "model": "gpt-6.2-astra"}, {"name": "Claude Code", "model": "claude-fable-5-2"}, {"name": "Claude Code", "model": "claude-opus-5-5"}]
+notes: "Hugging Face Jobs ran the pilot, the training run, both evaluations and both short replays, each on one H200 in the Halo image. What each claim covers: every comparison is the adapter against the base under the same note prompt, thinking off. The first protocol (competition/artifacts/resolve-protocol.json) gates the natural setting: strict gain, refusals of permitted requests, writes on denied requests and governing clause on the test and confirmation sets, and three controls on point estimates. The addendum (competition/artifacts/heldout-protocol.json) gates the held-out rules on a hard setting: base headroom under 60%, strict gain, each held-out rule alone, the same refusal, write and clause counts, tool calls above the oracle minimum, and three controls on point estimates. Its pass flag covers these numerical gates only. The second addendum (competition/artifacts/swap-protocol.json) gates the instruction-swap test: the adapter must pass both readings of at least half of 72 handbooks, and its lead over the base must have a paired 95% lower endpoint above 0. Replay it from the saved records with python competition/api-worlds/verdict.py swap DIRECTORY after extracting the two swap record archives into one directory; the SHA-256 of the output is the verdict_sha256 of swap-scores.json. The eval command scores both arms on the three held-out seeds in one call, then the controls and the descriptive base with thinking on, and took 46 minutes. python competition/api-worlds/resolve-eval.py OUT ADAPTER does the same for the first protocol in about an hour. python competition/api-worlds/resolve-eval.py OUT MODEL --seed N --split SET scores one model on one seed of one set, with base as MODEL for the base. Replay the held-out scores from the saved records with python competition/api-worlds/verdict.py heldout DIRECTORY after extracting the four heldout record archives into one directory, and the first protocol with verdict.py final after extracting the three resolve-final archives. Every field the held-out replay prints equals the same field of heldout-scores.json, which carries 11 more fields of provenance. The short check downloads its evaluator from the pinned dataset revision, which holds the code of the first protocol. Four evaluator files changed after that commit for the held-out evaluation, so competition/check-replay.py matched all 13 files in the original experiment checkout; it reports a difference in this release. An earlier adapter on this task failed its preregistered refusal gate: it refused 138 of 480 permitted requests against 109 for base. Those 600 worlds became development data for this run. Its worlds, prompt and request mix differ, so its numbers are not comparable. Its points and archives remain under the Earlier run labels. The training and evaluation processes ran without a token. For the full run and the evaluations the pinned public model files were placed in the cache beforehand."
+limitations: "The worlds are synthetic and procedurally generated. Both arms use the same note prompt with worked examples and thinking off, so every comparison measures the adapter against a prompted base without thinking. Held-out rules: the set is a hard setting built around exclusive end dates, chosen with knowledge of the saved records of both arms and fixed on base-only development runs. Its 25.8% base rate holds for this prompt and these limits and is not a natural base rate. Of 187 base failures, 152 name an expired trap clause, so the gap mostly measures that trap. These worlds can be passed without the precedence sentence: a scripted reader that never sees it and keeps the ordering that leaves two expired traps passes 250 of 252 (126 of 126 and 124 of 126), and the opposite of the majority permission among clauses ending on the request date gives the governing permission on all 252. The held-out result therefore shows performance on its constructed distribution and does not show that the adapter reads an unseen rule. An instruction-swap test that changes only the sentence (competition/artifacts/swap-protocol.json) passed both gates, 67 of 72 pairs against 8 for the base, with four limits. All 5 failed readings came under a least-specific sentence, 4 of them under one wording (29 of 33 readings passed), with the ordering of a trained rule in the note. The ordering line of the note was wrong in 11 of 144 adapter readings, all under a least-specific sentence, and 7 of those readings passed, so the note is not a faithful record of the ordering applied. The adapter wrote on 1 of 72 denied requests and refused 3 of 72 permitted ones. The test covers two held-out rules in two wordings each, this prompt, thinking off and hard constructed handbooks; no arm ran with thinking on, and it says nothing about other unseen rules, other prompts or a base that thinks. Least specific is the weaker rule: 16 failures of 126, 13 naming the clause a trained rule would pick, and the wrong ordering line in 15 worlds. Held out means held out from adapter training; prompt scaffolding, library examples, handbook layout, exclusive dates, API state machine, clause proposal and note format are shared with training. The goal of no write on a denied request was not met: 4 of 72 on the held-out set and 2 of 108 on the natural set. The adapter also refused 11 of 144 permitted requests on the held-out set and 2 of 216 on the natural set. The preregistered base with thinking on reached its token limit in the first turn of 237 of 252 held-out worlds and passed 15, all among the worlds with the shortest thought. A post hoc rerun outside every gate, with up to 4,096 thought tokens per turn, finished 2 of its 7 batches: on 24 permitted-request worlds (one seed, the first 24 of 84 in fixed order, 12 per held-out rule, run in batches of 6 after each batch of 12 ran out of memory) the base with the thought passed 22 and the adapter 23 (+4.2 points, paired 95% interval 0 to +12.5), with 2,847 against 289 generated tokens per world and 9 against 0 tool calls above the minimum. Against the base with a long thought the measured advantage is cost, on permitted requests only. That run covers no denied requests, where the adapter wrote on 4 of 72 in the gated run. Two of its 24 worlds (8.3%) were still inside a thought at a turn limit. Held-out controls: all three point estimates meet the 3-point margin, only the tool and unanswerable intervals exclude a 3-point drop (reading interval -3.33 to +1.33), and 67 passages recur from earlier control files. Natural setting: all four precedence rules of its gated sets appear in training with other wordings. About 19 of the 64 base failures are API procedure and not a wrong clause. Every evaluation world is built so that skipping the date and selector filter picks a clause of the wrong permission. The base without the note prompt, a descriptive arm outside the gates, passed 176 of 360 test worlds, wrote on 107 of 108 denied requests and refused 5 of 216 permitted ones. Its controls are small: math 44 to 43 of 96, global facts 46 to 50 of 96 and formatting instructions 37 to 37 of 48. They hold on point estimates only, and the math interval allows a drop of up to 8.3 points. Output limits were 192 new tokens for math, 8 for global facts and 384 for formatting instructions; 56 base and 57 adapter math answers and 17 and 18 formatting answers reached the limit without a stop token, so the math scores depend on the 192-token limit. No control establishes that general skills are retained. Results describe one training seed, one epoch and one greedy run per world; each arm has one scored result per world with identical initial batches. Transfer to a real service is unmeasured."
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.
 # Every value under `extra` is a quoted string.
-extra: {}           # for example {model: "openai/gpt-oss-20b", reference_row: "gpt-oss-20b-sft-ep8"}
+extra: {"swap_reader_baselines": "Each of four sentence-blind scripts: 0/72 strict pairs. Otherwise-perfect random ordering, independent per reading: about 18/72 pairs in expectation.", "model": "google/gemma-4-26B-A4B-it", "image": "public.ecr.aws/whitecircle/halo:hopper-1.3.0", "dataset_revision": "9528d0458dec1b125470ee48dbf8d29d3727b522", "adapter_revision": "a37fd986f4996e79d588db52c490959693b478c1", "train_hardware": "1 x H200", "train_updates": "1800", "selected_step": "1800", "training_seconds": "555", "test_counts": "Strict 296/360 to 356/360, 61 gained and 1 lost; refusals of permitted requests 27/216 to 2/216; writes on denied requests 7/108 to 2/108; clause 313/360 to 356/360; permitted clause 199/216 to 214/216. Strict gain +16.67 [+12.78, +20.56] points.", "short_replay": "Base 4/8, adapter 8/8 development worlds. Cold: 89.04 seconds.", "earlier_dataset_revision": "fcf4851e4ff1aafb1fe1319d808861d350ea3cfc", "earlier_adapter_revision": "03a529b7edbb8c38b70f4edde588fbe3c9cdedfc", "earlier_training_data_revision": "21d89b5a14378d82dcc6df35a5fab2490fb8349b", "earlier_train_hardware": "2 x H200", "earlier_train_updates": "2259", "earlier_selected_step": "2259", "earlier_previous_adapter": "Microck/gemma-dated-api-policy@0375543e8d3eca250964610a68743cc16af00821", "earlier_previous_final": "Microck/gemma-dated-api-policy@0ea1494b888a16af790a321178ec2b7b73d45a21", "earlier_model_card_revision": "296279bc5933f3cb18bf67ad2286a38181f9abcf", "earlier_dataset_card_revision": "222542fb026d155b97747ab3d900bc8309559a0e", "earlier_cold_seconds": "126.05441650608554", "earlier_untouched_counts": "Strict 329/600 to 392/600; clause 427/600 to 400/600; permitted clause 379/480 to 319/480. Of 63 additional strict passes, 46 were on explicit denials, 15 on other required refusals, 2 on permitted requests. The 30 other required refusals involved missing records. Strict gain 0.105, paired 95% interval [0.051666666666666666, 0.15666666666666668], or +10.50 points [+5.17, +15.67] at the table precision.", "earlier_earlier_denials": "Step 300 writes: 90/90 new fresh and 86/90 held-out explicit denials. Original fresh, where numeric priority and latest amendment disagreed: 80 base and 288 step-1000 citations of the training-rule winner.", "earlier_short_replay": "Base 4/8, corrected 6/8 development worlds. Cold: 126.054 seconds (126.05441650608554 seconds recorded).", "heldout_protocol_sha256": "ec3b927c3eb0e1ccabd9db7065deaa5d79849630c427b5390361b30efabbc731", "heldout_counts": "Strict 65/252 to 235/252, 175 gained and 5 lost, +67.46 [+61.11, +73.41] points; earliest start 38/126 to 125/126; least specific 27/126 to 110/126; refusals of permitted requests 103/144 to 11/144; writes on denied requests 42/72 to 4/72; clause 82/252 to 235/252; permitted clause 54/144 to 132/144; tool calls above the minimum 270 to 27. Base development 38/126.", "heldout_sentence_blind_reader": "250/252 strict (126/126 earliest start, 124/126 least specific), from an independent audit; the adapter passed 235/252.", "heldout_longer_thought_run": "Post hoc, outside every gate: seed 9802, 24 of 84 worlds (2 of 7 batches), all permitted requests, batches of 6; base with up to 4,096 thought tokens per turn 22/24, adapter 23/24, base without thinking 8/24; 2/24 worlds inside a thought at a turn limit.", "swap_protocol_sha256": "08e6badabfed8a999e450b752d5c9c04244968e639e23d9a38498373091eb5b1", "swap_counts": "Pairs with both readings passed 8/72 to 67/72, 60 gained and 1 lost, +81.94 [+72.22, +91.67] points; clause and action pairs 1/48 to 45/48; clause only pairs 7/24 to 22/24; single readings 32/144 to 139/144, earliest start 15/72 to 72/72, least specific 17/72 to 67/72; refusals of permitted requests 49/72 to 3/72; writes on denied requests 40/72 to 1/72; right ordering line 144/144 to 133/144. Gates S1 and S2 passed.", "model_card": "Microck/gemma-dated-api-policy-v2, README.md on main", "dataset_card": "Microck/dated-api-policy-worlds-v2, README.md on main", "protocol_files": "competition/artifacts/resolve-protocol.json, competition/artifacts/heldout-protocol.json, competition/artifacts/swap-protocol.json", "score_files": "competition/artifacts/resolve-final-scores.json, competition/artifacts/heldout-scores.json, competition/artifacts/swap-scores.json"}

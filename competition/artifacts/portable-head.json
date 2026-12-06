@@ -1,0 +1,67 @@
+{
+  "checkout": "b502939959e9f48cf8348bddd1fc381eb109aec3",
+  "command": "d=$(mktemp -d /tmp/gemma-replay.XXXXXXXX) && hf download Microck/dated-api-policy-worlds-corrected --repo-type dataset --revision fcf4851e4ff1aafb1fe1319d808861d350ea3cfc --include 'replay/*' --local-dir \"$d\" && hf download Microck/gemma-dated-api-policy-corrected adapter_config.json adapter_model.safetensors --revision 03a529b7edbb8c38b70f4edde588fbe3c9cdedfc --local-dir \"$d/adapter\" && python -EB \"$d/replay/competition/api-worlds/evaluate.py\" --sft \"$d/adapter\" --out \"$d/scores\"",
+  "command_seconds": 148.64852242900815,
+  "empty_hf_cache": true,
+  "clean_checkout_after": true,
+  "sha256": {
+    "base-1-controls.jsonl": "81cb870503efc09b21b98d718740598c4dabf892d6a7ce4fed4398c7e109881e",
+    "base-1-fresh-000.jsonl": "1820fb5bd9dd256f386f04f4d77e22069a6d1c6a34a709ad42a36aefec5babb5",
+    "base-1-held-000.jsonl": "af73cb8b656ae662398ec36922bd5bce2161cd112fbda39c995cbff1ec5e4a89",
+    "sft-1-controls.jsonl": "81cb870503efc09b21b98d718740598c4dabf892d6a7ce4fed4398c7e109881e",
+    "sft-1-fresh-000.jsonl": "155fe1c8f260429edd45ebbf3b56dafc8b6e3fa5ebcc18e2937bdb2aa7132db1",
+    "sft-1-held-000.jsonl": "2329637aaf63b091d7744f6be869459541f9fd0a60c812950ccc80794f42133e"
+  },
+  "reference": "competition/artifacts/corrected-cold-predictions.tar.gz",
+  "all_prediction_files_identical": true,
+  "scores": {
+    "base-1": {
+      "held": [
+        2,
+        4
+      ],
+      "fresh": [
+        2,
+        4
+      ],
+      "reading": [
+        2,
+        3
+      ],
+      "unanswerable": [
+        2,
+        3
+      ],
+      "tool": [
+        3,
+        3
+      ]
+    },
+    "sft-1": {
+      "held": [
+        3,
+        4
+      ],
+      "fresh": [
+        3,
+        4
+      ],
+      "reading": [
+        2,
+        3
+      ],
+      "unanswerable": [
+        2,
+        3
+      ],
+      "tool": [
+        3,
+        3
+      ]
+    }
+  },
+  "job": "6b12aac5dccc34da944d4842",
+  "image": "public.ecr.aws/whitecircle/halo:hopper-1.3.0",
+  "hardware": "H200",
+  "dataset_revision": "fcf4851e4ff1aafb1fe1319d808861d350ea3cfc"
+}

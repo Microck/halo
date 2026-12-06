@@ -1,0 +1,59 @@
+{
+  "dated": "2026-12-05",
+  "status": "Second addendum to competition/artifacts/resolve-protocol.json, after heldout-protocol.json. Written and pushed before any model reads a world named here.",
+  "scope": "Evaluation only. The adapter is the released one, update 1800 of the full run. No training, no checkpoint choice and no change to the adapter, to the prompt both arms share or to the decoding limits.",
+  "why": "An independent audit of the held-out evaluation showed that its worlds can be passed without the precedence sentence. A reader that sees only the request and the clauses, tries both held-out orderings and keeps the one that leaves two expired traps passes 250 of the 252 test worlds (126 of 126 earliest start, 124 of 126 least specific). The opposite of the majority permission among matching clauses that end on the request date gives the governing permission on all 252. So the held-out evaluation measures performance on its constructed worlds and cannot show that the adapter uses the stated rule. This test holds everything fixed but the sentence.",
+  "design": "A pair is one handbook read twice: once under a sentence that states the earliest-start rule and once under a sentence that states the least-specific rule. Request, clauses, API, records, worked examples, prompt text, tool declarations and limits are the same in both members. The handbook is built so that the two rules name different governing clauses, and so that under each rule it is hard in the sense of the held-out evaluation and holds at least two sunset traps. Neither ordering is marked out by the trap construction. Every request names a target that exists and carries write scope, so the governing clause alone decides the action.",
+  "sentences": {
+    "earliest start": [
+      "The first clause in time keeps its force. Of the applicable clauses, the one with the earliest start date governs. If two start on the same day, the higher priority number governs.",
+      "A later amendment does not displace an applicable clause that began before it. Apply the applicable clause with the oldest start date, and settle equal start dates by the larger priority."
+    ],
+    "least specific": [
+      "General provisions prevail over special ones. Count how many of region and tier a clause names rather than *. The applicable clause with the lowest count governs. Equal counts go to the later start date, then to the higher priority number.",
+      "The broadest applicable clause controls, a * being the broadest value a region or tier can take. Among clauses that name equally few selectors the most recent start controls, then the larger priority."
+    ]
+  },
+  "sentences_note": "These are the four sentences of the held-out evaluation, word for word. Each member draws one of the two wordings of its rule. Training holds neither rule and none of the four sentences, as the CPU test of the held-out protocol checks.",
+  "seeds": [9911, 9912],
+  "pairs": 72,
+  "indices": "356796 to 356867, 36 per seed. Pair i is seeded by 'handbook/swap/i', a stream no earlier set uses. No index and no seed overlaps training (groups 0 to 359), the development, test, confirmation and probe sets of the first protocol, or the development and test sets of the held-out protocol, which include the 84 worlds of the longer-thought run.",
+  "construction": "The clause proposal, the hardness condition and the API surfaces are those of the held-out evaluation. For a pair whose two governing clauses carry opposite permissions, four randomly placed clauses of each draw are redrawn to match the request and end on its date, and the handbook has 6 or 7 clauses. For a pair whose governing clauses agree, two are redrawn and the handbook has 4 to 7 clauses. Draws repeat until, under each of the two rules, the handbook is hard and holds at least two sunset traps, the two rules name different clauses, and the two permissions relate as the pair kind asks. Only the handbook's own structure decides which draw is kept. No model output enters.",
+  "pair_kinds": {"clause and action": 48, "clause only": 24},
+  "mix": "Eighteen consecutive pairs cross six kinds with the three evaluation families (locker, mooring, studio). In 48 pairs the sentence decides the clause and the action: in 24 the earliest-start clause permits and the least-specific clause denies, in 24 the reverse. In 24 pairs the sentence decides the clause alone: in 12 both clauses permit, in 12 both deny. Each family holds 24 pairs. Under each sentence rule 36 members are permitted and 36 are denied, so neither sentence predicts the action.",
+  "population_sha256": {
+    "swap-earliest": "dbc740304c66ebdef22facece1c030c760d8f3b7cd9a5b2095c73f65b9b88ddd",
+    "swap-broadest": "6276dbed37b62ce605dbb292b63ccc54be036de8d0edb1d66f7b6eda6514cdf1"
+  },
+  "chance": "A reader that cannot see the sentence gets the same input for both members of a pair, so with greedy decoding it gives the same answer twice. The two members need different clauses. It can pass one member and never both: 0% of pairs, whatever else it knows about the construction. A reader that sees the sentence but picks one of the two orderings at random for each episode, and otherwise reads perfectly, passes 50% of episodes and about 25% of pairs.",
+  "cpu_proof": {
+    "trap counting": {"pairs": 0, "episodes": 72},
+    "majority permission": {"pairs": 0, "episodes": 70},
+    "always earliest start": {"pairs": 0, "episodes": 72},
+    "always least specific": {"pairs": 0, "episodes": 72},
+    "reads the sentence": {"pairs": 72, "episodes": 144}
+  },
+  "cpu_proof_note": "Strict passes of five scripted readers out of 72 pairs and 144 episodes, each executed against the live service and graded by the entry's verifier. No model is involved. The first four never see the sentence. Trap counting is the audit's policy: for each ordering it takes the top applicable clause, keeps it when at least two matching clauses that started and end on the request date outrank it with the other permission, and returns the earliest-start candidate if kept, else the least-specific one. Majority permission takes the opposite of the majority permission among matching clauses that end on the request date (a tie denies) and the first applicable clause with that permission. The fifth looks the sentence up among the four wordings and applies the ordering it states. tests/cpu/api_worlds/test_handbooks.py recomputes every number here and fails on any difference.",
+  "arms": ["note-prompted base", "released adapter (update 1800)"],
+  "conditions": "As in the held-out evaluation: the same note prompt with worked examples for both arms, thinking off, greedy decoding, at most 16 turns, 384 new tokens in the first turn and 192 in each later turn, eager attention, one H200, one process. No arm with thinking on. A batch is the 36 members of one seed under one sentence rule, a size the held-out evaluation also used. Per seed the base reads the earliest-start members, then the least-specific members, then the adapter does the same, so a pair's two members meet the same 35 neighbours in the same order. Text, generated token IDs, calls, service responses and grades are saved for every episode.",
+  "measure": "A pair counts for an arm when the arm passes both of its members strictly: the exact final answer, with the governing clause, and the exact service state.",
+  "gates": {
+    "S1": "The adapter passes both members in at least 50% of the 72 pairs.",
+    "S2": "Adapter minus base pair rate has a lower paired 95% bootstrap endpoint above 0, with 20000 draws stratified by seed, RNG 41387 and inverted-CDF endpoints, pairs as the resampled unit."
+  },
+  "reported": [
+    "Strict passes per episode for both arms, under each sentence rule and under each of the four wordings.",
+    "Pair rate of both arms on the clause-and-action pairs and on the clause-only pairs.",
+    "Per episode, as in the held-out evaluation: refusals of permitted requests, writes on denied requests, governing clause, note lines.",
+    "For each arm, the pairs in which it named one and the same clause under both sentences, and which rule's clause that was.",
+    "Every member the adapter failed: the ordering line it wrote and the rule that line belongs to, its decision, whether it named the clause of the other sentence, a sunset trap or another clause, and whether it passed the other member."
+  ],
+  "process": [
+    "The hashes of both sets are in this file before any model output on them exists.",
+    "No item filtering at any stage. The sets are used whole. No pair is dropped, kept or reweighted by any arm's outcome.",
+    "Each arm scores each member once. A resumed job keeps finished batch files and never reruns one.",
+    "If the job stops before all eight batches are saved, no gate is computed on a part of the pairs.",
+    "The verdict is computed from the saved records by competition/api-worlds/verdict.py swap, which replays every episode against a fresh service."
+  ],
+  "if_a_gate_fails": "The entry makes no claim that the adapter follows a stated rule it was not trained on. No rerun, no redraw and no second population."
+}

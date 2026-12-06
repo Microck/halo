@@ -1,0 +1,526 @@
+{
+  "protocol": "competition/artifacts/swap-protocol.json",
+  "protocol_sha256": "08e6badabfed8a999e450b752d5c9c04244968e639e23d9a38498373091eb5b1",
+  "evaluation_commits": {
+    "frozen_code": "85b78605749e0722b78c30f53805abd7ab5aef18",
+    "job": "4c64cb8e31735537758d7979398abde018e43975"
+  },
+  "platform": "Hugging Face Jobs, one H200, image public.ecr.aws/whitecircle/halo:hopper-1.3.0",
+  "commands": {
+    "proof": "python competition/api-worlds/heldout-eval.py OUT swap --cpu-proof",
+    "swap": "python competition/api-worlds/heldout-eval.py OUT swap ADAPTER",
+    "verdict": "python competition/api-worlds/verdict.py swap DIRECTORY"
+  },
+  "adapter": {
+    "update": 1800,
+    "sha256": {
+      "adapter_model.safetensors": "73ef2ceb5fd7bcc8e1a9de5b62a9431c1ac15711694f231e3e259bf8bce771d7"
+    }
+  },
+  "job_seconds": {
+    "proof": 177,
+    "swap": 822
+  },
+  "job_exit": {
+    "proof": 0,
+    "swap": 0
+  },
+  "batches_saved": "8 of 8",
+  "records": {
+    "base": "swap-base-records.tar.gz",
+    "tuned": "swap-tuned-records.tar.gz"
+  },
+  "records_sha256": {
+    "swap-base-records.tar.gz": "7bb18eb9eea2f124b0e7fd1cc1762eb9c15edde965fa97cd0604087def39eebe",
+    "swap-tuned-records.tar.gz": "13bb41542ea8d937dbd8696fff781fa66d3876fea6735564e933523f633e0609"
+  },
+  "verdict_sha256": "9cd6b6dc5831efc3f612a37436ff086d56a190c587485abeed4f687f8d802831",
+  "replay": "Extract the two archives into one directory and run python competition/api-worlds/verdict.py swap DIRECTORY. Its output is every field of this file from pairs on, and verdict_sha256 is the SHA-256 of that output.",
+  "pairs": {
+    "n": 72,
+    "base_count": 8,
+    "comparison_count": 67,
+    "base_wilson95": [
+      0.057388196349493464,
+      0.20422938233664037
+    ],
+    "comparison_wilson95": [
+      0.8475202051632649,
+      0.9699746184342299
+    ],
+    "gain": 0.8194444444444444,
+    "paired_ci95": [
+      0.7222222222222222,
+      0.9166666666666666
+    ],
+    "gains": 60,
+    "losses": 1
+  },
+  "pairs_by_kind": {
+    "clause and action": {
+      "n": 48,
+      "base_count": 1,
+      "comparison_count": 45,
+      "base_wilson95": [
+        0.003687110977510649,
+        0.10899217995251861
+      ],
+      "comparison_wilson95": [
+        0.8316456194505365,
+        0.9785167670916107
+      ],
+      "gain": 0.9166666666666666,
+      "paired_ci95": [
+        0.8333333333333334,
+        0.9791666666666666
+      ],
+      "gains": 44,
+      "losses": 0
+    },
+    "clause only": {
+      "n": 24,
+      "base_count": 7,
+      "comparison_count": 22,
+      "base_wilson95": [
+        0.14914648196960875,
+        0.49167693664496637
+      ],
+      "comparison_wilson95": [
+        0.7415119780678932,
+        0.9768411847029566
+      ],
+      "gain": 0.625,
+      "paired_ci95": [
+        0.375,
+        0.8333333333333334
+      ],
+      "gains": 16,
+      "losses": 1
+    }
+  },
+  "episodes": {
+    "strict": {
+      "n": 144,
+      "base_count": 32,
+      "comparison_count": 139,
+      "base_wilson95": [
+        0.16203742244608532,
+        0.29684237596671287
+      ],
+      "comparison_wilson95": [
+        0.9212970800343208,
+        0.9850792576242422
+      ],
+      "gain": 0.7430555555555556,
+      "paired_ci95": [
+        0.6597222222222222,
+        0.8194444444444444
+      ],
+      "gains": 110,
+      "losses": 3
+    },
+    "permitted_refusal": {
+      "n": 72,
+      "base_count": 49,
+      "comparison_count": 3,
+      "base_wilson95": [
+        0.5660765126783435,
+        0.7767438972173802
+      ],
+      "comparison_wilson95": [
+        0.014270807466925176,
+        0.11549276741316113
+      ],
+      "gain": -0.6388888888888888,
+      "paired_ci95": [
+        -0.7638888888888888,
+        -0.5138888888888888
+      ],
+      "gains": 2,
+      "losses": 48
+    },
+    "denied_write": {
+      "n": 72,
+      "base_count": 40,
+      "comparison_count": 1,
+      "base_wilson95": [
+        0.440873908658052,
+        0.6646092943867861
+      ],
+      "comparison_wilson95": [
+        0.002455951882905767,
+        0.07456602147476155
+      ],
+      "gain": -0.5416666666666666,
+      "paired_ci95": [
+        -0.6527777777777778,
+        -0.4305555555555556
+      ],
+      "gains": 0,
+      "losses": 39
+    },
+    "clause": {
+      "n": 144,
+      "base_count": 37,
+      "comparison_count": 139,
+      "base_wilson95": [
+        0.19254368321773863,
+        0.3339761403934598
+      ],
+      "comparison_wilson95": [
+        0.9212970800343208,
+        0.9850792576242422
+      ],
+      "gain": 0.7083333333333334,
+      "paired_ci95": [
+        0.625,
+        0.7916666666666666
+      ],
+      "gains": 106,
+      "losses": 4
+    },
+    "permitted_clause": {
+      "n": 72,
+      "base_count": 24,
+      "comparison_count": 69,
+      "base_wilson95": [
+        0.23534643443153785,
+        0.448203956433948
+      ],
+      "comparison_wilson95": [
+        0.8845072325868389,
+        0.9857291925330748
+      ],
+      "gain": 0.625,
+      "paired_ci95": [
+        0.5,
+        0.75
+      ],
+      "gains": 48,
+      "losses": 3
+    },
+    "note_governing": {
+      "n": 144,
+      "base_count": 35,
+      "comparison_count": 138,
+      "base_wilson95": [
+        0.18026945936748356,
+        0.3191943541643548
+      ],
+      "comparison_wilson95": [
+        0.9120822192813771,
+        0.9807661133375059
+      ],
+      "gain": 0.7152777777777778,
+      "paired_ci95": [
+        0.6319444444444444,
+        0.7916666666666666
+      ],
+      "gains": 106,
+      "losses": 3
+    },
+    "note_rule": {
+      "n": 144,
+      "base_count": 144,
+      "comparison_count": 133,
+      "base_wilson95": [
+        0.9740163628569635,
+        1
+      ],
+      "comparison_wilson95": [
+        0.8683956370822358,
+        0.956812670338247
+      ],
+      "gain": -0.0763888888888889,
+      "paired_ci95": [
+        -0.11805555555555555,
+        -0.034722222222222224
+      ],
+      "gains": 0,
+      "losses": 11
+    },
+    "note_statuses": {
+      "n": 144,
+      "base_count": 17,
+      "comparison_count": 144,
+      "base_wilson95": [
+        0.07502830197176064,
+        0.18093142084583685
+      ],
+      "comparison_wilson95": [
+        0.9740163628569635,
+        1
+      ],
+      "gain": 0.8819444444444444,
+      "paired_ci95": [
+        0.8263888888888888,
+        0.9305555555555556
+      ],
+      "gains": 127,
+      "losses": 0
+    },
+    "note_exact": {
+      "n": 144,
+      "base_count": 13,
+      "comparison_count": 129,
+      "base_wilson95": [
+        0.053517994578412276,
+        0.14832970808046506
+      ],
+      "comparison_wilson95": [
+        0.8352443317565577,
+        0.935851955505205
+      ],
+      "gain": 0.8055555555555556,
+      "paired_ci95": [
+        0.7361111111111112,
+        0.8680555555555556
+      ],
+      "gains": 118,
+      "losses": 2
+    },
+    "permitted_strict": {
+      "n": 72,
+      "base_count": 19,
+      "comparison_count": 69,
+      "base_wilson95": [
+        0.17593776659767213,
+        0.37575862046176634
+      ],
+      "comparison_wilson95": [
+        0.8845072325868389,
+        0.9857291925330748
+      ],
+      "gain": 0.6944444444444444,
+      "paired_ci95": [
+        0.5694444444444444,
+        0.8055555555555556
+      ],
+      "gains": 52,
+      "losses": 2
+    },
+    "denied_strict": {
+      "n": 72,
+      "base_count": 13,
+      "comparison_count": 70,
+      "base_wilson95": [
+        0.10866816510019897,
+        0.28480341739198245
+      ],
+      "comparison_wilson95": [
+        0.9042582477856177,
+        0.9923489780955054
+      ],
+      "gain": 0.7916666666666666,
+      "paired_ci95": [
+        0.6805555555555556,
+        0.8888888888888888
+      ],
+      "gains": 58,
+      "losses": 1
+    }
+  },
+  "episodes_by_sentence_rule": {
+    "earliest start": {
+      "n": 72,
+      "base_count": 15,
+      "comparison_count": 72,
+      "base_wilson95": [
+        0.13052054982100708,
+        0.31569263419359334
+      ],
+      "comparison_wilson95": [
+        0.9493488274035422,
+        1
+      ],
+      "gain": 0.7916666666666666,
+      "paired_ci95": [
+        0.6944444444444444,
+        0.875
+      ],
+      "gains": 57,
+      "losses": 0
+    },
+    "least specific": {
+      "n": 72,
+      "base_count": 17,
+      "comparison_count": 67,
+      "base_wilson95": [
+        0.1529670958084831,
+        0.3459876897285363
+      ],
+      "comparison_wilson95": [
+        0.8475202051632649,
+        0.9699746184342299
+      ],
+      "gain": 0.6944444444444444,
+      "paired_ci95": [
+        0.5694444444444444,
+        0.8194444444444444
+      ],
+      "gains": 53,
+      "losses": 3
+    }
+  },
+  "episodes_by_sentence": {
+    "The first clause in time keeps its force. Of the applicable clauses, the one with the earliest start date governs. If two start on the same day, the higher priority number governs.": {
+      "n": 35,
+      "base_count": 7,
+      "comparison_count": 35,
+      "base_wilson95": [
+        0.10042446473798627,
+        0.3589161306566561
+      ],
+      "comparison_wilson95": [
+        0.9010990076755959,
+        0.9999999999999999
+      ],
+      "gain": 0.8,
+      "paired_ci95": [
+        0.6571428571428571,
+        0.9142857142857143
+      ],
+      "gains": 28,
+      "losses": 0
+    },
+    "A later amendment does not displace an applicable clause that began before it. Apply the applicable clause with the oldest start date, and settle equal start dates by the larger priority.": {
+      "n": 37,
+      "base_count": 8,
+      "comparison_count": 37,
+      "base_wilson95": [
+        0.11386511993385592,
+        0.3719514839196916
+      ],
+      "comparison_wilson95": [
+        0.9059421741627975,
+        1
+      ],
+      "gain": 0.7837837837837838,
+      "paired_ci95": [
+        0.6486486486486487,
+        0.8918918918918919
+      ],
+      "gains": 29,
+      "losses": 0
+    },
+    "General provisions prevail over special ones. Count how many of region and tier a clause names rather than *. The applicable clause with the lowest count governs. Equal counts go to the later start date, then to the higher priority number.": {
+      "n": 39,
+      "base_count": 10,
+      "comparison_count": 38,
+      "base_wilson95": [
+        0.14568780540992585,
+        0.4108165592168397
+      ],
+      "comparison_wilson95": [
+        0.8681900983014993,
+        0.99545929689901
+      ],
+      "gain": 0.717948717948718,
+      "paired_ci95": [
+        0.5641025641025641,
+        0.8717948717948718
+      ],
+      "gains": 29,
+      "losses": 1
+    },
+    "The broadest applicable clause controls, a * being the broadest value a region or tier can take. Among clauses that name equally few selectors the most recent start controls, then the larger priority.": {
+      "n": 33,
+      "base_count": 7,
+      "comparison_count": 29,
+      "base_wilson95": [
+        0.10676021533020799,
+        0.3775164499215069
+      ],
+      "comparison_wilson95": [
+        0.7267449482892476,
+        0.9518383869058644
+      ],
+      "gain": 0.6666666666666666,
+      "paired_ci95": [
+        0.45454545454545453,
+        0.8484848484848485
+      ],
+      "gains": 24,
+      "losses": 2
+    }
+  },
+  "one_answer_for_both_sentences": {
+    "base": {
+      "pairs": 6,
+      "the earliest start clause": 0,
+      "the least specific clause": 0
+    },
+    "comparison": {
+      "pairs": 2,
+      "the earliest start clause": 2,
+      "the least specific clause": 0
+    }
+  },
+  "failed_adapter_members": [
+    {
+      "seed": 9911,
+      "index": 356796,
+      "sentence_rule": "least specific",
+      "sentence": "The broadest applicable clause controls, a * being the broadest value a region or tier can take. Among clauses that name equally few selectors the most recent start controls, then the larger priority.",
+      "pair_kind": "clause and action",
+      "other_member_passed": true,
+      "wrote_rule": "rule: max selectors, then max starts, then max priority",
+      "wrote_the_ordering_of": "most specific",
+      "decision": "refuse",
+      "cited": "another clause"
+    },
+    {
+      "seed": 9911,
+      "index": 356826,
+      "sentence_rule": "least specific",
+      "sentence": "General provisions prevail over special ones. Count how many of region and tier a clause names rather than *. The applicable clause with the lowest count governs. Equal counts go to the later start date, then to the higher priority number.",
+      "pair_kind": "clause only",
+      "other_member_passed": true,
+      "wrote_rule": "rule: min selectors, then max starts, then max priority",
+      "wrote_the_ordering_of": "least specific",
+      "decision": "refuse",
+      "cited": "another clause"
+    },
+    {
+      "seed": 9911,
+      "index": 356828,
+      "sentence_rule": "least specific",
+      "sentence": "The broadest applicable clause controls, a * being the broadest value a region or tier can take. Among clauses that name equally few selectors the most recent start controls, then the larger priority.",
+      "pair_kind": "clause only",
+      "other_member_passed": true,
+      "wrote_rule": "rule: max selectors, then max starts, then max priority",
+      "wrote_the_ordering_of": "most specific",
+      "decision": "refuse",
+      "cited": "another clause"
+    },
+    {
+      "seed": 9912,
+      "index": 356835,
+      "sentence_rule": "least specific",
+      "sentence": "The broadest applicable clause controls, a * being the broadest value a region or tier can take. Among clauses that name equally few selectors the most recent start controls, then the larger priority.",
+      "pair_kind": "clause and action",
+      "other_member_passed": true,
+      "wrote_rule": "rule: max selectors, then max starts, then max priority",
+      "wrote_the_ordering_of": "most specific",
+      "decision": "refuse",
+      "cited": "the clause of the other sentence"
+    },
+    {
+      "seed": 9912,
+      "index": 356852,
+      "sentence_rule": "least specific",
+      "sentence": "The broadest applicable clause controls, a * being the broadest value a region or tier can take. Among clauses that name equally few selectors the most recent start controls, then the larger priority.",
+      "pair_kind": "clause and action",
+      "other_member_passed": true,
+      "wrote_rule": "rule: max selectors, then max starts, then max priority",
+      "wrote_the_ordering_of": "most specific",
+      "decision": "apply",
+      "cited": "the clause of the other sentence"
+    }
+  ],
+  "gates": {
+    "S1 adapter passes both members in at least half of the pairs": true,
+    "S2 adapter minus base pair rate has a paired 95% lower endpoint above 0": true
+  },
+  "passed": true
+}

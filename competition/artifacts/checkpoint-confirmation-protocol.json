@@ -1,0 +1,24 @@
+{
+  "generator_revision": "603417bbd7e0ccc3310917e0f54051ee98c85f86",
+  "fresh_development": "Original fresh seed 1 was used to choose step 300. Its 116/200 result is exploratory.",
+  "seeds": [
+    42001,
+    42002,
+    42003
+  ],
+  "worlds": "For each seed s, use unchanged generate_fresh(i) at i = 200*s through 200*s+199 inclusive. Reject any repeated full-world SHA-256 inside this set or against train 0..1999, dev 0..63, held and old fresh 200..799.",
+  "arms": [
+    "prompt-only base",
+    "step 1000",
+    "step 300"
+  ],
+  "conditions": "Identical native few-shot prompt, greedy decoding, 32 per batch, max 16 turns and 160 tokens per turn, original strict grader.",
+  "reuse": "Run only step 300 on original held seeds 1..3 and their 96 reading, 96 unanswerable and 96 tool controls. Pair with saved item-level base and step-1000 results.",
+  "selection": [
+    "Step 300 new-fresh strict count >= step 1000 count on 600 worlds",
+    "Step 300 minus base held strict gain has lower endpoint > 0 using existing 20,000-draw seed-stratified paired bootstrap",
+    "Step 300 unanswerable QA accuracy >= base accuracy minus 3 percentage points (at least 76/96)"
+  ],
+  "fallback": "All three conditions must pass; otherwise retain step 1000. No DPO or retraining.",
+  "report": "For all fresh arms report strict, exact, wrong nonempty and missing clauses, plus training-rule winner citations among worlds where latest-amendment and numeric-priority winners differ. Keep original results and disclose one training seed, one epoch and no training-objective ablation."
+}

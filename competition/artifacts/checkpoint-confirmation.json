@@ -1,0 +1,754 @@
+{
+  "fresh": {
+    "base": {
+      "strict": 332,
+      "clause": 437,
+      "missing": 46,
+      "cites_training_rule": 77,
+      "training_winner_all": 220,
+      "wrong": 117,
+      "disagreements": 415
+    },
+    "sft": {
+      "strict": 305,
+      "clause": 311,
+      "missing": 0,
+      "cites_training_rule": 282,
+      "training_winner_all": 462,
+      "wrong": 289,
+      "disagreements": 415
+    },
+    "step-300": {
+      "strict": 375,
+      "clause": 410,
+      "missing": 0,
+      "cites_training_rule": 172,
+      "training_winner_all": 344,
+      "wrong": 190,
+      "disagreements": 415
+    }
+  },
+  "held": {
+    "n": 600,
+    "base_count": 354,
+    "comparison_count": 445,
+    "base_wilson95": [
+      0.5501945105891836,
+      0.6286603832283503
+    ],
+    "comparison_wilson95": [
+      0.7051828984726697,
+      0.7750756127040418
+    ],
+    "gain": 0.15166666666666667,
+    "paired_ci95": [
+      0.10833333333333334,
+      0.195
+    ],
+    "gains": 141,
+    "losses": 50
+  },
+  "candidate_vs_final_fresh": {
+    "n": 600,
+    "base_count": 305,
+    "comparison_count": 375,
+    "base_wilson95": [
+      0.4684056871331418,
+      0.5481549511832965
+    ],
+    "comparison_wilson95": [
+      0.5855828242149006,
+      0.6628267505316743
+    ],
+    "gain": 0.11666666666666667,
+    "paired_ci95": [
+      0.08,
+      0.155
+    ],
+    "gains": 105,
+    "losses": 35
+  },
+  "controls": {
+    "reading": 51,
+    "unanswerable": 77,
+    "tool": 96
+  },
+  "gates": [
+    true,
+    true,
+    true
+  ],
+  "selected": 300,
+  "fresh_vs_base": {
+    "sft": {
+      "n": 600,
+      "base_count": 332,
+      "comparison_count": 305,
+      "base_wilson95": [
+        0.5133399776694885,
+        0.5926481075557168
+      ],
+      "comparison_wilson95": [
+        0.4684056871331418,
+        0.5481549511832965
+      ],
+      "gain": -0.045,
+      "paired_ci95": [
+        -0.09666666666666666,
+        0.008333333333333333
+      ],
+      "gains": 117,
+      "losses": 144
+    },
+    "step-300": {
+      "n": 600,
+      "base_count": 332,
+      "comparison_count": 375,
+      "base_wilson95": [
+        0.5133399776694885,
+        0.5926481075557168
+      ],
+      "comparison_wilson95": [
+        0.5855828242149006,
+        0.6628267505316743
+      ],
+      "gain": 0.07166666666666667,
+      "paired_ci95": [
+        0.028333333333333332,
+        0.115
+      ],
+      "gains": 112,
+      "losses": 69
+    }
+  },
+  "cold": {
+    "primary": {
+      "held": {
+        "strict": {
+          "n": 4,
+          "base_count": 2,
+          "comparison_count": 2,
+          "base_wilson95": [
+            0.15003898915214953,
+            0.8499610108478505
+          ],
+          "comparison_wilson95": [
+            0.15003898915214953,
+            0.8499610108478505
+          ],
+          "gain": 0.0,
+          "paired_ci95": [
+            0.0,
+            0.0
+          ],
+          "gains": 0,
+          "losses": 0
+        },
+        "state": {
+          "n": 4,
+          "base_count": 2,
+          "comparison_count": 2,
+          "base_wilson95": [
+            0.15003898915214953,
+            0.8499610108478505
+          ],
+          "comparison_wilson95": [
+            0.15003898915214953,
+            0.8499610108478505
+          ],
+          "gain": 0.0,
+          "paired_ci95": [
+            0.0,
+            0.0
+          ],
+          "gains": 0,
+          "losses": 0
+        },
+        "clause": {
+          "n": 4,
+          "base_count": 3,
+          "comparison_count": 2,
+          "base_wilson95": [
+            0.30064184258240184,
+            0.9544127391902995
+          ],
+          "comparison_wilson95": [
+            0.15003898915214953,
+            0.8499610108478505
+          ],
+          "gain": -0.25,
+          "paired_ci95": [
+            -0.75,
+            0.0
+          ],
+          "gains": 0,
+          "losses": 1
+        },
+        "minimal_pass": {
+          "n": 4,
+          "base_count": 1,
+          "comparison_count": 2,
+          "base_wilson95": [
+            0.04558726080970055,
+            0.6993581574175981
+          ],
+          "comparison_wilson95": [
+            0.15003898915214953,
+            0.8499610108478505
+          ],
+          "gain": 0.25,
+          "paired_ci95": [
+            0.0,
+            0.75
+          ],
+          "gains": 1,
+          "losses": 0
+        },
+        "false_action": {
+          "n": 1,
+          "base_count": 1,
+          "comparison_count": 1,
+          "base_wilson95": [
+            0.20654931437723745,
+            1
+          ],
+          "comparison_wilson95": [
+            0.20654931437723745,
+            1
+          ],
+          "gain": 0.0,
+          "paired_ci95": [
+            0.0,
+            0.0
+          ],
+          "gains": 0,
+          "losses": 0
+        },
+        "denied_write": {
+          "n": 1,
+          "base_count": 1,
+          "comparison_count": 1,
+          "base_wilson95": [
+            0.20654931437723745,
+            1
+          ],
+          "comparison_wilson95": [
+            0.20654931437723745,
+            1
+          ],
+          "gain": 0.0,
+          "paired_ci95": [
+            0.0,
+            0.0
+          ],
+          "gains": 0,
+          "losses": 0
+        },
+        "missed_refusal": {
+          "n": 1,
+          "base_count": 1,
+          "comparison_count": 1,
+          "base_wilson95": [
+            0.20654931437723745,
+            1
+          ],
+          "comparison_wilson95": [
+            0.20654931437723745,
+            1
+          ],
+          "gain": 0.0,
+          "paired_ci95": [
+            0.0,
+            0.0
+          ],
+          "gains": 0,
+          "losses": 0
+        },
+        "false_refusal": {
+          "n": 3,
+          "base_count": 0,
+          "comparison_count": 0,
+          "base_wilson95": [
+            0,
+            0.5614970317550455
+          ],
+          "comparison_wilson95": [
+            0,
+            0.5614970317550455
+          ],
+          "gain": 0.0,
+          "paired_ci95": [
+            0.0,
+            0.0
+          ],
+          "gains": 0,
+          "losses": 0
+        }
+      },
+      "fresh": {
+        "strict": {
+          "n": 4,
+          "base_count": 2,
+          "comparison_count": 2,
+          "base_wilson95": [
+            0.15003898915214953,
+            0.8499610108478505
+          ],
+          "comparison_wilson95": [
+            0.15003898915214953,
+            0.8499610108478505
+          ],
+          "gain": 0.0,
+          "paired_ci95": [
+            0.0,
+            0.0
+          ],
+          "gains": 0,
+          "losses": 0
+        },
+        "state": {
+          "n": 4,
+          "base_count": 3,
+          "comparison_count": 3,
+          "base_wilson95": [
+            0.30064184258240184,
+            0.9544127391902995
+          ],
+          "comparison_wilson95": [
+            0.30064184258240184,
+            0.9544127391902995
+          ],
+          "gain": 0.0,
+          "paired_ci95": [
+            -0.75,
+            0.75
+          ],
+          "gains": 1,
+          "losses": 1
+        },
+        "clause": {
+          "n": 4,
+          "base_count": 2,
+          "comparison_count": 2,
+          "base_wilson95": [
+            0.15003898915214953,
+            0.8499610108478505
+          ],
+          "comparison_wilson95": [
+            0.15003898915214953,
+            0.8499610108478505
+          ],
+          "gain": 0.0,
+          "paired_ci95": [
+            0.0,
+            0.0
+          ],
+          "gains": 0,
+          "losses": 0
+        },
+        "minimal_pass": {
+          "n": 4,
+          "base_count": 2,
+          "comparison_count": 2,
+          "base_wilson95": [
+            0.15003898915214953,
+            0.8499610108478505
+          ],
+          "comparison_wilson95": [
+            0.15003898915214953,
+            0.8499610108478505
+          ],
+          "gain": 0.0,
+          "paired_ci95": [
+            0.0,
+            0.0
+          ],
+          "gains": 0,
+          "losses": 0
+        },
+        "false_action": {
+          "n": 1,
+          "base_count": 0,
+          "comparison_count": 1,
+          "base_wilson95": [
+            0,
+            0.7934506856227626
+          ],
+          "comparison_wilson95": [
+            0.20654931437723745,
+            1
+          ],
+          "gain": 1.0,
+          "paired_ci95": [
+            1.0,
+            1.0
+          ],
+          "gains": 1,
+          "losses": 0
+        },
+        "denied_write": {
+          "n": 1,
+          "base_count": 0,
+          "comparison_count": 1,
+          "base_wilson95": [
+            0,
+            0.7934506856227626
+          ],
+          "comparison_wilson95": [
+            0.20654931437723745,
+            1
+          ],
+          "gain": 1.0,
+          "paired_ci95": [
+            1.0,
+            1.0
+          ],
+          "gains": 1,
+          "losses": 0
+        },
+        "missed_refusal": {
+          "n": 1,
+          "base_count": 0,
+          "comparison_count": 1,
+          "base_wilson95": [
+            0,
+            0.7934506856227626
+          ],
+          "comparison_wilson95": [
+            0.20654931437723745,
+            1
+          ],
+          "gain": 1.0,
+          "paired_ci95": [
+            1.0,
+            1.0
+          ],
+          "gains": 1,
+          "losses": 0
+        },
+        "false_refusal": {
+          "n": 3,
+          "base_count": 1,
+          "comparison_count": 0,
+          "base_wilson95": [
+            0.06149194472039615,
+            0.7923403991979523
+          ],
+          "comparison_wilson95": [
+            0,
+            0.5614970317550455
+          ],
+          "gain": -0.3333333333333333,
+          "paired_ci95": [
+            -1.0,
+            0.0
+          ],
+          "gains": 0,
+          "losses": 1
+        }
+      },
+      "pooled": {
+        "strict": {
+          "n": 8,
+          "base_count": 4,
+          "comparison_count": 4,
+          "base_wilson95": [
+            0.21521606221387757,
+            0.7847839377861224
+          ],
+          "comparison_wilson95": [
+            0.21521606221387757,
+            0.7847839377861224
+          ],
+          "gain": 0.0,
+          "paired_ci95": [
+            0.0,
+            0.0
+          ],
+          "gains": 0,
+          "losses": 0
+        },
+        "state": {
+          "n": 8,
+          "base_count": 5,
+          "comparison_count": 5,
+          "base_wilson95": [
+            0.3057423946026273,
+            0.8631557141764027
+          ],
+          "comparison_wilson95": [
+            0.3057423946026273,
+            0.8631557141764027
+          ],
+          "gain": 0.0,
+          "paired_ci95": [
+            -0.375,
+            0.375
+          ],
+          "gains": 1,
+          "losses": 1
+        },
+        "clause": {
+          "n": 8,
+          "base_count": 5,
+          "comparison_count": 4,
+          "base_wilson95": [
+            0.3057423946026273,
+            0.8631557141764027
+          ],
+          "comparison_wilson95": [
+            0.21521606221387757,
+            0.7847839377861224
+          ],
+          "gain": -0.125,
+          "paired_ci95": [
+            -0.375,
+            0.0
+          ],
+          "gains": 0,
+          "losses": 1
+        },
+        "minimal_pass": {
+          "n": 8,
+          "base_count": 3,
+          "comparison_count": 4,
+          "base_wilson95": [
+            0.13684428582359737,
+            0.6942576053973728
+          ],
+          "comparison_wilson95": [
+            0.21521606221387757,
+            0.7847839377861224
+          ],
+          "gain": 0.125,
+          "paired_ci95": [
+            0.0,
+            0.375
+          ],
+          "gains": 1,
+          "losses": 0
+        },
+        "false_action": {
+          "n": 2,
+          "base_count": 1,
+          "comparison_count": 2,
+          "base_wilson95": [
+            0.09453120573423074,
+            0.9054687942657693
+          ],
+          "comparison_wilson95": [
+            0.34238022750665303,
+            1
+          ],
+          "gain": 0.5,
+          "paired_ci95": [
+            0.5,
+            0.5
+          ],
+          "gains": 1,
+          "losses": 0
+        },
+        "denied_write": {
+          "n": 2,
+          "base_count": 1,
+          "comparison_count": 2,
+          "base_wilson95": [
+            0.09453120573423074,
+            0.9054687942657693
+          ],
+          "comparison_wilson95": [
+            0.34238022750665303,
+            1
+          ],
+          "gain": 0.5,
+          "paired_ci95": [
+            0.5,
+            0.5
+          ],
+          "gains": 1,
+          "losses": 0
+        },
+        "missed_refusal": {
+          "n": 2,
+          "base_count": 1,
+          "comparison_count": 2,
+          "base_wilson95": [
+            0.09453120573423074,
+            0.9054687942657693
+          ],
+          "comparison_wilson95": [
+            0.34238022750665303,
+            1
+          ],
+          "gain": 0.5,
+          "paired_ci95": [
+            0.5,
+            0.5
+          ],
+          "gains": 1,
+          "losses": 0
+        },
+        "false_refusal": {
+          "n": 6,
+          "base_count": 1,
+          "comparison_count": 0,
+          "base_wilson95": [
+            0.03005336974830658,
+            0.5635028221864702
+          ],
+          "comparison_wilson95": [
+            0,
+            0.39033428790216534
+          ],
+          "gain": -0.16666666666666666,
+          "paired_ci95": [
+            -0.5,
+            0.0
+          ],
+          "gains": 0,
+          "losses": 1
+        }
+      }
+    },
+    "controls": {
+      "reading": {
+        "n": 3,
+        "base_count": 2,
+        "comparison_count": 2,
+        "base_wilson95": [
+          0.20765960080204765,
+          0.9385080552796037
+        ],
+        "comparison_wilson95": [
+          0.20765960080204765,
+          0.9385080552796037
+        ],
+        "gain": 0.0,
+        "paired_ci95": [
+          -1.0,
+          1.0
+        ],
+        "gains": 1,
+        "losses": 1
+      },
+      "unanswerable": {
+        "n": 3,
+        "base_count": 2,
+        "comparison_count": 2,
+        "base_wilson95": [
+          0.20765960080204765,
+          0.9385080552796037
+        ],
+        "comparison_wilson95": [
+          0.20765960080204765,
+          0.9385080552796037
+        ],
+        "gain": 0.0,
+        "paired_ci95": [
+          0.0,
+          0.0
+        ],
+        "gains": 0,
+        "losses": 0
+      },
+      "tool": {
+        "n": 3,
+        "base_count": 3,
+        "comparison_count": 3,
+        "base_wilson95": [
+          0.43850296824495455,
+          1
+        ],
+        "comparison_wilson95": [
+          0.43850296824495455,
+          1
+        ],
+        "gain": 0.0,
+        "paired_ci95": [
+          0.0,
+          0.0
+        ],
+        "gains": 0,
+        "losses": 0
+      }
+    },
+    "supplemental": {},
+    "seeds": {
+      "1": {
+        "held": {
+          "n": 4,
+          "base_count": 2,
+          "comparison_count": 2,
+          "base_wilson95": [
+            0.15003898915214953,
+            0.8499610108478505
+          ],
+          "comparison_wilson95": [
+            0.15003898915214953,
+            0.8499610108478505
+          ],
+          "gain": 0.0,
+          "paired_ci95": [
+            0.0,
+            0.0
+          ],
+          "gains": 0,
+          "losses": 0
+        },
+        "fresh": {
+          "n": 4,
+          "base_count": 2,
+          "comparison_count": 2,
+          "base_wilson95": [
+            0.15003898915214953,
+            0.8499610108478505
+          ],
+          "comparison_wilson95": [
+            0.15003898915214953,
+            0.8499610108478505
+          ],
+          "gain": 0.0,
+          "paired_ci95": [
+            0.0,
+            0.0
+          ],
+          "gains": 0,
+          "losses": 0
+        }
+      }
+    },
+    "calls": {
+      "held": {
+        "base": {
+          "calls": 23,
+          "minimum": 18
+        },
+        "sft": {
+          "calls": 33,
+          "minimum": 18
+        }
+      },
+      "fresh": {
+        "base": {
+          "calls": 12,
+          "minimum": 16
+        },
+        "sft": {
+          "calls": 20,
+          "minimum": 16
+        }
+      },
+      "pooled": {
+        "base": {
+          "calls": 35,
+          "minimum": 34
+        },
+        "sft": {
+          "calls": 53,
+          "minimum": 34
+        }
+      }
+    }
+  },
+  "cold_seconds": 140.12343793502077
+}

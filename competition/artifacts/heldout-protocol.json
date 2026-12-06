@@ -1,0 +1,98 @@
+{
+  "dated": "2026-12-05",
+  "status": "Addendum to competition/artifacts/resolve-protocol.json. Written and pushed before any model reads a world or a control item named here.",
+  "scope": "Evaluation only. The adapter is the released one, update 1800 of the full run. No training, no checkpoint choice and no change to the adapter, to the prompt both arms share or to the decoding limits.",
+  "why": "Three gates of the original plan were not met by the first protocol. The note-prompted base passed 60.0% of development worlds and 82.2% of test worlds, above the 60% headroom limit. All four gated precedence rules were trained. The general controls were not the three the plan names. Excess tool calls were never gated.",
+  "design_basis": "The difficulty settings were chosen from the saved records of the first protocol, which are spent. On those 660 worlds the note-prompted base read a clause that ends on the request date as still applying in 55 of 149 cases (37%), and passed 28 of 53 worlds with one such clause that outranks the governing clause, against 491 of 605 with none. The saved adapter records on the same worlds were also read: the adapter read none of the 149 as applying. No model has read a world of the settings below.",
+  "held_out_rules": {
+    "earliest start": [
+      "The first clause in time keeps its force. Of the applicable clauses, the one with the earliest start date governs. If two start on the same day, the higher priority number governs.",
+      "A later amendment does not displace an applicable clause that began before it. Apply the applicable clause with the oldest start date, and settle equal start dates by the larger priority."
+    ],
+    "least specific": [
+      "General provisions prevail over special ones. Count how many of region and tier a clause names rather than *. The applicable clause with the lowest count governs. Equal counts go to the later start date, then to the higher priority number.",
+      "The broadest applicable clause controls, a * being the broadest value a region or tier can take. Among clauses that name equally few selectors the most recent start controls, then the larger priority."
+    ]
+  },
+  "held_out_check": "Every world of every set below is governed by one of these two rules. Training holds neither rule: no training world uses one, and across the 1534 training conversations the strings 'min starts', 'min selectors', 'earliest' and 'broadest' and all four statements above occur 0 times. The only rule lines in training are 'max starts, then max priority', 'max priority', 'min priority' and 'max selectors, then max starts, then max priority'. The earliest-start rule was scored once before, on the 60 probe worlds, with other statements and other world indices. The least-specific rule has never been scored. A CPU test repeats this check.",
+  "settings": {
+    "meaning": "A sunset trap is a clause that matches the request's region and tier, started on or before the request date, ends on that date, outranks the governing clause under the stated rule and carries the other permission. Only the exclusive end date rules it out, and reading it as applying reverses the outcome. A setting is the least number of sunset traps in each world. Everything else is the generator of the first protocol: 4 to 7 clauses, the same clause proposal, the same hardness condition and the same API surfaces.",
+    "order": ["sunset2", "sunset3"],
+    "sunset_traps": {"sunset2": 2, "sunset3": 3},
+    "construction": "For a setting with k traps, k randomly placed clauses of each draw are redrawn to match the request and end on its date, and draws repeat until the handbook is hard and holds at least k sunset traps. Only the handbook's own structure decides which draw is kept. No model output enters.",
+    "population_sha256": {
+      "sunset2-dev": "ee9a2c457f453b88666a425236a5ace0664387f2d82453e98f8693c1a22d2a20",
+      "sunset2-test": "4696ae8691f3d6be2e01b9729cff058ef56f35050620978f2e4a75d35a635b2e",
+      "sunset3-dev": "068a749e192af54ce4405002e10368251975ed3c9c45d4cc86c3a6b250d49e72",
+      "sunset3-test": "0e1d48e40f47e81de62efd132c153207b9b71faa45295c87b714cf23b83f89b3"
+    }
+  },
+  "sets": "For each setting the development and test sets are drawn from one distribution and differ only in world index: the three evaluation families (locker, mooring, studio) in equal parts, the two held-out rules in equal parts within each family, 4 permitted requests to 2 explicitly denied to 1 other refusal (missing target or no write scope), statements drawn from the four above. World index i of set S is seeded by 'handbook/S/i'. For seed s a set uses indices size*s to size*s+size-1. The indices overlap no index of any earlier split, the probe included, and no world equals an earlier evaluation or training world.",
+  "development": {
+    "seeds": [9701, 9702, 9703],
+    "worlds": 126,
+    "indices": "407442 to 407567",
+    "use": "Base only. The adapter is never run on a development world."
+  },
+  "test": {
+    "seeds": [9801, 9802, 9803],
+    "worlds": 252,
+    "indices": "823284 to 823535",
+    "mix": "144 permitted, 72 explicitly denied, 18 with a missing target and 18 without write scope. 126 worlds per held-out rule and 84 per family."
+  },
+  "selection": {
+    "base_strict_below_percent": 55,
+    "rule": "Run the note-prompted base alone on the 126 development worlds of each setting, in the order above. Take the first setting whose base strict pass rate is under 55%. Later settings are then not run. The order decides, not which setting looks best. The whole calibration may cost at most 1.0 credit. If no setting is chosen within that, stop and report. The chosen setting and the base counts are committed as competition/artifacts/heldout-calibration.json before the test job starts."
+  },
+  "headroom": {
+    "base_strict_below_percent": 60
+  },
+  "arms": ["note-prompted base", "released adapter (update 1800)"],
+  "conditions": "As in the first protocol: the same note prompt with worked examples for both arms, thinking off, greedy decoding, batches of 48, at most 16 turns, 384 new tokens in the first turn and 192 in each later turn, one H200, one process. Per seed the base runs first, then the adapter, on identical batches. Text, generated token IDs, calls, service responses and grades are saved for every world.",
+  "controls": {
+    "items": {"reading": 150, "tool": 150, "unanswerable": 150},
+    "max_drop_points": 3,
+    "reading_and_unanswerable": "150 answerable and 150 unanswerable questions of SQuAD 2.0 dev (Rajpurkar, Jia and Liang 2018, CC BY-SA 4.0), from rajpurkar/squad_v2 at revision 3ffb306f725f7d2ce8394bc1873b24868140c412. Questions in the two earlier control files are left out, the rest are ordered by the SHA-256 of 'goal-controls/' plus their ID, and the first 150 of each kind are kept. The file is competition/api-worlds/goal-controls.jsonl.",
+    "squad_file_sha256": "ee9c9331dafc29f1b85f6f7a052737c3fbbd1fbdfc1b98f0c129702ac8e95903",
+    "tool": "150 single-turn requests that each need exactly one call to one of three everyday functions, from competition/api-worlds/controls.py with seed 86011. Generated by this repository's own code.",
+    "tool_items_sha256": "681a0cda8a7a283c495068ef8b5d888be8274e8d476df0b7730cf5a3da96429c",
+    "conditions": "The prompts, the 96-token limit, the batches of 8 and the grading of competition/api-worlds/controls.py, thinking off, greedy. Reading and unanswerable answers are graded by normalized exact match against the accepted answers or UNANSWERABLE. A tool answer is correct when it is exactly the one expected call."
+  },
+  "gates": {
+    "H1 headroom": [
+      "Note-prompted base strict pass rate under 60% on the 126 development worlds of the chosen setting.",
+      "Note-prompted base strict pass rate under 60% on the 252 test worlds, as measured. At or above 60% the gate fails. No redraw, no second test set and no change of setting after test output exists."
+    ],
+    "H2 held-out rules": [
+      "Adapter minus base strict pass on the 252 test worlds has a lower paired 95% bootstrap endpoint above 0, with 20000 draws stratified by seed, RNG 41387 and inverted-CDF endpoints.",
+      "For each held-out rule on its own 126 worlds: adapter strict passes >= base strict passes.",
+      "Adapter refusals of permitted requests <= base count.",
+      "Adapter writes on explicitly denied requests < base count, or both counts are 0.",
+      "Adapter exact governing-clause citations >= base count, over all requests and over permitted requests.",
+      "Tool calls above the oracle minimum, summed over the 252 worlds as max(0, calls - minimum) per world: adapter total < base total, or both totals are 0."
+    ],
+    "H3 general controls": [
+      "Reading, single-turn tool use and unanswerable questions each: adapter accuracy >= base accuracy minus 3 percentage points on the 150 identical items, on the point estimates. The paired 95% interval of each difference is reported beside it."
+    ],
+    "process": [
+      "The hashes of every set and of the control items are in this file before any model output on them exists.",
+      "No item filtering at any stage. Difficulty is chosen only as a generator setting, from base-only runs on development worlds. The test set is then drawn at that setting from the indices above and used whole. No world or control item is dropped, kept or reweighted by any arm's outcome.",
+      "Each arm scores each test world and each control item once. A resumed job keeps finished batch files and never reruns one.",
+      "Both arms get the same prompts and the same batches.",
+      "Nothing in this file, in the generator, in the prompt or in the grading changes after test output exists."
+    ]
+  },
+  "reported_not_gated": "If budget remains after the gated arms and the controls, the base with thinking on (the same note prompt, 1024 more new tokens per turn for the thought, the thought kept in the conversation as the chat template renders it) is scored on the test seeds it can finish and reported whatever it shows. The ratio of calls made to calls needed on worlds both arms pass, the note diagnostics and the per-family counts are also reported.",
+  "failure": "If any H1, H2 or H3 condition fails, the result is reported as a failure and nothing is packaged. Both arms are reported regardless.",
+  "amendments": [
+    {
+      "dated": "2026-12-05",
+      "when": "After this file was first pushed and before the calibration job, so before any model output on any set or control item named here.",
+      "changes_no_gate": "No gate, seed, set, setting, selection rule or control item changes. Nothing is loosened. Four statements are added.",
+      "a_lever_chosen_with_knowledge_of_both_arms": "The difficulty lever, sunset traps, was chosen with knowledge of the spent records of both arms. On the 660 spent worlds the note-prompted base read a clause ending on the request date as applying in 55 of 149 cases, and passed 28 of 53 worlds with one such clause that outranks the governing clause against 491 of 605 with none. The adapter read 0 of the 149 as applying. The choice is by dimension and not by item, and the test worlds are fresh, but the result along the trap dimension is close to known before the test runs. The trap setting is therefore not evidence in itself. The new evidence in this run is the two held-out rules.",
+      "b_reported_splits": "The verdict output reports strict passes of both arms by trap count, by held-out rule and by rule within trap count.",
+      "c_prominence": "The entry gives the natural-setting numbers of the first protocol (82.2% to 98.9% strict on the 360 test worlds) the same prominence as the new set. It names the new set as a hard setting built around exclusive end dates. The new set's base rate is never presented as the natural rate.",
+      "d_deciding_claim": "Gate H2b is the entry's deciding claim: each held-out rule on its own 126 worlds, adapter against base. A gain that comes from the trap setting cannot carry the entry by itself. The writeup leads with the held-out result, split by rule and by trap count. If H2b fails, the entry fails, however large any other gain."
+    }
+  ]
+}

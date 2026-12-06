@@ -1,0 +1,2 @@
+609af8a04e0d679dada2741405e8d40e6c6876c02623690c03e3b33b361f8c3c  competition/api-worlds/corrected-sft.yaml
+The YAML was committed after training in abe74d40. It matches the settings emitted by train-corrected.py at 41fd165c with the pinned base and run directories expressed as portable paths. The original training receipt is preserved.

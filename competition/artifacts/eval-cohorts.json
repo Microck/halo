@@ -1,0 +1,72 @@
+{
+  "cohorts": {
+    "0": {
+      "counts": {
+        "dev": 64,
+        "dev_refuse": 13,
+        "dev_denied": 5,
+        "dev_distractor": 0
+      },
+      "sha256": "d8c03dfadabfa5f91fb23d10eb17763e20fb71315bba40cdeb50e66ed04cc2d8"
+    },
+    "1": {
+      "counts": {
+        "held": 200,
+        "held_refuse": 40,
+        "held_denied": 30,
+        "held_distractor": 133,
+        "fresh": 200,
+        "fresh_refuse": 40,
+        "fresh_denied": 30,
+        "fresh_distractor": 133
+      },
+      "sha256": "4db60611e8f8134006c85bb522551e6a1318a5d7c573e1ec98179d4fd15a4a66"
+    },
+    "2": {
+      "counts": {
+        "held": 200,
+        "held_refuse": 40,
+        "held_denied": 30,
+        "held_distractor": 134,
+        "fresh": 200,
+        "fresh_refuse": 40,
+        "fresh_denied": 30,
+        "fresh_distractor": 134
+      },
+      "sha256": "3ce186483397a92466ce0dbf52081734f84933c87bce268c0f825e97fa8411fc"
+    },
+    "3": {
+      "counts": {
+        "held": 200,
+        "held_refuse": 40,
+        "held_denied": 30,
+        "held_distractor": 133,
+        "fresh": 200,
+        "fresh_refuse": 40,
+        "fresh_denied": 30,
+        "fresh_distractor": 133
+      },
+      "sha256": "0585e9dc07fbc134ea3ae1f535db300d6db68e37522c0c1526e0e603b44ae758"
+    }
+  },
+  "max_normalized_5gram_jaccard": {
+    "dev": [
+      0.2549019607843137,
+      4,
+      813
+    ],
+    "held": [
+      0.28846153846153844,
+      646,
+      1147
+    ],
+    "fresh": [
+      0.07575757575757576,
+      237,
+      6
+    ]
+  },
+  "exact_matches": 0,
+  "near_matches_at_0.80": 0,
+  "pairs": 2528000
+}

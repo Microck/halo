@@ -1,0 +1,30 @@
+{
+  "pilot": {
+    "rows": 605,
+    "input_tokens": 1128379,
+    "supervised_tokens": 84128,
+    "max_length": 2598,
+    "sha256": "24fb389f61f341da50dea18a43cb337608f90ef0e4011be92f6e4637888f4456",
+    "overlap": {
+      "training_worlds": 516,
+      "evaluation_worlds": 660,
+      "exact_matches": 0,
+      "max_fivegram_jaccard": 0.1625,
+      "evaluation_population_sha256": "df311afd86a67c56292e629de43312b8e927bdf7a94c9f3cd4081cc417b2cf36"
+    }
+  },
+  "full": {
+    "rows": 1802,
+    "input_tokens": 3377627,
+    "supervised_tokens": 255400,
+    "max_length": 2748,
+    "sha256": "06dfa6026c292958933d8195872797a78fe97eaefe1b7bd077b5be29ff3793ef",
+    "overlap": {
+      "training_worlds": 1534,
+      "evaluation_worlds": 660,
+      "exact_matches": 0,
+      "max_fivegram_jaccard": 0.189873417721519,
+      "evaluation_population_sha256": "df311afd86a67c56292e629de43312b8e927bdf7a94c9f3cd4081cc417b2cf36"
+    }
+  }
+}

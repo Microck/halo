@@ -1,42 +1,29 @@
-# Submission
+# Reading dated policy rules on unseen API handbooks
 
-<!-- One page at most. This file says in words what submission.yaml says in fields, so keep the two in step:
-update this file in the same commit as the manifest, and state no number here that the manifest does not hold. -->
+Track `ft-gemma`, `google/gemma-4-26B-A4B-it`. Public-fork branch `ft/gemma-policy-v2-release`. Team lead @Microck.
 
-## Track
+In the preregistered instruction-swap test, changing only the rule sentence changed which clause governed the request. The base passed both readings of 8/72 handbooks; the adapter passed 67/72. Each of four scripts that ignored the sentence passed 0/72. An otherwise perfect reader choosing an ordering at random for each reading would pass about 18/72 pairs in expectation.
 
-- Track: <!-- for example opt-gemma or ft-gpt-oss -->
-- Model: <!-- its Hub ID, for example openai/gpt-oss-20b: the same value as extra.model in submission.yaml -->
-- Category (optimization tracks): <!-- data-processing | tokenization | sft-step-time | async-rl | weight-sync | other -->
-- Reference row (optimization tracks): <!-- the row ID, the same value as extra.reference_row in submission.yaml -->
-- Best-use tracks: <!-- modal, baseten, nebius, openrouter, firecrawl, lovable, white-circle, or none -->
-- Team lead: <!-- @github-handle -->
-- Branch of the public fork that holds the final code: <!-- for example work -->
+On 252 hard worlds under rules held out from adapter training, the base passed 65/252 and the adapter passed 235/252. A script that never read the rule sentence passed 250/252. The held-out score alone does not establish that the adapter followed the sentence.
 
-## What changed and why
+[Swap scores](artifacts/swap-scores.json) · [Held-out scores](artifacts/heldout-scores.json)
 
-<!-- Three to six sentences: what you changed, where in Halo, and why it is better. -->
+Halo trained an attention LoRA adapter to write a short policy-resolution note before its first API action. The base and adapter read the same prompt with thinking off. The swap result covers two rules on synthetic handbooks. It does not establish transfer to a real service or an advantage over a base model with thinking on. The run reused Gemma, SQuAD 2.0, GSM8K, MMLU Global Facts and IFEval.
 
-## Result
+## Reproduce the paired check
 
-<!-- The headline number without and with your change, the unit, and the conditions that fix it: GPU type and
-count, model, sequence length, batch size, seed, repeats. Then one line per measured point, slowdowns included. -->
-
-## How to reproduce
+The short run scores the base and the adapter on the same eight development worlds.
 
 ```bash
-# the one command from run.command in submission.yaml
+d=$(mktemp -d /tmp/gemma-replay.XXXXXXXX) && hf download Microck/dated-api-policy-worlds-v2 --repo-type dataset --revision 9528d0458dec1b125470ee48dbf8d29d3727b522 --include 'replay/*' --local-dir "$d" && hf download Microck/gemma-dated-api-policy-v2 adapter_config.json adapter_model.safetensors --revision a37fd986f4996e79d588db52c490959693b478c1 --local-dir "$d/adapter" && python -EB "$d/replay/competition/api-worlds/resolve-eval.py" "$d/scores" "$d/adapter" --short
 ```
 
-<!-- GPUs it needs, the GPU type you measured on, and how many minutes it takes. -->
+[Full evaluation and rerun instructions](artifacts/evaluation-details.md)
 
-## What it builds on
+## Platforms used
 
-<!-- Anyone else's published work you reused, with links, or "nothing". The same entries as builds_on. -->
-
-## Limits
-
-<!-- Where it does not help, what it costs, what you did not test. -->
+- Hugging Face Jobs ran the pilot, the training run, every evaluation and the short replays, each on one H200 in the Halo image.
+- Lovable generated the results site and its interactive explorer from two build prompts and hosts it. This entry's results page and its 10 explorer points, each linked to its source file, were added as site content through the site's GitHub sync. [Results page](https://white-halo-results-atlas.lovable.app/ft-gemma).
 
 ## Acknowledgment
 

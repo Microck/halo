@@ -20,6 +20,8 @@ The `competition` branch of [Halo](https://github.com/whitecircle/halo) is where
 
 The [Competition Terms](https://whitecircle.com/halo/competition/terms.md) are the rules that bind.
 
+[Reproduce the dated-policy paired check](competition/SUBMISSION.md#reproduce-the-paired-check).
+
 ## Dates
 
 | When | What |

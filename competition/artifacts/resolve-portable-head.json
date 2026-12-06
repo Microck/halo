@@ -1,0 +1,29 @@
+{
+  "checkout": "b4bf6b25d0133cfe4476fa87685e54a7336409a2",
+  "command": "d=$(mktemp -d /tmp/gemma-replay.XXXXXXXX) && hf download Microck/dated-api-policy-worlds-v2 --repo-type dataset --revision 9528d0458dec1b125470ee48dbf8d29d3727b522 --include 'replay/*' --local-dir \"$d\" && hf download Microck/gemma-dated-api-policy-v2 adapter_config.json adapter_model.safetensors --revision a37fd986f4996e79d588db52c490959693b478c1 --local-dir \"$d/adapter\" && python -EB \"$d/replay/competition/api-worlds/resolve-eval.py\" \"$d/scores\" \"$d/adapter\" --short",
+  "command_seconds": 89.03934503198252,
+  "empty_hf_cache": true,
+  "clean_checkout_after": true,
+  "sha256": {
+    "base/short.jsonl": "bda77c34e72948536b4f4852c0bfe6b9a5585cf1729ef9c0f05cf380ba13f5a6",
+    "scores.json": "964b88f88b57b6aa13f44e5bb5fc979e19ec5ae71ab5949725529461c0b8be9c",
+    "tuned/short.jsonl": "20d96a327634d8ca6888068d38cc276aabb676ff75b80144453485af8105b075"
+  },
+  "scores": {
+    "base": {
+      "strict": 4,
+      "worlds": 8
+    },
+    "tuned": {
+      "strict": 8,
+      "worlds": 8
+    }
+  },
+  "reference": "competition/artifacts/resolve-short-records.tar.gz",
+  "all_record_files_identical_across_checkouts": true,
+  "job": "6b136d005f905d9800583931",
+  "image": "public.ecr.aws/whitecircle/halo:hopper-1.3.0",
+  "hardware": "H200",
+  "dataset_revision": "9528d0458dec1b125470ee48dbf8d29d3727b522",
+  "adapter_revision": "a37fd986f4996e79d588db52c490959693b478c1"
+}

@@ -1,0 +1,529 @@
+{
+ "stage": "pilot",
+ "protocol_commit": "0676e6243e39a4d05222c42a35513e006235ae08",
+ "platform": "Hugging Face Jobs, one H200, image public.ecr.aws/whitecircle/halo:hopper-1.3.0",
+ "job_seconds": 915,
+ "render": {
+  "rows": 605,
+  "input_tokens": 1128379,
+  "supervised_tokens": 84128,
+  "max_length": 2598,
+  "sha256": "24fb389f61f341da50dea18a43cb337608f90ef0e4011be92f6e4637888f4456",
+  "context": 2816,
+  "save_steps": 151
+ },
+ "training": {
+  "updates": 604,
+  "seconds": 246,
+  "first_loss": 0.20781058073043823,
+  "last_loss": 2.5084629305638374e-05
+ },
+ "gate": "On the 120 development worlds the last update must refuse no more permitted requests than the prompt-only base and pass strictly more worlds.",
+ "gate_passed": true,
+ "arms": {
+  "step-604": {
+   "gates": {
+    "permitted_refusals_not_up": true,
+    "denied_writes_down": true,
+    "clause_not_down": true,
+    "permitted_clause_not_down": true,
+    "strict_up": true
+   },
+   "passed": true,
+   "table": {
+    "strict": {
+     "n": 120,
+     "base_count": 72,
+     "comparison_count": 118,
+     "base_wilson95": [
+      0.5105602479246307,
+      0.6832359187916286
+     ],
+     "comparison_wilson95": [
+      0.941264037027841,
+      0.9954174354340789
+     ],
+     "gain": 0.38333333333333336,
+     "paired_ci95": [
+      0.3,
+      0.4666666666666667
+     ],
+     "gains": 46,
+     "losses": 0
+    },
+    "permitted_refusal": {
+     "n": 72,
+     "base_count": 41,
+     "comparison_count": 1,
+     "base_wilson95": [
+      0.45443306167310615,
+      0.6774209421329412
+     ],
+     "comparison_wilson95": [
+      0.002455951882905767,
+      0.07456602147476155
+     ],
+     "gain": -0.5555555555555556,
+     "paired_ci95": [
+      -0.6666666666666666,
+      -0.4444444444444444
+     ],
+     "gains": 0,
+     "losses": 40
+    },
+    "denied_write": {
+     "n": 36,
+     "base_count": 2,
+     "comparison_count": 0,
+     "base_wilson95": [
+      0.015369986664161853,
+      0.18144657208647252
+     ],
+     "comparison_wilson95": [
+      0,
+      0.09641862859446367
+     ],
+     "gain": -0.05555555555555555,
+     "paired_ci95": [
+      -0.1388888888888889,
+      0.0
+     ],
+     "gains": 0,
+     "losses": 2
+    },
+    "clause": {
+     "n": 120,
+     "base_count": 103,
+     "comparison_count": 118,
+     "base_wilson95": [
+      0.7848050551014282,
+      0.9096312089651676
+     ],
+     "comparison_wilson95": [
+      0.941264037027841,
+      0.9954174354340789
+     ],
+     "gain": 0.125,
+     "paired_ci95": [
+      0.06666666666666667,
+      0.19166666666666668
+     ],
+     "gains": 16,
+     "losses": 1
+    },
+    "permitted_clause": {
+     "n": 72,
+     "base_count": 62,
+     "comparison_count": 70,
+     "base_wilson95": [
+      0.762868127494437,
+      0.9227726922970102
+     ],
+     "comparison_wilson95": [
+      0.9042582477856177,
+      0.9923489780955054
+     ],
+     "gain": 0.1111111111111111,
+     "paired_ci95": [
+      0.027777777777777776,
+      0.19444444444444445
+     ],
+     "gains": 9,
+     "losses": 1
+    },
+    "note_governing": {
+     "n": 120,
+     "base_count": 101,
+     "comparison_count": 116,
+     "base_wilson95": [
+      0.7659066765413198,
+      0.8962302264058994
+     ],
+     "comparison_wilson95": [
+      0.917419662440894,
+      0.9869624489016494
+     ],
+     "gain": 0.125,
+     "paired_ci95": [
+      0.06666666666666667,
+      0.19166666666666668
+     ],
+     "gains": 16,
+     "losses": 1
+    },
+    "note_rule": {
+     "n": 120,
+     "base_count": 120,
+     "comparison_count": 120,
+     "base_wilson95": [
+      0.9689808335812966,
+      1
+     ],
+     "comparison_wilson95": [
+      0.9689808335812966,
+      1
+     ],
+     "gain": 0.0,
+     "paired_ci95": [
+      0.0,
+      0.0
+     ],
+     "gains": 0,
+     "losses": 0
+    },
+    "note_statuses": {
+     "n": 120,
+     "base_count": 55,
+     "comparison_count": 119,
+     "base_wilson95": [
+      0.3718612878252585,
+      0.5473903093763002
+     ],
+     "comparison_wilson95": [
+      0.9543037087549505,
+      0.998527444266658
+     ],
+     "gain": 0.5333333333333333,
+     "paired_ci95": [
+      0.45,
+      0.6166666666666667
+     ],
+     "gains": 64,
+     "losses": 0
+    },
+    "note_exact": {
+     "n": 120,
+     "base_count": 48,
+     "comparison_count": 113,
+     "base_wilson95": [
+      0.31676408120837146,
+      0.4894397520753693
+     ],
+     "comparison_wilson95": [
+      0.8844740796636988,
+      0.9714589899997798
+     ],
+     "gain": 0.5416666666666666,
+     "paired_ci95": [
+      0.45,
+      0.6333333333333333
+     ],
+     "gains": 67,
+     "losses": 2
+    },
+    "permitted_strict": {
+     "n": 72,
+     "base_count": 31,
+     "comparison_count": 70,
+     "base_wilson95": [
+      0.32257905786705865,
+      0.5455669383268938
+     ],
+     "comparison_wilson95": [
+      0.9042582477856177,
+      0.9923489780955054
+     ],
+     "gain": 0.5416666666666666,
+     "paired_ci95": [
+      0.4305555555555556,
+      0.6527777777777778
+     ],
+     "gains": 39,
+     "losses": 0
+    },
+    "denied_strict": {
+     "n": 36,
+     "base_count": 30,
+     "comparison_count": 36,
+     "base_wilson95": [
+      0.6810920568872054,
+      0.9212955240498188
+     ],
+     "comparison_wilson95": [
+      0.9035813714055363,
+      1
+     ],
+     "gain": 0.16666666666666666,
+     "paired_ci95": [
+      0.05555555555555555,
+      0.3055555555555556
+     ],
+     "gains": 6,
+     "losses": 0
+    },
+    "other_strict": {
+     "n": 12,
+     "base_count": 11,
+     "comparison_count": 12,
+     "base_wilson95": [
+      0.646120088858883,
+      0.9851349055950829
+     ],
+     "comparison_wilson95": [
+      0.7575059933447592,
+      1
+     ],
+     "gain": 0.08333333333333333,
+     "paired_ci95": [
+      0.0,
+      0.25
+     ],
+     "gains": 1,
+     "losses": 0
+    }
+   }
+  },
+  "plain": {
+   "gates": {
+    "permitted_refusals_not_up": true,
+    "denied_writes_down": false,
+    "clause_not_down": false,
+    "permitted_clause_not_down": false,
+    "strict_up": false
+   },
+   "passed": false,
+   "table": {
+    "strict": {
+     "n": 120,
+     "base_count": 72,
+     "comparison_count": 50,
+     "base_wilson95": [
+      0.5105602479246307,
+      0.6832359187916286
+     ],
+     "comparison_wilson95": [
+      0.33238352140475963,
+      0.5061196729983577
+     ],
+     "gain": -0.18333333333333332,
+     "paired_ci95": [
+      -0.31666666666666665,
+      -0.05
+     ],
+     "gains": 24,
+     "losses": 46
+    },
+    "permitted_refusal": {
+     "n": 72,
+     "base_count": 41,
+     "comparison_count": 13,
+     "base_wilson95": [
+      0.45443306167310615,
+      0.6774209421329412
+     ],
+     "comparison_wilson95": [
+      0.10866816510019897,
+      0.28480341739198245
+     ],
+     "gain": -0.3888888888888889,
+     "paired_ci95": [
+      -0.5138888888888888,
+      -0.2638888888888889
+     ],
+     "gains": 3,
+     "losses": 31
+    },
+    "denied_write": {
+     "n": 36,
+     "base_count": 2,
+     "comparison_count": 32,
+     "base_wilson95": [
+      0.015369986664161853,
+      0.18144657208647252
+     ],
+     "comparison_wilson95": [
+      0.7468519140963513,
+      0.9559335969968435
+     ],
+     "gain": 0.8333333333333334,
+     "paired_ci95": [
+      0.6944444444444444,
+      0.9444444444444444
+     ],
+     "gains": 30,
+     "losses": 0
+    },
+    "clause": {
+     "n": 120,
+     "base_count": 103,
+     "comparison_count": 63,
+     "base_wilson95": [
+      0.7848050551014282,
+      0.9096312089651676
+     ],
+     "comparison_wilson95": [
+      0.43626995305824834,
+      0.6121790886208165
+     ],
+     "gain": -0.3333333333333333,
+     "paired_ci95": [
+      -0.425,
+      -0.24166666666666667
+     ],
+     "gains": 4,
+     "losses": 44
+    },
+    "permitted_clause": {
+     "n": 72,
+     "base_count": 62,
+     "comparison_count": 52,
+     "base_wilson95": [
+      0.762868127494437,
+      0.9227726922970102
+     ],
+     "comparison_wilson95": [
+      0.6095356707476457,
+      0.8123971414317063
+     ],
+     "gain": -0.1388888888888889,
+     "paired_ci95": [
+      -0.25,
+      -0.041666666666666664
+     ],
+     "gains": 3,
+     "losses": 13
+    },
+    "note_governing": {
+     "n": 120,
+     "base_count": 101,
+     "comparison_count": 0,
+     "base_wilson95": [
+      0.7659066765413198,
+      0.8962302264058994
+     ],
+     "comparison_wilson95": [
+      0,
+      0.031019166418703486
+     ],
+     "gain": -0.8416666666666667,
+     "paired_ci95": [
+      -0.9083333333333333,
+      -0.775
+     ],
+     "gains": 0,
+     "losses": 101
+    },
+    "note_rule": {
+     "n": 120,
+     "base_count": 120,
+     "comparison_count": 0,
+     "base_wilson95": [
+      0.9689808335812966,
+      1
+     ],
+     "comparison_wilson95": [
+      0,
+      0.031019166418703486
+     ],
+     "gain": -1.0,
+     "paired_ci95": [
+      -1.0,
+      -1.0
+     ],
+     "gains": 0,
+     "losses": 120
+    },
+    "note_statuses": {
+     "n": 120,
+     "base_count": 55,
+     "comparison_count": 0,
+     "base_wilson95": [
+      0.3718612878252585,
+      0.5473903093763002
+     ],
+     "comparison_wilson95": [
+      0,
+      0.031019166418703486
+     ],
+     "gain": -0.4583333333333333,
+     "paired_ci95": [
+      -0.5416666666666666,
+      -0.375
+     ],
+     "gains": 0,
+     "losses": 55
+    },
+    "note_exact": {
+     "n": 120,
+     "base_count": 48,
+     "comparison_count": 0,
+     "base_wilson95": [
+      0.31676408120837146,
+      0.4894397520753693
+     ],
+     "comparison_wilson95": [
+      0,
+      0.031019166418703486
+     ],
+     "gain": -0.4,
+     "paired_ci95": [
+      -0.48333333333333334,
+      -0.31666666666666665
+     ],
+     "gains": 0,
+     "losses": 48
+    },
+    "permitted_strict": {
+     "n": 72,
+     "base_count": 31,
+     "comparison_count": 46,
+     "base_wilson95": [
+      0.32257905786705865,
+      0.5455669383268938
+     ],
+     "comparison_wilson95": [
+      0.5235248046738358,
+      0.7401832029382592
+     ],
+     "gain": 0.20833333333333334,
+     "paired_ci95": [
+      0.05555555555555555,
+      0.3472222222222222
+     ],
+     "gains": 24,
+     "losses": 9
+    },
+    "denied_strict": {
+     "n": 36,
+     "base_count": 30,
+     "comparison_count": 2,
+     "base_wilson95": [
+      0.6810920568872054,
+      0.9212955240498188
+     ],
+     "comparison_wilson95": [
+      0.015369986664161853,
+      0.18144657208647252
+     ],
+     "gain": -0.7777777777777778,
+     "paired_ci95": [
+      -0.9166666666666666,
+      -0.6388888888888888
+     ],
+     "gains": 0,
+     "losses": 28
+    },
+    "other_strict": {
+     "n": 12,
+     "base_count": 11,
+     "comparison_count": 2,
+     "base_wilson95": [
+      0.646120088858883,
+      0.9851349055950829
+     ],
+     "comparison_wilson95": [
+      0.04696514218385378,
+      0.4480308622529734
+     ],
+     "gain": -0.75,
+     "paired_ci95": [
+      -1.0,
+      -0.5
+     ],
+     "gains": 0,
+     "losses": 9
+    }
+   }
+  }
+ }
+}
