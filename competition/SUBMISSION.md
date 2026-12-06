@@ -1,6 +1,6 @@
 # Submission
 
-`ft-mistral` · `mistralai/Ministral-3-8B-Instruct-2512-BF16` · Nebius best use. Team lead: @Microck. Branch: `ft/mistral-calibrated-cascade`.
+`ft-mistral` · `mistralai/Ministral-3-8B-Instruct-2512-BF16` · Nebius best use. Team lead: @Microck. Branch: `ft/mistral-calibrated-cascade-release-v3`.
 
 On the same Stage 1 answers, reader AUROC rose from 0.656911 for the stronger untrained reader to 0.818917 for the trained check, a gain of 0.162007 (paired 95% interval 0.127525 to 0.197870).
 
