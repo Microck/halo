@@ -270,7 +270,7 @@ finetune:
   generated_with: []    # models that generated the data, each as "<service>: <model>"
   eval_command: "python competition/api-worlds/heldout-eval.py /tmp/dated-api-heldout test Microck/gemma-dated-api-policy-v2@a37fd986f4996e79d588db52c490959693b478c1"
   eval_data: "competition/api-worlds/handbooks.py"
-  post: ""              # FOR YOUR FINAL SUBMISSION: address of your post on X (https://x.com/<you>/status/<number>)
+  post: "https://x.com/JustMicrock/status/2129555268266553363"  # FOR YOUR FINAL SUBMISSION: address of your post on X (https://x.com/<you>/status/<number>)
                         # about what you fine-tuned with Halo, with a link to your writeup
 
 # ------------------------------------------------------------------------------------------------------------
