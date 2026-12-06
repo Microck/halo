@@ -1,0 +1,8 @@
+confidence source                     ECE  Brier  AUROC
+trained                             0.067  0.153  0.819
+base-reader                         0.134  0.230  0.657
+stage1-reader                       0.338  0.337  0.629
+constant, eval accuracy (peeks)     0.000  0.239  0.500
+constant, training label rate       0.004  0.239  0.500
+Brier gap, constant, training label rate minus trained: 95% interval [0.070, 0.103]
+Brier gap, base-reader minus trained: 95% interval [0.060, 0.094]
