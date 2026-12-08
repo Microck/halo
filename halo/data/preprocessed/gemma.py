@@ -18,17 +18,17 @@ from datasets import Dataset
 from datasets.fingerprint import Hasher
 
 
-def _compile_library(compiler):
+def _compile_library(compiler, source, optimization):
     with tempfile.TemporaryDirectory() as folder:
         shared = Path(folder) / "gemma.so"
         built = subprocess.run(
             [
                 compiler,
-                "-O2",
+                optimization,
                 "-pipe",
                 "-shared",
                 "-fPIC",
-                str(Path(__file__).with_name("gemma-native.c")),
+                str(Path(__file__).with_name(source)),
                 "-o",
                 str(shared),
             ],
@@ -125,21 +125,23 @@ class PackedGemma:
             return None
         # Tokenizer construction and Parquet decoding are independent. Each
         # tokenizer owns its build; the first model consumer joins both workers.
-        pool = ThreadPoolExecutor(max_workers=2)
-        compile_task = pool.submit(_compile_library, compiler)
-        model = pool.submit(_read_model, path, settings, config.eos_token, compile_task)
+        pool = ThreadPoolExecutor(max_workers=3)
+        compile_task = pool.submit(_compile_library, compiler, "gemma-model.c", "-O1")
+        encoder = pool.submit(_compile_library, compiler, "gemma-native.c", "-O2")
+        model = pool.submit(_read_model, path, settings, config.eos_token, compile_task, encoder)
         pool.shutdown(wait=False)
         return cls(path, model, load_hf)
 
 
-def _read_model(path, settings, configured_eos, compile_task):
+def _read_model(path, settings, configured_eos, compile_task, encoder):
     try:
-        return _read_supported_model(path, settings, configured_eos, compile_task)
+        return _read_supported_model(path, settings, configured_eos, compile_task, encoder)
     finally:
         compile_task.result()
+        encoder.result()
 
 
-def _read_supported_model(path, settings, configured_eos, compile_task):
+def _read_supported_model(path, settings, configured_eos, compile_task, encoder):
     state = (path / "tokenizer.json").read_bytes()
     lib = compile_task.result()
     if lib is None or len(state) > np.iinfo(np.int32).max:
@@ -233,8 +235,13 @@ def _read_supported_model(path, settings, configured_eos, compile_task):
         if lib.token_id(raw, len(raw)) != expected:
             lib.release_tables()
             return None
-    lib.encode_rows.argtypes = [ptr, ptr, ct.c_int, ptr, ptr, ptr, ct.c_int]
-    return (lib,), Hasher.hash(state), total, known[eos]
+    engine = encoder.result()
+    if engine is None:
+        lib.release_tables()
+        return None
+    lib.model_address.restype = ptr
+    engine.encode_rows.argtypes = [ptr, ptr, ptr, ct.c_int, ptr, ptr, ptr, ct.c_int]
+    return (lib, engine, lib.model_address()), Hasher.hash(state), total, known[eos]
 
 
 def try_gemma(dataset, tokenizer, config):
@@ -253,7 +260,7 @@ def try_gemma(dataset, tokenizer, config):
     native = tokenizer.native
     if native is None:
         return None
-    (lib,) = native
+    _, engine, model = native
     eos = tokenizer.eos_token_id if config.append_eos else None
 
     def encode_chunk(chunk):
@@ -265,7 +272,8 @@ def try_gemma(dataset, tokenizer, config):
         boundaries[0] = 0
         cursor = ct.c_int()
         while cursor.value < len(chunk):
-            status = lib.encode_rows(
+            status = engine.encode_rows(
+                model,
                 raw.address,
                 starts.ctypes.data,
                 len(chunk),
