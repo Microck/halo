@@ -33,22 +33,10 @@ def _compile_library(compiler, source, level):
         with tempfile.TemporaryDirectory() as folder:
             shared = Path(folder) / (source + ".so")
             filename = Path(__file__).with_name(source + ".c")
-            command = [compiler, level, "-pipe", "-fPIC"]
+            command = [compiler, level, "-pipe", "-shared", "-fPIC", str(filename), "-o", str(shared)]
             if source == "harmony-vocabulary":
-                built = subprocess.run([*command, "-shared", "-fopenmp", str(filename), "-o", str(shared)], capture_output=True)
-            else:
-                # Segmentation and byte-pair encoding have independent object
-                # files. Linking them preserves local calls to the piece encoder.
-                def build_object(stem):
-                    obj = Path(folder) / (stem + ".o")
-                    run = subprocess.run([*command, "-c", str(filename.with_name(stem + ".c")), "-o", str(obj)], capture_output=True)
-                    return obj if run.returncode == 0 else None
-
-                with ThreadPoolExecutor(max_workers=2) as pool:
-                    objects = list(pool.map(build_object, ("harmony-bpe", "harmony-pieces")))
-                if None in objects:
-                    return None
-                built = subprocess.run([compiler, "-shared", *objects, "-o", str(shared)], capture_output=True)
+                command.append("-fopenmp")
+            built = subprocess.run(command, capture_output=True)
             return ct.CDLL(str(shared)) if built.returncode == 0 else None
     except OSError:
         return None
@@ -344,7 +332,7 @@ def try_harmony_bpe(dataset, tokenizer, config):
         return ids, boundaries[:-1][starts[1:] == starts[:-1]]
 
     workers = max(1, config.num_proc or 1)
-    target = max(1, min(64 * 1024 * 1024, column.nbytes // (12 * workers)))
+    target = max(1, min(64 * 1024 * 1024, column.nbytes // (4 * workers)))
     chunks = []
     for chunk in column.chunks:
         if not len(chunk):

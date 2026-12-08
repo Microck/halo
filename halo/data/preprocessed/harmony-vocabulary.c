@@ -7,6 +7,8 @@ static unsigned table_mask(int count) {
   return slots - 1;
 }
 static int lookup(const unsigned char *s, int n) {
+  if (n == 1) return tables.byte_ids[s[0]];
+  if (n == 2) return tables.two_byte_ids[((unsigned)s[0] << 8) | s[1]] - 1;
   uint64_t key = word_key(s, n);
   return lookup_key(s, n, key, word_hash(key, n));
 }
@@ -99,12 +101,14 @@ int setup(const unsigned char *symbols, size_t vocab_size, int total,
     if (length > max_size) max_size = length;
     if (length == 1) tables.byte_ids[raw[held]] = id;
     if (length == 2) tables.two_byte_ids[((unsigned)raw[held] << 8) | raw[held+1]] = id + 1;
-    uint64_t key = word_key(raw + held, length);
-    unsigned hash = word_hash(key, length);
-    unsigned at = hash & tables.word_mask;
-    while (tables.words[at].entry)
-      at = (at + 1) & tables.word_mask;
-    tables.words[at] = (WordSlot){key, length, id + 1};
+    if (length > 2) {
+      uint64_t key = word_key(raw + held, length);
+      unsigned hash = word_hash(key, length);
+      unsigned at = hash & tables.word_mask;
+      while (tables.words[at].entry)
+        at = (at + 1) & tables.word_mask;
+      tables.words[at] = (WordSlot){key, length, id + 1};
+    }
     held += length;
     ends[id + 1] = held;
   }
@@ -159,10 +163,12 @@ int setup(const unsigned char *symbols, size_t vocab_size, int total,
     int left = items[i].left, right = items[i].right;
     if (i < tables.first_use[left]) tables.first_use[left] = i;
     if (i < tables.first_use[right]) tables.first_use[right] = i;
-    if ((left | right) < 256)
-      tables.low_pair_ranks[left][right] = i + 1;
-    else if ((left | right) < 1024)
-      tables.common_pair_ranks[left][right] = i + 1;
+    if ((left | right) < 1024) {
+      int *rank = (left | right) < 256 ? &tables.low_pair_ranks[left][right] : &tables.common_pair_ranks[left][right];
+      if (*rank) goto invalid;
+      *rank = i + 1;
+      continue;
+    }
     unsigned at = hash_pair(left, right) & tables.pair_mask;
     uint64_t key = ((uint64_t)left << tables.symbol_bits) | (unsigned)right;
     while (tables.pair_index[at]) {
