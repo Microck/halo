@@ -1,0 +1,134 @@
+[
+  {
+    "commit": "beb147b541daa9bbb74fa361ac8d475ebe3338a9",
+    "row": "gemma4-26b-a4b-tokenization-cpu16",
+    "unit": "text-tokens/s",
+    "rate": 123754295.85762751,
+    "seconds": 24.6,
+    "workers": 16,
+    "cpus_pinned": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15
+    ],
+    "tokenizer_sha256": "bca34862f49c6a63155300a313b0d3f901ad1c16d619d19c2677ba963449085d",
+    "sample_sha256": "6c28be092469c33d983d50786511908b4a77261e8dda3c677e8c2d04f1889bcf",
+    "batch_digests_sha256": "9613f0d65be5d64ac055383c7ca1835c0b10276be383f923fa81969317d94186",
+    "data_sha256": {
+      "text_sha256": "387c4828c71b4461d730216b73216f3bd748445a3dada02bd49e5a1d554933c5",
+      "file_sha256": "6c28be092469c33d983d50786511908b4a77261e8dda3c677e8c2d04f1889bcf"
+    }
+  },
+  {
+    "commit": "db5cca3f2f529557a50dc9c76d116469dfbbdb32",
+    "row": "gemma4-26b-a4b-tokenization-cpu16",
+    "unit": "text-tokens/s",
+    "rate": 2945508.386381057,
+    "seconds": 58.6,
+    "workers": 16,
+    "cpus_pinned": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15
+    ],
+    "tokenizer_sha256": "bca34862f49c6a63155300a313b0d3f901ad1c16d619d19c2677ba963449085d",
+    "sample_sha256": "6c28be092469c33d983d50786511908b4a77261e8dda3c677e8c2d04f1889bcf",
+    "batch_digests_sha256": "9613f0d65be5d64ac055383c7ca1835c0b10276be383f923fa81969317d94186",
+    "data_sha256": {
+      "text_sha256": "387c4828c71b4461d730216b73216f3bd748445a3dada02bd49e5a1d554933c5",
+      "file_sha256": "6c28be092469c33d983d50786511908b4a77261e8dda3c677e8c2d04f1889bcf"
+    }
+  },
+  {
+    "commit": "beb147b541daa9bbb74fa361ac8d475ebe3338a9",
+    "row": "gemma4-26b-a4b-tokenization-cpu16",
+    "unit": "text-tokens/s",
+    "rate": 119289075.87359244,
+    "seconds": 23.9,
+    "workers": 16,
+    "cpus_pinned": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15
+    ],
+    "tokenizer_sha256": "bca34862f49c6a63155300a313b0d3f901ad1c16d619d19c2677ba963449085d",
+    "sample_sha256": "6c28be092469c33d983d50786511908b4a77261e8dda3c677e8c2d04f1889bcf",
+    "batch_digests_sha256": "9613f0d65be5d64ac055383c7ca1835c0b10276be383f923fa81969317d94186",
+    "data_sha256": {
+      "text_sha256": "387c4828c71b4461d730216b73216f3bd748445a3dada02bd49e5a1d554933c5",
+      "file_sha256": "6c28be092469c33d983d50786511908b4a77261e8dda3c677e8c2d04f1889bcf"
+    }
+  },
+  {
+    "commit": "db5cca3f2f529557a50dc9c76d116469dfbbdb32",
+    "row": "gemma4-26b-a4b-tokenization-cpu16",
+    "unit": "text-tokens/s",
+    "rate": 2972512.283547905,
+    "seconds": 58.4,
+    "workers": 16,
+    "cpus_pinned": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15
+    ],
+    "tokenizer_sha256": "bca34862f49c6a63155300a313b0d3f901ad1c16d619d19c2677ba963449085d",
+    "sample_sha256": "6c28be092469c33d983d50786511908b4a77261e8dda3c677e8c2d04f1889bcf",
+    "batch_digests_sha256": "9613f0d65be5d64ac055383c7ca1835c0b10276be383f923fa81969317d94186",
+    "data_sha256": {
+      "text_sha256": "387c4828c71b4461d730216b73216f3bd748445a3dada02bd49e5a1d554933c5",
+      "file_sha256": "6c28be092469c33d983d50786511908b4a77261e8dda3c677e8c2d04f1889bcf"
+    }
+  }
+]
