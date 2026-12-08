@@ -2,10 +2,16 @@
 #include <stdlib.h>
 
 typedef struct {
+  uint64_t first, last;
+  uint8_t length, count;
+  int ids[3];
+} ShortEntry;
+typedef struct {
   uint8_t length, count, bytes[30];
   int ids[12];
-} Cached;
-static _Thread_local Cached cache[16384];
+} LongEntry;
+static _Thread_local ShortEntry short_cache[32768];
+static _Thread_local LongEntry long_cache[2048];
 
 /* On long unbroken spans, keep active symbols in a linked list and take
  * candidates in (rank, original position) order. Adjacent merges can
@@ -85,18 +91,26 @@ static int merge_long(const GemmaModel *model, int *ids, int n) {
   return write;
 }
 
-/* A sampled hash selects a cache slot only. Matching bytes prove every
- * hit. */
-static unsigned cache_slot(const unsigned char *s, int n) {
-  uint32_t first = 0, last = 0;
-  if (n >= 4) {
-    memcpy(&first, s, 4);
-    memcpy(&last, s + n - 4, 4);
+/* Two overlapping loads cover every byte of a short span. Length plus the
+ * two words are an exact key, including for embedded NULs. */
+static ShortEntry *short_slot(const unsigned char *s, int n, uint64_t *a,
+                              uint64_t *b) {
+  *a = *b = 0;
+  if (n >= 8) {
+    memcpy(a, s, 8);
+    memcpy(b, s + n - 8, 8);
+  } else if (n >= 4) {
+    memcpy(a, s, 4);
+    memcpy(b, s + n - 4, 4);
   } else {
-    for (int i = 0; i < n; i++)
-      first = (first << 8) | s[i];
+    *a = s[0];
+    *b = s[n - 1];
+    if (n == 3)
+      *a |= (unsigned)s[1] << 8;
   }
-  return hash_pair(first ^ (unsigned)n, last) & 16383;
+  uint64_t h = (*a ^ ((uint64_t)n << 56)) * UINT64_C(0x9e3779b97f4a7c15) +
+               *b * UINT64_C(0xbf58476d1ce4e5b9);
+  return &short_cache[(h ^ (h >> 32)) >> 49];
 }
 /* Merge the lowest-ranked pair, breaking equal ranks by leftmost
  * position. A hit in the vocabulary alone does not establish its BPE encoding.
@@ -105,10 +119,25 @@ static int emit(const GemmaModel *model, const unsigned char *s, int n,
                 int *out) {
   if (!n)
     return 0;
-  Cached *entry = &cache[cache_slot(s, n)];
-  if (n <= 30 && entry->length == n && !memcmp(entry->bytes, s, n)) {
-    memcpy(out, entry->ids, entry->count * sizeof(int));
-    return entry->count;
+  ShortEntry *brief = NULL;
+  LongEntry *large = NULL;
+  uint64_t first = 0, last = 0;
+  if (n <= 16) {
+    brief = short_slot(s, n, &first, &last);
+    if (brief->length == n && brief->first == first && brief->last == last) {
+      out[0] = brief->ids[0];
+      if (brief->count >= 2)
+        out[1] = brief->ids[1];
+      if (brief->count == 3)
+        out[2] = brief->ids[2];
+      return brief->count;
+    }
+  } else if (n <= 30) {
+    large = &long_cache[hash_text(s, n) & 2047];
+    if (large->length == n && !memcmp(large->bytes, s, n)) {
+      memcpy(out, large->ids, large->count * sizeof(int));
+      return large->count;
+    }
   }
   int count = 0, rank[64];
   unsigned high = 0;
@@ -162,16 +191,26 @@ static int emit(const GemmaModel *model, const unsigned char *s, int n,
     if (index)
       rank[index - 1] = rank_of(model, out[index - 1], out[index]);
   }
-  if (n <= 30 && count <= 12) {
-    entry->length = n;
-    entry->count = count;
-    memcpy(entry->bytes, s, n);
-    memcpy(entry->ids, out, count * sizeof(int));
+  if (brief && count <= 3) {
+    brief->first = first;
+    brief->last = last;
+    brief->length = n;
+    brief->count = count;
+    brief->ids[0] = out[0];
+    if (count >= 2)
+      brief->ids[1] = out[1];
+    if (count == 3)
+      brief->ids[2] = out[2];
+  } else if (large && count <= 12) {
+    large->length = n;
+    large->count = count;
+    memcpy(large->bytes, s, n);
+    memcpy(large->ids, out, count * sizeof(int));
   }
   return count;
 }
-static int encode(const GemmaModel *model, const unsigned char *s,
-                          int n, int *out) {
+static int encode(const GemmaModel *model, const unsigned char *s, int n,
+                  int *out) {
   int used = 0, start = 0;
   for (int i = 0; i < n; i++) {
     int special_end = i, id = -1;
