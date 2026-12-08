@@ -1,4 +1,4 @@
-[compare] scratch root /tmp/tmp56z8ucq9/bank-scratch (from --root)
+[compare] scratch root /tmp/tmp072c87m1/bank-scratch (from --root)
 [compare] gpt-oss-20b-tokenization-cpu16: 10 measured launches and 2 discarded warm-up launches, each a cold tokenization run over the whole sample on 16 pinned CPUs. A launch an earlier run of the same base, head and kit finished is read back.
 /usr/local/lib/python3.12/dist-packages/fla/utils/hardware.py:62: UserWarning: Triton is not supported on current platform, roll back to CPU.
   _cpu_device_warning()
@@ -15,58 +15,58 @@
  "text_sha256": "387c4828c71b4461d730216b73216f3bd748445a3dada02bd49e5a1d554933c5"
 }
 Fetching 9 files:   0%|          | 0/9 [00:00<?, ?it/s]Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
-Fetching 9 files:  11%|█         | 1/9 [00:00<00:00,  8.74it/s]Fetching 9 files:  89%|████████▉ | 8/9 [00:00<00:00, 41.70it/s]Fetching 9 files: 100%|██████████| 9/9 [00:00<00:00, 10.60it/s]
-[compare] gpt-oss-20b-tokenization-cpu16 whole sample head in /evidence/8866c17dda56bf51c4ac7e4dcd1fda0d4d0be567/stock-pair/sweep/bank-kit/sample/warm-up-head
-[compare] gpt-oss-20b-tokenization-cpu16 whole sample base in /evidence/8866c17dda56bf51c4ac7e4dcd1fda0d4d0be567/stock-pair/sweep/bank-kit/sample/warm-up-base
-[compare] gpt-oss-20b-tokenization-cpu16 whole sample base in /evidence/8866c17dda56bf51c4ac7e4dcd1fda0d4d0be567/stock-pair/sweep/bank-kit/sample/base-1
-[compare] gpt-oss-20b-tokenization-cpu16 whole sample head in /evidence/8866c17dda56bf51c4ac7e4dcd1fda0d4d0be567/stock-pair/sweep/bank-kit/sample/head-1
-[compare] gpt-oss-20b-tokenization-cpu16 whole sample head in /evidence/8866c17dda56bf51c4ac7e4dcd1fda0d4d0be567/stock-pair/sweep/bank-kit/sample/head-2
-[compare] gpt-oss-20b-tokenization-cpu16 whole sample base in /evidence/8866c17dda56bf51c4ac7e4dcd1fda0d4d0be567/stock-pair/sweep/bank-kit/sample/base-2
-[compare] gpt-oss-20b-tokenization-cpu16 whole sample base in /evidence/8866c17dda56bf51c4ac7e4dcd1fda0d4d0be567/stock-pair/sweep/bank-kit/sample/base-3
-[compare] gpt-oss-20b-tokenization-cpu16 whole sample head in /evidence/8866c17dda56bf51c4ac7e4dcd1fda0d4d0be567/stock-pair/sweep/bank-kit/sample/head-3
-[compare] gpt-oss-20b-tokenization-cpu16 whole sample head in /evidence/8866c17dda56bf51c4ac7e4dcd1fda0d4d0be567/stock-pair/sweep/bank-kit/sample/head-4
-[compare] gpt-oss-20b-tokenization-cpu16 whole sample base in /evidence/8866c17dda56bf51c4ac7e4dcd1fda0d4d0be567/stock-pair/sweep/bank-kit/sample/base-4
-[compare] gpt-oss-20b-tokenization-cpu16 whole sample base in /evidence/8866c17dda56bf51c4ac7e4dcd1fda0d4d0be567/stock-pair/sweep/bank-kit/sample/base-5
-[compare] gpt-oss-20b-tokenization-cpu16 whole sample head in /evidence/8866c17dda56bf51c4ac7e4dcd1fda0d4d0be567/stock-pair/sweep/bank-kit/sample/head-5
-gpt-oss-20b-tokenization-cpu16: base db5cca3f2f52, head 495365ab330d
-CPU only: 16 map workers on CPUs 0-15
-point                   base text-tokens/s  head text-tokens/s  speedup  checks
-whole sample                   3,616,692.9       129,228,355.9   35.731  inputs ok, batch_digests ok, cold_launches ok, whole_launch ok
-gain (geometric mean over 1 of 1 points): 35.731 (+3473.1%, 1 points outside noise)
-[compare] wrote /evidence/8866c17dda56bf51c4ac7e4dcd1fda0d4d0be567/stock-pair/sweep/bank-kit/result.json
-[compare] scratch root /tmp/tmp56z8ucq9/candidate-scratch (from --root)
-[compare] gpt-oss-20b-tokenization-cpu16: 10 measured launches and 2 discarded warm-up launches, each a cold tokenization run over the whole sample on 16 pinned CPUs. A launch an earlier run of the same base, head and kit finished is read back.
-/usr/local/lib/python3.12/dist-packages/fla/utils/hardware.py:62: UserWarning: Triton is not supported on current platform, roll back to CPU.
-  _cpu_device_warning()
-{
- "repo": "HuggingFaceFW/fineweb-edu",
- "revision": "87f09149ef4734204d70ed1d046ddc9ca3f2b8f9",
- "file": "sample/10BT/000_00000.parquet",
- "rows": 100000,
- "columns": [
-  "id",
-  "text"
- ],
- "file_sha256": "6c28be092469c33d983d50786511908b4a77261e8dda3c677e8c2d04f1889bcf",
- "text_sha256": "387c4828c71b4461d730216b73216f3bd748445a3dada02bd49e5a1d554933c5"
-}
-Fetching 9 files:   0%|          | 0/9 [00:00<?, ?it/s]Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
-Fetching 9 files:  11%|█         | 1/9 [00:00<00:00,  8.17it/s]Fetching 9 files:  89%|████████▉ | 8/9 [00:00<00:00, 41.05it/s]Fetching 9 files: 100%|██████████| 9/9 [00:00<00:00, 11.52it/s]
-[compare] gpt-oss-20b-tokenization-cpu16 whole sample head in /evidence/8866c17dda56bf51c4ac7e4dcd1fda0d4d0be567/stock-pair/sweep/candidate-kit/sample/warm-up-head
-[compare] gpt-oss-20b-tokenization-cpu16 whole sample base in /evidence/8866c17dda56bf51c4ac7e4dcd1fda0d4d0be567/stock-pair/sweep/candidate-kit/sample/warm-up-base
-[compare] gpt-oss-20b-tokenization-cpu16 whole sample base in /evidence/8866c17dda56bf51c4ac7e4dcd1fda0d4d0be567/stock-pair/sweep/candidate-kit/sample/base-1
-[compare] gpt-oss-20b-tokenization-cpu16 whole sample head in /evidence/8866c17dda56bf51c4ac7e4dcd1fda0d4d0be567/stock-pair/sweep/candidate-kit/sample/head-1
-[compare] gpt-oss-20b-tokenization-cpu16 whole sample head in /evidence/8866c17dda56bf51c4ac7e4dcd1fda0d4d0be567/stock-pair/sweep/candidate-kit/sample/head-2
-[compare] gpt-oss-20b-tokenization-cpu16 whole sample base in /evidence/8866c17dda56bf51c4ac7e4dcd1fda0d4d0be567/stock-pair/sweep/candidate-kit/sample/base-2
-[compare] gpt-oss-20b-tokenization-cpu16 whole sample base in /evidence/8866c17dda56bf51c4ac7e4dcd1fda0d4d0be567/stock-pair/sweep/candidate-kit/sample/base-3
-[compare] gpt-oss-20b-tokenization-cpu16 whole sample head in /evidence/8866c17dda56bf51c4ac7e4dcd1fda0d4d0be567/stock-pair/sweep/candidate-kit/sample/head-3
-[compare] gpt-oss-20b-tokenization-cpu16 whole sample head in /evidence/8866c17dda56bf51c4ac7e4dcd1fda0d4d0be567/stock-pair/sweep/candidate-kit/sample/head-4
-[compare] gpt-oss-20b-tokenization-cpu16 whole sample base in /evidence/8866c17dda56bf51c4ac7e4dcd1fda0d4d0be567/stock-pair/sweep/candidate-kit/sample/base-4
-[compare] gpt-oss-20b-tokenization-cpu16 whole sample base in /evidence/8866c17dda56bf51c4ac7e4dcd1fda0d4d0be567/stock-pair/sweep/candidate-kit/sample/base-5
-[compare] gpt-oss-20b-tokenization-cpu16 whole sample head in /evidence/8866c17dda56bf51c4ac7e4dcd1fda0d4d0be567/stock-pair/sweep/candidate-kit/sample/head-5
+Fetching 9 files:  22%|██▏       | 2/9 [00:00<00:00, 16.88it/s]Fetching 9 files: 100%|██████████| 9/9 [00:00<00:00, 10.41it/s]Fetching 9 files: 100%|██████████| 9/9 [00:00<00:00, 10.66it/s]
+[compare] gpt-oss-20b-tokenization-cpu16 whole sample head in /evidence/6c400c07fa221409c07bcbac35747dd870d9abaf/stock-pair/sweep/bank-kit/sample/warm-up-head
+[compare] gpt-oss-20b-tokenization-cpu16 whole sample base in /evidence/6c400c07fa221409c07bcbac35747dd870d9abaf/stock-pair/sweep/bank-kit/sample/warm-up-base
+[compare] gpt-oss-20b-tokenization-cpu16 whole sample base in /evidence/6c400c07fa221409c07bcbac35747dd870d9abaf/stock-pair/sweep/bank-kit/sample/base-1
+[compare] gpt-oss-20b-tokenization-cpu16 whole sample head in /evidence/6c400c07fa221409c07bcbac35747dd870d9abaf/stock-pair/sweep/bank-kit/sample/head-1
+[compare] gpt-oss-20b-tokenization-cpu16 whole sample head in /evidence/6c400c07fa221409c07bcbac35747dd870d9abaf/stock-pair/sweep/bank-kit/sample/head-2
+[compare] gpt-oss-20b-tokenization-cpu16 whole sample base in /evidence/6c400c07fa221409c07bcbac35747dd870d9abaf/stock-pair/sweep/bank-kit/sample/base-2
+[compare] gpt-oss-20b-tokenization-cpu16 whole sample base in /evidence/6c400c07fa221409c07bcbac35747dd870d9abaf/stock-pair/sweep/bank-kit/sample/base-3
+[compare] gpt-oss-20b-tokenization-cpu16 whole sample head in /evidence/6c400c07fa221409c07bcbac35747dd870d9abaf/stock-pair/sweep/bank-kit/sample/head-3
+[compare] gpt-oss-20b-tokenization-cpu16 whole sample head in /evidence/6c400c07fa221409c07bcbac35747dd870d9abaf/stock-pair/sweep/bank-kit/sample/head-4
+[compare] gpt-oss-20b-tokenization-cpu16 whole sample base in /evidence/6c400c07fa221409c07bcbac35747dd870d9abaf/stock-pair/sweep/bank-kit/sample/base-4
+[compare] gpt-oss-20b-tokenization-cpu16 whole sample base in /evidence/6c400c07fa221409c07bcbac35747dd870d9abaf/stock-pair/sweep/bank-kit/sample/base-5
+[compare] gpt-oss-20b-tokenization-cpu16 whole sample head in /evidence/6c400c07fa221409c07bcbac35747dd870d9abaf/stock-pair/sweep/bank-kit/sample/head-5
 gpt-oss-20b-tokenization-cpu16: base db5cca3f2f52, head 8866c17dda56
 CPU only: 16 map workers on CPUs 0-15
 point                   base text-tokens/s  head text-tokens/s  speedup  checks
-whole sample                   3,586,482.9       136,508,072.0   38.062  inputs ok, batch_digests ok, cold_launches ok, whole_launch ok
-gain (geometric mean over 1 of 1 points): 38.062 (+3706.2%, 1 points outside noise)
-[compare] wrote /evidence/8866c17dda56bf51c4ac7e4dcd1fda0d4d0be567/stock-pair/sweep/candidate-kit/result.json
+whole sample                   3,647,340.3       133,384,424.4   36.570  inputs ok, batch_digests ok, cold_launches ok, whole_launch ok
+gain (geometric mean over 1 of 1 points): 36.570 (+3557.0%, 1 points outside noise)
+[compare] wrote /evidence/6c400c07fa221409c07bcbac35747dd870d9abaf/stock-pair/sweep/bank-kit/result.json
+[compare] scratch root /tmp/tmp072c87m1/candidate-scratch (from --root)
+[compare] gpt-oss-20b-tokenization-cpu16: 10 measured launches and 2 discarded warm-up launches, each a cold tokenization run over the whole sample on 16 pinned CPUs. A launch an earlier run of the same base, head and kit finished is read back.
+/usr/local/lib/python3.12/dist-packages/fla/utils/hardware.py:62: UserWarning: Triton is not supported on current platform, roll back to CPU.
+  _cpu_device_warning()
+{
+ "repo": "HuggingFaceFW/fineweb-edu",
+ "revision": "87f09149ef4734204d70ed1d046ddc9ca3f2b8f9",
+ "file": "sample/10BT/000_00000.parquet",
+ "rows": 100000,
+ "columns": [
+  "id",
+  "text"
+ ],
+ "file_sha256": "6c28be092469c33d983d50786511908b4a77261e8dda3c677e8c2d04f1889bcf",
+ "text_sha256": "387c4828c71b4461d730216b73216f3bd748445a3dada02bd49e5a1d554933c5"
+}
+Fetching 9 files:   0%|          | 0/9 [00:00<?, ?it/s]Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Fetching 9 files:  22%|██▏       | 2/9 [00:00<00:00, 18.45it/s]Fetching 9 files: 100%|██████████| 9/9 [00:00<00:00, 10.33it/s]Fetching 9 files: 100%|██████████| 9/9 [00:00<00:00, 10.62it/s]
+[compare] gpt-oss-20b-tokenization-cpu16 whole sample head in /evidence/6c400c07fa221409c07bcbac35747dd870d9abaf/stock-pair/sweep/candidate-kit/sample/warm-up-head
+[compare] gpt-oss-20b-tokenization-cpu16 whole sample base in /evidence/6c400c07fa221409c07bcbac35747dd870d9abaf/stock-pair/sweep/candidate-kit/sample/warm-up-base
+[compare] gpt-oss-20b-tokenization-cpu16 whole sample base in /evidence/6c400c07fa221409c07bcbac35747dd870d9abaf/stock-pair/sweep/candidate-kit/sample/base-1
+[compare] gpt-oss-20b-tokenization-cpu16 whole sample head in /evidence/6c400c07fa221409c07bcbac35747dd870d9abaf/stock-pair/sweep/candidate-kit/sample/head-1
+[compare] gpt-oss-20b-tokenization-cpu16 whole sample head in /evidence/6c400c07fa221409c07bcbac35747dd870d9abaf/stock-pair/sweep/candidate-kit/sample/head-2
+[compare] gpt-oss-20b-tokenization-cpu16 whole sample base in /evidence/6c400c07fa221409c07bcbac35747dd870d9abaf/stock-pair/sweep/candidate-kit/sample/base-2
+[compare] gpt-oss-20b-tokenization-cpu16 whole sample base in /evidence/6c400c07fa221409c07bcbac35747dd870d9abaf/stock-pair/sweep/candidate-kit/sample/base-3
+[compare] gpt-oss-20b-tokenization-cpu16 whole sample head in /evidence/6c400c07fa221409c07bcbac35747dd870d9abaf/stock-pair/sweep/candidate-kit/sample/head-3
+[compare] gpt-oss-20b-tokenization-cpu16 whole sample head in /evidence/6c400c07fa221409c07bcbac35747dd870d9abaf/stock-pair/sweep/candidate-kit/sample/head-4
+[compare] gpt-oss-20b-tokenization-cpu16 whole sample base in /evidence/6c400c07fa221409c07bcbac35747dd870d9abaf/stock-pair/sweep/candidate-kit/sample/base-4
+[compare] gpt-oss-20b-tokenization-cpu16 whole sample base in /evidence/6c400c07fa221409c07bcbac35747dd870d9abaf/stock-pair/sweep/candidate-kit/sample/base-5
+[compare] gpt-oss-20b-tokenization-cpu16 whole sample head in /evidence/6c400c07fa221409c07bcbac35747dd870d9abaf/stock-pair/sweep/candidate-kit/sample/head-5
+gpt-oss-20b-tokenization-cpu16: base db5cca3f2f52, head 6c400c07fa22
+CPU only: 16 map workers on CPUs 0-15
+point                   base text-tokens/s  head text-tokens/s  speedup  checks
+whole sample                   3,752,512.1       165,154,721.7   44.012  inputs ok, batch_digests ok, cold_launches ok, whole_launch ok
+gain (geometric mean over 1 of 1 points): 44.012 (+4301.2%, 1 points outside noise)
+[compare] wrote /evidence/6c400c07fa221409c07bcbac35747dd870d9abaf/stock-pair/sweep/candidate-kit/result.json

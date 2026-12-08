@@ -2,15 +2,23 @@
 
 Track `opt-gpt-oss`. Team lead @Microck. Model `openai/gpt-oss-20b`.
 
-Five interleaved runs on 16 pinned CPUs raised throughput from 3,586,482.9 to 136,508,072.0 text-tokens/s (38.062×) on 100,000 pinned FineWeb-Edu documents and 100,674,116 tokens. Measured commit `8866c17dda56bf51c4ac7e4dcd1fda0d4d0be567`.
+Five interleaved runs on 16 pinned CPUs raised throughput from 3,752,512.1 to 165,154,721.7 text-tokens/s (44.012×) on 100,000 pinned FineWeb-Edu documents and 100,674,116 tokens. Measured commit `6c400c07fa221409c07bcbac35747dd870d9abaf`.
 
-Against the previous measured implementation `495365ab`, the official direct comparison returned 1.0449×. A second allocation compared both revisions to stock HF. The previous implementation measured 35.731× and the new implementation 38.062×. All four checks passed in each comparison. The previous revision recorded 40.792× against stock HF on a separate H100 host. The baseline and native rates vary across hosts.
+Against the previous measured implementation `8866c17d`, the official direct comparison returned 1.1272×. A second allocation compared both revisions to stock HF. The previous implementation measured 36.570× and the new implementation 44.012×, a 20.35% increase in the stock-relative score. All four checks passed in each comparison. The previous revision measured 38.062× on a separate host. An earlier implementation (495365ab) measured 40.792× on another host. Stock and native rates both vary across hosts.
 
 ## Implementation
 
-Harmony encodes complete ASCII pieces from their input bytes. It preserves the tokenizer’s groups of up to three digits, capitalization, contraction suffixes and whitespace rules. At a possible Unicode continuation it uses the Unicode splitter and resumes at a proven word boundary. The vocabulary and BPE ranks come from the supplied tokenizer. A worker keeps short exact-piece results for this launch and writes token IDs directly to Arrow. Byte pairs use direct ranks. Other pairs with both IDs below 2,048 use a bitmap and compact rank array. Larger pairs use a hash table that verifies both IDs.
+A reproducible, generic x86-64 library contains the Harmony byte encoder, vocabulary reader and Arrow page compactor. It is compiled from the three included C sources using scripts/build-harmony-cpu.sh. Its instructions target baseline x86-64. Each tokenizer builds fresh vocabulary and merge tables from its own tokenizer.json and owns its Unicode pages and special tokens. Each encoding call allocates its worker caches. The library stores no tokenizer tables, corpus data or results between launches. The ASCII scanner preserves Harmony’s three-digit grouping, capitalization, contractions and Unicode boundaries. Unsupported tokenizer layouts use Hugging Face.
 
-The team shares the direct ASCII scanning technique across its tokenization entries. The Mistral encoder supplied the byte-span approach and Meta supplied the restart-boundary idea. This implementation adapts both to Harmony’s regex. Earlier shared Arrow and packed BPE work is credited in the manifest.
+The reproducible CPU-library technique is shared with the team's Inkling tokenization entry. This implementation makes the Harmony tokenizer state explicit, including the Unicode properties and special markers. Earlier Mistral and Meta techniques remain credited for ASCII scanning and Unicode restart boundaries.
+
+## Rebuild the shipped library
+
+The checkout ships harmony-cpu-x86_64.so (26,520 bytes), SHA-256 03cbbf0052460b8658251f8ae06be1f6010179c7503172a18ade6e9daebef5a2. From the repository root, run the command below with GCC 11.4.0 and GNU ld.bfd 2.38 (Ubuntu binutils). The script sets -march=x86-64 and -mtune=generic. The rebuild from committed sources produced the same SHA-256. The binary contains executable code and compiler constants. Vocabulary, merge ranks, Unicode pages and worker caches are allocated in memory at runtime. Loading the packaged encoder writes no files and starts no compiler. If it cannot load, the tokenizer can compile the same sources in a temporary directory. If native encoding is unavailable or the tokenizer layout is unsupported, Halo uses the installed Hugging Face tokenizer.
+
+```sh
+sh scripts/build-harmony-cpu.sh
+```
 
 ## Verification
 
@@ -26,7 +34,7 @@ python scripts/benchmarks/reference/compare.py run gpt-oss-20b-tokenization-cpu1
 
 ## Platforms used
 
-Modal ran the CPU16 comparisons and cold rehearsals with an attached H100 in the public Halo Hopper 1.3.0 image. The tokenizer ran on host CPUs. CPU-only runs checked Hugging Face parity. The local CPU8 host screened the shared techniques.
+Modal ran the CPU16 comparisons in the public Halo Hopper 1.3.0 image. Both sides of each comparison ran in one allocation. The comparison runs requested H100 on Modal. Modal may place such requests on H200 hardware, and the CPU16 kit does not record the physical GPU model. The exact comparison devices could not be verified retrospectively. The separate cold rehearsal requested H100! and nvidia-smi on that worker confirmed NVIDIA H100 80GB HBM3. The tokenizer ran on host CPUs. CPU-only validation checked Hugging Face parity. The local CPU8 host screened the shared techniques.
 
 ## Acknowledgment
 
