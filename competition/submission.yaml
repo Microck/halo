@@ -58,7 +58,7 @@ run:
   config: "scripts/benchmarks/reference/configs/preparation-fineweb-edu.yaml"        # path of the configuration it uses, if any
   gpus: 1           # GPUs it needs, 1 to 8, on one node
   hardware: "H100"      # GPU type you measured on: H100 | H200 | B200 | B300 | RTX 6000 PRO. You are ranked per type.
-  minutes: 1.18     # how long the command takes on that hardware
+  minutes: 1.33     # how long the command takes on that hardware
 
 # ------------------------------------------------------------------------------------------------------------
 # 3. What you measured                                                                          (every track)
@@ -72,20 +72,20 @@ result:
   unit: text-tokens/s
   repeats: 5
   seed: null
-  baseline: 3383427.9
-  value: 165215982.2
+  baseline: 3602304.3
+  value: 130775113.3
   conditions: 'reference row gemma4-26b-a4b-tokenization-cpu16 (scripts/benchmarks/reference/rows.yaml), CPU only, 16 map
     workers on CPUs 0-15, a cold run of the whole sample per launch, one discarded warm-up launch per side, 5 interleaved
-    repeats per side, base db5cca3f2f529557a50dc9c76d116469dfbbdb32, gain 48.8309 (+4783.09%): the geometric mean of the speedups
+    repeats per side, base db5cca3f2f529557a50dc9c76d116469dfbbdb32, gain 36.3032 (+3530.32%): the geometric mean of the speedups
     of the 1 points both sides fit, a point within noise counted as 1.0 (none). Not measured: none. Checks passed on every
     repeat: inputs, batch_digests, cold_launches, whole_launch. Seconds from launch to exit, the median base/head and the
-    head''s warm-up launch: whole sample 51.3/19.1, 21.2. Seconds the head''s median saves in the clock and from launch to
-    exit: whole sample 30.0/32.2. The head''s warm-up launch in the clock over its measured median: whole sample 0.99. CPU
-    seconds in the clock per pinned CPU and second, the median base/head: whole sample 0.61/0.63 by process tree, -/- by cgroup.'
+    head''s warm-up launch: whole sample 47.2/20.3, 19.8. Seconds the head''s median saves in the clock and from launch to
+    exit: whole sample 27.9/26.9. The head''s warm-up launch in the clock over its measured median: whole sample 0.97. CPU
+    seconds in the clock per pinned CPU and second, the median base/head: whole sample 0.60/0.48 by process tree, -/- by cgroup.'
   points:
   - label: whole sample
-    baseline: 3383427.9
-    value: 165215982.2
+    baseline: 3602304.3
+    value: 130775113.3
 
 # ------------------------------------------------------------------------------------------------------------
 # 4. Optimization tracks                                                                         (opt-* only)
@@ -161,7 +161,7 @@ writeup: "https://huggingface.co/spaces/Microck/gemma-native-tokenization"      
                     # are out. Cover: what you did and why, method, results, how to
                     # reproduce, third-party materials, your team lead (Team lead: @your-github-handle), and
                     # a "Platforms used" section.
-artifacts: ["competition/artifacts/cold-measurements.json", "competition/artifacts/cold.json", "competition/artifacts/differential.txt", "competition/artifacts/hardware.txt", "competition/artifacts/report.txt", "competition/artifacts/result.json"]       # paths with logs, traces or profiles
+artifacts: ["competition/artifacts/cold-measurements.json", "competition/artifacts/cold.json", "competition/artifacts/differential.txt", "competition/artifacts/env-audit.json", "competition/artifacts/hardware.txt", "competition/artifacts/report.txt", "competition/artifacts/result.json"]       # paths with logs, traces or profiles
 agents: [{"name": "Codex", "model": "GPT-6.2 Astra"}]          # coding agents used: - {name: "Claude Code", model: "..."}
 notes: "Measured implementation beb147b541daa9bbb74fa361ac8d475ebe3338a9. The parallel Parquet reader, packed Arrow mask and batched HF fallback build on the team’s Mistral Small 4 tokenization entry at d05b4d7676a55a3042c3e042818e52a4ec8ba0be."           # free form: anything else the judges should know
 limitations: "This path supports packed raw text with the validated Gemma BPE layout. Other tokenizer layouts, indexed datasets, nullable text and truncated or chat inputs use Hugging Face. The measured gain covers tokenization and its input loads. Training throughput was not measured."     # free form: where it does not help, what it costs, what you did not test
