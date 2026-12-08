@@ -355,12 +355,24 @@ static int merge_long(int *ids, int n) {
   return write;
 }
 
+/* A sampled hash selects a cache slot only. Matching bytes prove every hit. */
+static unsigned cache_slot(const unsigned char *s, int n) {
+  uint32_t first = 0, last = 0;
+  if (n >= 4) {
+    memcpy(&first, s, 4);
+    memcpy(&last, s + n - 4, 4);
+  } else {
+    for (int i = 0; i < n; i++)
+      first = (first << 8) | s[i];
+  }
+  return hash_pair(first ^ (unsigned)n, last) & 16383;
+}
 /* Merge the lowest-ranked pair, breaking equal ranks by leftmost position.
  * A hit in the vocabulary alone does not establish its BPE encoding. */
 static int emit(const unsigned char *s, int n, int *out) {
   if (!n)
     return 0;
-  Cached *entry = &cache[hash_text(s, n) & 16383];
+  Cached *entry = &cache[cache_slot(s, n)];
   if (n <= 30 && entry->length == n && !memcmp(entry->bytes, s, n)) {
     memcpy(out, entry->ids, entry->count * sizeof(int));
     return entry->count;
@@ -413,7 +425,7 @@ static int emit(const unsigned char *s, int n, int *out) {
   }
   return count;
 }
-static int encode(const unsigned char *s, int n, int *out) {
+static int encode_general(const unsigned char *s, int n, int *out) {
   int used = 0, start = 0;
   for (int i = 0; i < n; i++) {
     int special_end = i, id = -1;
@@ -443,6 +455,34 @@ static int encode(const unsigned char *s, int n, int *out) {
   }
   int count = emit(s + start, n - start, out + used);
   return count < 0 ? -1 : used + count;
+}
+/* Ordinary prose has many independent spans beginning with a space. memchr
+ * finds those boundaries in bulk; rare punctuation-heavy or unspaced spans
+ * still benefit from the full byte-adjacency splitter. */
+static int encode(const unsigned char *s, int n, int *out) {
+  if (memchr(s, '<', n))
+    return encode_general(s, n, out);
+  const unsigned char *end = s + n, *start = s, *at = s + 1;
+  int written = 0;
+  while (start < end) {
+    const unsigned char *next = memchr(at, ' ', end - at);
+    if (next && adjacent[next[-1]][' ']) {
+      at = next + 1;
+      continue;
+    }
+    const unsigned char *stop = next ? next : end;
+    int length = (int)(stop - start);
+    int count = length <= 30 ? emit(start, length, out + written)
+                             : encode_general(start, length, out + written);
+    if (count < 0)
+      return -1;
+    written += count;
+    if (!next)
+      break;
+    start = next;
+    at = next + 1;
+  }
+  return written;
 }
 int encode_rows(const unsigned char *text, const int *starts, int rows,
                 int *cursor, int *boundaries, int *out, int eos) {
