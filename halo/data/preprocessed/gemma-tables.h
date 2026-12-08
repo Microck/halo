@@ -9,13 +9,19 @@ typedef struct {
 } Merge;
 typedef struct {
   char *symbols;
-  int *offsets, *words, *ranks;
+  int *offsets;
+  unsigned *words, *ranks;
   unsigned word_mask, rank_mask;
   Merge *merges;
   _Atomic unsigned char *verified;
   unsigned char boundary[256][256], *special;
   int space_after_letter, ascii[128], bytes[256], ascii_pair[128][128], longest_special;
 } GemmaModel;
+
+/* Counts are limited to 2^24. The low 25 bits hold id + 1 (zero
+ * means empty); the remaining bits reject collisions before a table read. */
+#define ID_MASK UINT32_C(0x01ffffff)
+#define TAG_MASK UINT32_C(0xfe000000)
 
 static inline unsigned hash_text(const unsigned char *p, int length) {
   unsigned h = 2166136261u;
@@ -31,10 +37,13 @@ static inline unsigned hash_pair(unsigned a, unsigned b) {
 }
 static inline int lookup(const GemmaModel *model, const unsigned char *s,
                          int n) {
-  unsigned slot = hash_text(s, n) & model->word_mask;
+  unsigned hash = hash_text(s, n);
+  unsigned slot = hash & model->word_mask;
   while (model->words[slot]) {
-    int id = model->words[slot] - 1;
-    if (model->offsets[id + 1] - model->offsets[id] == n &&
+    unsigned entry = model->words[slot];
+    int id = (entry & ID_MASK) - 1;
+    if (!((entry ^ hash) & TAG_MASK) &&
+        model->offsets[id + 1] - model->offsets[id] == n &&
         !memcmp(s, model->symbols + model->offsets[id], n))
       return id;
     slot = (slot + 1) & model->word_mask;
@@ -42,10 +51,13 @@ static inline int lookup(const GemmaModel *model, const unsigned char *s,
   return -1;
 }
 static inline int rank_of(const GemmaModel *model, int a, int b) {
-  unsigned slot = hash_pair(a, b) & model->rank_mask;
+  unsigned hash = hash_pair(a, b);
+  unsigned slot = hash & model->rank_mask;
   while (model->ranks[slot]) {
-    int rank = model->ranks[slot] - 1;
-    if (model->merges[rank].left == a && model->merges[rank].right == b)
+    unsigned entry = model->ranks[slot];
+    int rank = (entry & ID_MASK) - 1;
+    if (!((entry ^ hash) & TAG_MASK) && model->merges[rank].left == a &&
+        model->merges[rank].right == b)
       return rank;
     slot = (slot + 1) & model->rank_mask;
   }

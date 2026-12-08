@@ -7,18 +7,23 @@ import struct
 import subprocess
 import sys
 import tempfile
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import Future, ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
 import pyarrow as pa
 import pyarrow.parquet as pq
 
+_MIN_PARALLEL_BYTES = 32 * 1024 * 1024
+_MAX_PAGE_BYTES = 64 * 1024 * 1024
+
 
 class Header:
     """Read integer fields of a Thrift Compact page header, skipping binary statistics."""
 
     def __init__(self, raw, start):
+        if start < 0 or start > len(raw):
+            raise ValueError("header offset")
         self.raw = raw
         self.at = start
 
@@ -71,10 +76,12 @@ def pages(raw, c):
     start = c.dictionary_page_offset if c.has_dictionary_page else c.data_page_offset
     at = start
     end = start + c.total_compressed_size
+    if start < 0 or end > len(raw) or end <= start:
+        raise ValueError("column bounds")
     pages = []
     prefix = 0
     while at < end:
-        h = Header(raw, at)
+        h = Header(raw[:end], at)
         vals = h.fields()
         header_end = h.at
         typ = vals[1]
@@ -89,8 +96,10 @@ def pages(raw, c):
             raise ValueError("not page v1")
         data = vals[5]
         n = data[1]
-        if n <= 0 or n > c.num_values or unpacked > 64 * 1024 * 1024:
+        if n <= 0 or n > c.num_values or unpacked > _MAX_PAGE_BYTES:
             raise ValueError("unsupported page size")
+        if data.get(3) != 3 or data.get(4) != 3:
+            raise ValueError("unsupported level encoding")
         if data[2] != 0:
             prefix += sum(p[3] for p in pages) + n
             pages = []
@@ -108,6 +117,8 @@ def decode(page, raw, nullable, lib):
     i = 0
     if nullable:
         levels = struct.unpack_from("<I", buf)[0]
+        if levels > len(buf) - 4:
+            raise ValueError("definition level bounds")
         r = Header(buf, 4)
         total = 0
         while total < n:
@@ -129,11 +140,38 @@ def decode(page, raw, nullable, lib):
         if total != n or r.at != 4 + levels:
             raise ValueError("definition levels")
         i = r.at
+    # Even an empty non-null string needs its four-byte PLAIN length. Validate
+    # the count before allocating offsets from an untrusted page header.
+    if n < 0 or n > (len(buf) - i) // 4:
+        raise ValueError("byte array row count")
     offsets = np.empty(n + 1, dtype=np.int32)
+    if isinstance(lib, Future):
+        lib = lib.result()
+    if lib is None:
+        raise ValueError("native compactor unavailable")
     used = lib.compact(out.address, len(buf), i, n, offsets.ctypes.data)
     if used < 0:
         raise ValueError("invalid byte array")
     return pa.Array.from_buffers(pa.string(), n, [None, pa.py_buffer(offsets), out.slice(0, used)])
+
+
+def _compile_compactor(compiler):
+    with tempfile.TemporaryDirectory() as work:
+        shared = Path(work) / "plain-bytes.so"
+        compiled = subprocess.run(
+            [compiler, "-O2", "-fPIC", "-shared", str(Path(__file__).with_name("parquet-text.c")), "-o", str(shared)],
+            capture_output=True,
+        )
+        if compiled.returncode:
+            return None
+        lib = ct.CDLL(str(shared))
+    lib.compact.argtypes = [ct.c_void_p, ct.c_int, ct.c_int, ct.c_int, ct.c_void_p]
+    return lib
+
+
+def _read_prefix(raw, name, prefix):
+    reader = pq.ParquetFile(pa.BufferReader(raw))
+    return next(reader.iter_batches(batch_size=prefix, columns=[name])).column(0)
 
 
 def read_strings(path, parquet):
@@ -143,13 +181,16 @@ def read_strings(path, parquet):
         or not hasattr(os, "sched_getaffinity")
         or parquet.num_row_groups != 1
         or len(parquet.schema_arrow) == 0
+        or not all(pa.types.is_string(field.type) for field in parquet.schema_arrow)
     ):
         return parquet.read()
     group = parquet.metadata.row_group(0)
+    if group.num_columns != len(parquet.schema_arrow):
+        return parquet.read()
     column = max(range(group.num_columns), key=lambda col: group.column(col).total_uncompressed_size)
     metadata = group.column(column)
     if (
-        metadata.total_uncompressed_size < 32 * 1024 * 1024
+        metadata.total_uncompressed_size < _MIN_PARALLEL_BYTES
         or metadata.compression != "SNAPPY"
         or parquet.schema.column(column).max_repetition_level
         or parquet.schema.column(column).max_definition_level > 1
@@ -158,46 +199,40 @@ def read_strings(path, parquet):
     compiler = shutil.which("cc")
     if not compiler:
         return parquet.read()
-    with pa.memory_map(path) as source:
+    with pa.memory_map(os.fspath(path)) as source:
         raw = memoryview(source.read_buffer()).cast("B")
         try:
             prefix, spans = pages(raw, metadata)
             if len(spans) < 2:
                 return parquet.read()
-            with tempfile.TemporaryDirectory() as work:
-                shared = Path(work) / "plain-bytes.so"
-                compiled = subprocess.run(
-                    [
-                        compiler,
-                        "-O2",
-                        "-fPIC",
-                        "-shared",
-                        str(Path(__file__).with_name("parquet-text.c")),
-                        "-o",
-                        str(shared),
-                    ],
-                    capture_output=True,
-                )
-                if compiled.returncode:
-                    return parquet.read()
-                lib = ct.CDLL(str(shared))
-            lib.compact.argtypes = [ct.c_void_p, ct.c_int, ct.c_int, ct.c_int, ct.c_void_p]
             name = metadata.path_in_schema
             blocks = []
-            if prefix:
-                reader = pq.ParquetFile(pa.BufferReader(raw))
-                blocks.append(next(reader.iter_batches(batch_size=prefix, columns=[name])).column(0))
-            workers = min(len(spans), len(os.sched_getaffinity(0)), 16)
+            workers = min(len(spans) + 1, len(os.sched_getaffinity(0)), 17)
             nullable = bool(parquet.schema.column(column).max_definition_level)
+            other_names = [field.name for i, field in enumerate(parquet.schema_arrow) if i != column]
             with ThreadPoolExecutor(max_workers=workers) as pool:
-                for block in pool.map(lambda page: decode(page, raw, nullable, lib), spans):
-                    blocks.append(block)
+                compactor = pool.submit(_compile_compactor, compiler)
+                first = pool.submit(_read_prefix, raw, name, prefix) if prefix else None
+                remaining = pool.submit(parquet.read, columns=other_names) if other_names else None
+                decoded = pool.map(lambda page: decode(page, raw, nullable, compactor), spans)
+                if first is not None:
+                    blocks.append(first.result())
+                blocks.extend(decoded)
+                other_columns = remaining.result() if remaining is not None else None
             arrays = []
             for i, field in enumerate(parquet.schema_arrow):
-                arrays.append(
-                    pa.chunked_array(blocks) if i == column else parquet.read(columns=[field.name]).column(0)
-                )
+                arrays.append(pa.chunked_array(blocks) if i == column else other_columns.column(field.name))
             return pa.Table.from_arrays(arrays, schema=parquet.schema_arrow)
-        except (ValueError, IndexError, KeyError, OverflowError, StopIteration, struct.error, pa.ArrowInvalid):
+        except (
+            ValueError,
+            IndexError,
+            KeyError,
+            OverflowError,
+            StopIteration,
+            struct.error,
+            OSError,
+            pa.ArrowInvalid,
+            pa.ArrowNotImplementedError,
+        ):
             # Nulls, other encodings and unfamiliar page headers go through the ordinary Parquet reader.
             return parquet.read()

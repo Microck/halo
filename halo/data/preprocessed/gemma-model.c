@@ -31,8 +31,8 @@ int setup(const unsigned char *vocab, const int *ends, int nv,
     return -1;
   storage.word_mask = capacity_mask(nv);
   storage.rank_mask = capacity_mask(nm);
-  storage.words = calloc(storage.word_mask + 1, sizeof(int));
-  storage.ranks = calloc(storage.rank_mask + 1, sizeof(int));
+  storage.words = calloc(storage.word_mask + 1, sizeof(*storage.words));
+  storage.ranks = calloc(storage.rank_mask + 1, sizeof(*storage.ranks));
   storage.offsets = malloc((size_t)(nv + 1) * sizeof(int));
   storage.symbols = malloc(ends[nv]);
   storage.merges = malloc((size_t)nm * sizeof(Merge));
@@ -45,11 +45,11 @@ int setup(const unsigned char *vocab, const int *ends, int nv,
   memcpy(storage.offsets, ends, (size_t)(nv + 1) * sizeof(int));
   memcpy(storage.symbols, vocab, ends[nv]);
   for (int id = 0; id < nv; id++) {
-    unsigned slot = hash_text(vocab + ends[id], ends[id + 1] - ends[id]) &
-                    storage.word_mask;
+    unsigned hash = hash_text(vocab + ends[id], ends[id + 1] - ends[id]);
+    unsigned slot = hash & storage.word_mask;
     while (storage.words[slot])
       slot = (slot + 1) & storage.word_mask;
-    storage.words[slot] = id + 1;
+    storage.words[slot] = (hash & TAG_MASK) | (unsigned)(id + 1);
   }
   for (int i = 0; i < ns; i++) {
     int id = special_ids[i];
@@ -96,14 +96,18 @@ int setup(const unsigned char *vocab, const int *ends, int nv,
       storage.boundary[a][b] = (b & 0xc0) != 0x80;
   for (int i = 0; i < nm; i++) {
     Merge m = storage.merges[i];
-    unsigned slot = hash_pair(m.left, m.right) & storage.rank_mask;
+    unsigned hash = hash_pair(m.left, m.right);
+    unsigned slot = hash & storage.rank_mask;
     while (storage.ranks[slot]) {
-      Merge prev = storage.merges[storage.ranks[slot] - 1];
-      if (prev.left == m.left && prev.right == m.right)
-        return -1;
+      unsigned entry = storage.ranks[slot];
+      if (!((entry ^ hash) & TAG_MASK)) {
+        Merge prev = storage.merges[(entry & ID_MASK) - 1];
+        if (prev.left == m.left && prev.right == m.right)
+          return -1;
+      }
       slot = (slot + 1) & storage.rank_mask;
     }
-    storage.ranks[slot] = i + 1;
+    storage.ranks[slot] = (hash & TAG_MASK) | (unsigned)(i + 1);
     /* Every internal two-byte boundary in a merged token either lies in
      * one of its pieces or is this join. Include joins, plus single UTF-8
      * symbols (never split by the encoder). */

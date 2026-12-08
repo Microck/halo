@@ -152,30 +152,33 @@ def _read_supported_model(path, settings, configured_eos, compile_task, encoder,
     ptr = ct.c_void_p
     reader.unpack.argtypes = [ptr, ct.c_int, ct.c_int, ptr, ptr, ptr]
     source = ct.cast(ct.c_char_p(state), ptr).value
-    metadata = []
-    position = 0
-    tables = []
-    for key, opening, pairs in ((b"vocab", rb"\{", False), (b"merges", rb"\[", True)):
-        field = re.compile(b'"' + key + rb'"\s*:\s*' + opening).search(state, position)
-        if field is None:
-            return None
-        start = field.end() - 1
-        length = len(state) - start
-        # A decoded string takes at most its JSON byte length, and consumes at
-        # least two quotes. These bounds also cover atypically short tokens.
+    vocab = re.search(rb'"vocab"\s*:\s*\{', state)
+    if vocab is None:
+        return None
+    merges = re.compile(rb'"merges"\s*:\s*\[').search(state, vocab.end())
+    if merges is None:
+        return None
+    vocab_start, merge_start = vocab.end() - 1, merges.end() - 1
+
+    def unpack(start, limit, pairs):
+        length = limit - start
+        # Decoding cannot expand the JSON byte count. Each string needs two quotes.
         raw = np.empty(length, dtype=np.uint8)
         ends = np.empty(length // 2 + 1, dtype=np.int32)
         used = ct.c_int()
         count = reader.unpack(source + start, length, pairs, raw.ctypes.data, ends.ctypes.data, ct.byref(used))
-        if count <= 0:
-            return None
-        tables.append((raw, ends, count))
-        metadata.extend((state[position:start], b"null"))
-        position = start + used.value
+        return raw, ends, count, start + used.value
+
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        future = pool.submit(unpack, vocab_start, merge_start, False)
+        pairs, boundaries, parts, merge_end = unpack(merge_start, len(state), True)
+        symbols, offsets, total, vocab_end = future.result()
+    if min(parts, total) <= 0:
+        return None
+    metadata = (state[:vocab_start], b"null", state[vocab_end:merge_start], b"null", state[merge_end:])
     lib = compile_task.result()
     if lib is None:
         return None
-    metadata.append(state[position:])
     try:
         spec = orjson.loads(b"".join(metadata))
     except orjson.JSONDecodeError:
@@ -221,8 +224,6 @@ def _read_supported_model(path, settings, configured_eos, compile_task, encoder,
         return None
     ids = np.asarray(list(known.values()), dtype=np.int32)
     lib.setup.argtypes = [ptr, ptr, ct.c_int, ptr, ptr, ct.c_int, ptr, ct.c_int, ct.c_int]
-    symbols, offsets, total = tables[0]
-    pairs, boundaries, parts = tables[1]
     if lib.setup(
         symbols.ctypes.data,
         offsets.ctypes.data,

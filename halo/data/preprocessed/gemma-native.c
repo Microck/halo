@@ -1,14 +1,15 @@
 #include "gemma-tables.h"
 #include <stdlib.h>
 #ifdef __SSE2__
-#include <emmintrin.h>
+typedef signed char ByteBlock __attribute__((vector_size(16)));
+typedef char MaskBlock __attribute__((vector_size(16)));
+#define byte_mask(v) ((unsigned)__builtin_ia32_pmovmskb128((MaskBlock)(v)))
 #endif
 
 typedef struct {
   uint64_t key;
   int first, second;
 } TinyEntry;
-static _Thread_local TinyEntry tiny_cache[32768];
 typedef struct {
   uint64_t first, last;
   uint8_t length, count;
@@ -18,8 +19,12 @@ typedef struct {
   uint8_t length, count, bytes[30];
   int ids[12];
 } LongEntry;
-static _Thread_local ShortEntry short_cache[32768];
-static _Thread_local LongEntry long_cache[2048];
+typedef struct {
+  TinyEntry tiny[32768];
+  ShortEntry brief[32768];
+  LongEntry large[2048];
+} SpanCache;
+static _Thread_local SpanCache cache;
 
 /* On long unbroken spans, keep active symbols in a linked list and take
  * candidates in (rank, original position) order. Adjacent merges can
@@ -101,7 +106,7 @@ static int merge_long(const GemmaModel *model, int *ids, int n) {
 
 /* Two overlapping loads cover every byte of a short span. Length plus the
  * two words are an exact key, including for embedded NULs. */
-static ShortEntry *short_slot(const unsigned char *s, int n, uint64_t *a,
+static ShortEntry *short_slot(SpanCache *spans, const unsigned char *s, int n, uint64_t *a,
                               uint64_t *b) {
   *a = *b = 0;
   if (n >= 8) {
@@ -118,7 +123,7 @@ static ShortEntry *short_slot(const unsigned char *s, int n, uint64_t *a,
   }
   uint64_t h = (*a ^ ((uint64_t)n << 56)) * UINT64_C(0x9e3779b97f4a7c15) +
                *b * UINT64_C(0xbf58476d1ce4e5b9);
-  return &short_cache[(h ^ (h >> 32)) >> 49];
+  return &spans->brief[(h ^ (h >> 32)) >> 49];
 }
 static int merge_span(const GemmaModel *model, const unsigned char *s, int n,
                       int *out) {
@@ -180,7 +185,7 @@ static int merge_span(const GemmaModel *model, const unsigned char *s, int n,
 /* Merge the lowest-ranked pair, breaking equal ranks by leftmost
  * position. A hit in the vocabulary alone does not establish its BPE encoding.
  */
-static int emit(const GemmaModel *model, const unsigned char *s, int n,
+static int emit(const GemmaModel *model, SpanCache *spans, const unsigned char *s, int n,
                 const unsigned char *end, int *out) {
   if (!n)
     return 0;
@@ -210,7 +215,7 @@ static int emit(const GemmaModel *model, const unsigned char *s, int n,
     else
       memcpy(&key, s, n);
     key = (key & (mark - 1)) | mark;
-    tiny = &tiny_cache[(key * UINT64_C(0x9e3779b97f4a7c15)) >> 49];
+    tiny = &spans->tiny[(key * UINT64_C(0x9e3779b97f4a7c15)) >> 49];
     if (tiny->key == key) {
       out[0] = tiny->first;
       if (tiny->second < 0)
@@ -219,7 +224,7 @@ static int emit(const GemmaModel *model, const unsigned char *s, int n,
       return 2;
     }
   } else if (n <= 16) {
-    brief = short_slot(s, n, &first, &last);
+    brief = short_slot(spans, s, n, &first, &last);
     if (brief->length == n && brief->first == first && brief->last == last) {
       out[0] = brief->ids[0];
       if (brief->count >= 2)
@@ -229,7 +234,7 @@ static int emit(const GemmaModel *model, const unsigned char *s, int n,
       return brief->count;
     }
   } else if (n <= 30) {
-    large = &long_cache[hash_text(s, n) & 2047];
+    large = &spans->large[hash_text(s, n) & 2047];
     if (large->length == n && !memcmp(large->bytes, s, n)) {
       memcpy(out, large->ids, large->count * sizeof(int));
       return large->count;
@@ -274,7 +279,7 @@ static int emit(const GemmaModel *model, const unsigned char *s, int n,
   return count;
 }
 /* Batch adjacent byte-pair lookups before emitting the spans in order. */
-static int ordinary(const GemmaModel *model, const unsigned char *s, int n,
+static int ordinary(const GemmaModel *model, SpanCache *spans, const unsigned char *s, int n,
                     int *out) {
   int used = 0, start = 0;
   int i = 1;
@@ -285,12 +290,11 @@ static int ordinary(const GemmaModel *model, const unsigned char *s, int n,
     /* Skipping a possible cut leaves BPE to process a longer span. Limit
      * those omissions to small spans and require proof for every cut made. */
     if (model->space_after_letter && i - start <= 64) {
-      __m128i block = _mm_loadu_si128((const __m128i *)(s + i));
-      __m128i folded = _mm_or_si128(block, _mm_set1_epi8(32));
-      __m128i alpha = _mm_and_si128(_mm_cmpgt_epi8(folded, _mm_set1_epi8('a' - 1)),
-                                   _mm_cmpgt_epi8(_mm_set1_epi8('z' + 1), folded));
-      unsigned letters = (unsigned)_mm_movemask_epi8(alpha);
-      unsigned spaces = (unsigned)_mm_movemask_epi8(_mm_cmpeq_epi8(block, _mm_set1_epi8(' ')));
+      ByteBlock block;
+      memcpy(&block, s + i, sizeof(block));
+      ByteBlock folded = block | 32;
+      unsigned letters = byte_mask((folded >= 'a') & (folded <= 'z'));
+      unsigned spaces = byte_mask(block == ' ');
       unsigned previous = s[i - 1];
       unsigned prev_alpha = (letters << 1) | ((previous | 32u) - 'a' < 26u);
       unsigned prev_space = (spaces << 1) | (previous == ' ');
@@ -306,7 +310,7 @@ static int ordinary(const GemmaModel *model, const unsigned char *s, int n,
     }
     while (cuts) {
       int pos = i + __builtin_ctz(cuts);
-      int count = emit(model, s + start, pos - start, s + n, out + used);
+      int count = emit(model, spans, s + start, pos - start, s + n, out + used);
       if (count < 0)
         return -1;
       used += count;
@@ -316,18 +320,18 @@ static int ordinary(const GemmaModel *model, const unsigned char *s, int n,
   }
   for (; i < n; i++) {
     if (model->boundary[s[i - 1]][s[i]]) {
-      int count = emit(model, s + start, i - start, s + n, out + used);
+      int count = emit(model, spans, s + start, i - start, s + n, out + used);
       if (count < 0)
         return -1;
       used += count;
       start = i;
     }
   }
-  int count = emit(model, s + start, n - start, s + n, out + used);
+  int count = emit(model, spans, s + start, n - start, s + n, out + used);
   return count < 0 ? -1 : used + count;
 }
 
-static int encode(const GemmaModel *model, const unsigned char *s, int n,
+static int encode(const GemmaModel *model, SpanCache *spans, const unsigned char *s, int n,
                   int *out) {
   int start = 0, used = 0;
   for (int scan = 0; scan < n;) {
@@ -346,7 +350,7 @@ static int encode(const GemmaModel *model, const unsigned char *s, int n,
       }
     }
     if (id >= 0) {
-      int count = ordinary(model, s + start, i - start, out + used);
+      int count = ordinary(model, spans, s + start, i - start, out + used);
       if (count < 0)
         return -1;
       used += count;
@@ -354,7 +358,7 @@ static int encode(const GemmaModel *model, const unsigned char *s, int n,
       start = scan;
     }
   }
-  int count = ordinary(model, s + start, n - start, out + used);
+  int count = ordinary(model, spans, s + start, n - start, out + used);
   return count < 0 ? -1 : used + count;
 }
 int encode_rows(const GemmaModel *model, const unsigned char *text,
@@ -389,7 +393,7 @@ int encode_rows(const GemmaModel *model, const unsigned char *text,
         n = length;
         row = copy;
       }
-      int count = encode(model, row, n, out + used);
+      int count = encode(model, &cache, row, n, out + used);
       free(copy);
       if (count < 0)
         return -1;

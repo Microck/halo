@@ -6,7 +6,7 @@
 // buffer and return standard Arrow string offsets.
 int compact(unsigned char *bytes, int size, int start, int count,
             int32_t *offsets) {
-  if (start < 0 || start > size)
+  if (!bytes || !offsets || size < 0 || count < 0 || start < 0 || start > size)
     return -1;
   int source = start, output = 0;
   offsets[0] = 0;
