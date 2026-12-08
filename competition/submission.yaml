@@ -155,7 +155,7 @@ final_review: false
 #      https://huggingface.co/ address here. An archive under 10 MB can be committed instead: list its path,
 #      for example trajectories.tar.gz.
 trajectories: ["competition/trajectories.tar.gz"]
-builds_on: ["https://github.com/Microck/halo/commit/d05b4d7676a55a3042c3e042818e52a4ec8ba0be"]       # anyone else's published work you reused. You only get credit for what you add on top.
+builds_on: ["https://github.com/Microck/halo/commit/d05b4d7676a55a3042c3e042818e52a4ec8ba0be", "https://github.com/Microck/halo-tokenizer-engine/commit/6b033bce49a37df8c061207952f40b6264d16aa2"]       # anyone else's published work you reused. You only get credit for what you add on top.
 writeup: "https://huggingface.co/spaces/Microck/gemma-native-tokenization"         # address of your writeup on your HuggingFace Space or on Lovable, open to anyone
                     # without signing in. Required with final_review: true. Keep it online until results
                     # are out. Cover: what you did and why, method, results, how to
@@ -163,7 +163,7 @@ writeup: "https://huggingface.co/spaces/Microck/gemma-native-tokenization"      
                     # a "Platforms used" section.
 artifacts: ["competition/artifacts/cold-measurements.json", "competition/artifacts/cold.json", "competition/artifacts/differential.txt", "competition/artifacts/env-audit.json", "competition/artifacts/hardware.txt", "competition/artifacts/paired-runs.json", "competition/artifacts/previous-head-comparison.json", "competition/artifacts/report.txt", "competition/artifacts/result.json", "competition/artifacts/same-host-preceding-encoder.json", "competition/artifacts/separate-host-result.json"]       # paths with logs, traces or profiles
 agents: [{"name": "Codex", "model": "GPT-6.2 Astra"}]          # coding agents used: - {name: "Claude Code", model: "..."}
-notes: "Measured implementation beb147b541daa9bbb74fa361ac8d475ebe3338a9. The parallel Parquet reader, packed Arrow mask and batched HF fallback build on the team’s Mistral Small 4 tokenization entry at d05b4d7676a55a3042c3e042818e52a4ec8ba0be."           # free form: anything else the judges should know
+notes: "The archived stock receipt measures e9b5d588fcc95ebe24db1869ec2463f334e3b52e. Encoder b658892edd1aae7dc0d442b63cf383c5d91727a1 measured 1.09906x over that encoder in the ten-pair direct comparison. The concurrent Parquet reader comes from the shared tokenizer engine."           # free form: anything else the judges should know
 limitations: "This path supports packed raw text with the validated Gemma BPE layout. Other tokenizer layouts, indexed datasets, nullable text and truncated or chat inputs use Hugging Face. The measured gain covers tokenization and its input loads. Training throughput was not measured."     # free form: where it does not help, what it costs, what you did not test
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.
