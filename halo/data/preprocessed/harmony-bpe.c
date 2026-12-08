@@ -91,7 +91,7 @@ static int split_end(const Character *c, int i, int count) {
 static const unsigned char *vocab_bytes;
 static const int32_t *vocab_offsets;
 static const int32_t *pairs;
-static int32_t *words, *pair_index;
+static int32_t *words, *pair_index, *first_use;
 static unsigned word_mask, pair_mask;
 static int byte_ids[256];
 
@@ -134,6 +134,7 @@ static int decode_symbols(const unsigned char *symbols, int length,
 void release_tables(void) {
   free(words);
   free(pair_index);
+  free(first_use);
   free((void *)pairs);
   free((void *)vocab_bytes);
   free((void *)vocab_offsets);
@@ -155,7 +156,8 @@ int setup(const unsigned char *symbols, const int32_t *offsets, int total,
   pair_mask = table_mask(num_merges);
   words = calloc(word_mask + 1, sizeof(*words));
   pair_index = calloc(pair_mask + 1, sizeof(*pair_index));
-  if (!words || !pair_index || !raw || !ends || !merge_data)
+  first_use = malloc((size_t)total * sizeof(*first_use));
+  if (!words || !pair_index || !first_use || !raw || !ends || !merge_data)
     return -1;
   int escaped = 256;
   memset(byte_alphabet, 0xff, sizeof(byte_alphabet));
@@ -188,6 +190,7 @@ int setup(const unsigned char *symbols, const int32_t *offsets, int total,
   unsigned char *pair = malloc(max_size ? max_size : 1);
   if (!pair)
     return -1;
+  for (int i = 0; i < total; ++i) first_use[i] = INT_MAX;
   for (int i = 0; i < num_merges; i++) {
     int p = 2 * i;
     int a = decode_symbols(parts + part_offsets[p],
@@ -209,6 +212,8 @@ int setup(const unsigned char *symbols, const int32_t *offsets, int total,
       free(pair);
       return -1;
     }
+    if (i < first_use[left]) first_use[left] = i;
+    if (i < first_use[right]) first_use[right] = i;
     merge_data[3 * i] = left;
     merge_data[3 * i + 1] = right;
     merge_data[3 * i + 2] = merged;
@@ -248,7 +253,7 @@ typedef struct {
   int ids[12];
 } Cached;
 static _Thread_local Cached cache[8192];
-static int emit(const unsigned char *text, int n, int *output) {
+int emit(const unsigned char *text, int n, int *output) {
   unsigned h = hash_bytes(text, n);
   Cached *entry = &cache[h & 8191];
   if (entry->length == n && n <= 30 && !memcmp(entry->bytes, text, n)) {
@@ -260,8 +265,6 @@ static int emit(const unsigned char *text, int n, int *output) {
     output[0] = word;
     count = 1;
   } else {
-    if (n > 256)
-      return -1;
     count = n;
     for (int i = 0; i < n; i++)
       output[i] = byte_ids[text[i]];
@@ -276,9 +279,25 @@ static int emit(const unsigned char *text, int n, int *output) {
       }
       if (index < 0)
         break;
-      output[index - 1] = pairs[best * 3 + 2];
-      memmove(output + index, output + index + 1,
-              (--count - index) * sizeof(int));
+      int merged = pairs[best * 3 + 2];
+      if (n > 256 && first_use[merged] > best) {
+        /* The first rank consuming the new token makes newly formed pairs
+         * strictly later than this rank. Merge equal-ranked pairs left to right. */
+        int left = output[index - 1], right = output[index];
+        int write = index - 1;
+        for (int read = write; read < count;) {
+          if (read + 1 < count && output[read] == left && output[read + 1] == right) {
+            output[write++] = merged;
+            read += 2;
+          } else {
+            output[write++] = output[read++];
+          }
+        }
+        count = write;
+      } else {
+        output[index - 1] = merged;
+        memmove(output + index, output + index + 1, (--count - index) * sizeof(int));
+      }
     }
   }
   if (n <= 30 && count <= 12) {

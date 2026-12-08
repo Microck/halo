@@ -29,19 +29,12 @@ def verify(table, tokenizer, native, config):
     for start in range(0, len(dataset), 256):
         rows = dataset[start : start + 256]
         expected = reference(rows)
-        actual = converted[start : start + 256]
-        for index, (ids, mask, gold_ids, gold_mask) in enumerate(
-            zip(
-                actual["input_ids"],
-                actual["attention_mask"],
-                expected["input_ids"],
-                expected["attention_mask"],
-                strict=True,
-            )
-        ):
-            if ids != gold_ids or mask != gold_mask:
-                raise AssertionError(f"Row {start + index} differs from HF.")
-            count += len(ids)
+        actual = converted.data.table.slice(start, len(rows["text"]))
+        for name in ("input_ids", "attention_mask"):
+            column = actual.column(name).combine_chunks()
+            if not column.equals(pa.array(expected[name], type=column.type)):
+                raise AssertionError(f"{name} differs from HF in rows {start} through {start + len(column) - 1}.")
+        count += len(actual.column("input_ids").combine_chunks().flatten())
     return len(dataset), count
 
 
@@ -82,6 +75,14 @@ if __name__ == "__main__":
     alphabet = "aBX0 9/'\r\n\t中ßſΩǅक्́🙂"
     adversarial.extend("".join(rng.choices(alphabet, k=rng.randrange(1, 150))) for _ in range(4096))
     # Chat requests delegate to HF, including its template and error behavior.
+    for text in ("\ud800", "A\udfffB"):
+        def direct(encoder):
+            try:
+                return encoder(text, add_special_tokens=False)["input_ids"]
+            except (TypeError, ValueError, UnicodeError) as err:
+                return type(err), str(err)
+        assert direct(native) == direct(tokenizer)
+    adversarial += ["a" + t + "b" for t in tokenizer.all_special_tokens]
     if tokenizer.chat_template:
         messages = [{"role": "user", "content": "雪 <|return|>"}]
         assert native.apply_chat_template(messages) == tokenizer.apply_chat_template(messages)

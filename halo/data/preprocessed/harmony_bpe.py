@@ -2,6 +2,7 @@
 
 import ctypes as ct
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -253,7 +254,26 @@ def _prepare_tables(spec, pending):
             lib.set_page(page, bytes(flags))
             known.add(page)
 
-    return lib, load_page
+    # For rows with an added-token marker or a Unicode contraction, delegate
+    # segmentation to the same HF regex engine. The BPE tables still apply.
+    registered = {t["content"]: t["id"] for t in added}
+    marker = re.compile("(" + "|".join(re.escape(t) for t in sorted(registered, key=len, reverse=True)) + ")")
+    split = pre_tokenizers.Split(Regex(_PATTERN), "isolated")
+    lib.emit.argtypes = [ct.c_char_p, ct.c_int, ptr]
+
+    def encode_markers_and_unicode(text, output):
+        used = 0
+        for part in marker.split(text):
+            if part in registered:
+                output[used] = registered[part]
+                used += 1
+            elif part:
+                for piece, _ in split.pre_tokenize_str(part):
+                    encoded = piece.encode("utf-8")
+                    used += lib.emit(encoded, len(encoded), output.ctypes.data + used * output.itemsize)
+        return used
+
+    return lib, load_page, encode_markers_and_unicode
 
 
 def try_harmony_bpe(dataset, tokenizer, config):
@@ -272,7 +292,7 @@ def try_harmony_bpe(dataset, tokenizer, config):
     native = tokenizer.native
     if native is None:
         return None
-    lib, load_page = native
+    lib, load_page, encode_markers_and_unicode = native
     eos = tokenizer.eos_token_id if config.append_eos else None
 
     def encode_chunk(chunk):
@@ -297,12 +317,12 @@ def try_harmony_bpe(dataset, tokenizer, config):
                 load_page(-status - 2)
             elif status == -1:
                 row = cursor.value
-                ids = tokenizer(chunk[row].as_py(), add_special_tokens=False, truncation=False)["input_ids"]
-                if eos is not None:
-                    ids.append(eos)
                 start = int(boundaries[row])
-                output[start : start + len(ids)] = ids
-                boundaries[row + 1] = start + len(ids)
+                count = encode_markers_and_unicode(chunk[row].as_py(), output[start:])
+                if eos is not None:
+                    output[start + count] = eos
+                    count += 1
+                boundaries[row + 1] = start + count
                 cursor.value += 1
         ends = pa.array(boundaries)
         count = int(boundaries[-1])
