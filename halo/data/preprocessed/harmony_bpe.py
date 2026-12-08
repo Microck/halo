@@ -28,17 +28,17 @@ _PRETOKENIZER = {
 }
 
 
-def _compile_library(compiler):
+def _compile_library(compiler, source, level):
     with tempfile.TemporaryDirectory() as folder:
-        shared = Path(folder) / "harmony-bpe.so"
+        shared = Path(folder) / (source + ".so")
         built = subprocess.run(
             [
                 compiler,
-                "-O2",
+                level,
                 "-pipe",
                 "-shared",
                 "-fPIC",
-                str(Path(__file__).with_name("harmony-bpe.c")),
+                str(Path(__file__).with_name(source + ".c")),
                 "-o",
                 str(shared),
             ],
@@ -62,7 +62,7 @@ class PackedHarmonyBPE:
     def _release(future):
         model = future.result()
         if model is not None:
-            model[0][0].release_tables()
+            model[0][0].vocabulary.release_tables()
 
     @property
     def native(self):
@@ -131,8 +131,10 @@ class PackedHarmonyBPE:
             return None
         # Tokenizer construction and Parquet decoding are independent. Each
         # tokenizer owns its build; the first model consumer joins both workers.
-        pool = ThreadPoolExecutor(max_workers=2)
-        compile_task = pool.submit(_compile_library, compiler)
+        pool = ThreadPoolExecutor(max_workers=3)
+        vocabulary = pool.submit(_compile_library, compiler, "harmony-vocabulary", "-O1")
+        encoder = pool.submit(_compile_library, compiler, "harmony-bpe", "-O2")
+        compile_task = (vocabulary, encoder)
         model = pool.submit(_read_model, path, settings, config.eos_token, compile_task)
         pool.shutdown(wait=False)
         return cls(path, model, load_hf)
@@ -142,7 +144,8 @@ def _read_model(path, settings, configured_eos, compile_task):
     try:
         return _read_supported_model(path, settings, configured_eos, compile_task)
     finally:
-        compile_task.result()
+        for task in compile_task:
+            task.result()
 
 
 def _read_supported_model(path, settings, configured_eos, compile_task):
@@ -219,17 +222,22 @@ def _prepare_tables(spec, merges, pending):
         if any(vocab[word] != i for i, word in enumerate(ordered)):
             return None
     symbols = pa.array(ordered, type=pa.string())
-    lib = pending.result()
-    if lib is None:
+    vocabulary = pending[0].result()
+    if vocabulary is None:
         return None
     ptr = ct.c_void_p
-    lib.setup.argtypes = [ptr, ptr, ct.c_int, ptr, ct.c_size_t]
+    vocabulary.setup.argtypes = [ptr, ptr, ct.c_int, ptr, ct.c_size_t]
     _, symbol_offsets, symbol_bytes = symbols.buffers()
     raw = pa.py_buffer(merges)
-    status = lib.setup(symbol_bytes.address, symbol_offsets.address, len(symbols), raw.address, raw.size)
-    if status:
-        lib.release_tables()
+    status = vocabulary.setup(symbol_bytes.address, symbol_offsets.address, len(symbols), raw.address, raw.size)
+    lib = pending[1].result()
+    if status or lib is None:
+        vocabulary.release_tables()
         return None
+    vocabulary.get_tables.restype = ptr
+    lib.attach_tables.argtypes = [ptr]
+    lib.attach_tables(vocabulary.get_tables())
+    lib.vocabulary = vocabulary
     lib.set_page.argtypes = [ct.c_uint, ct.c_char_p, ct.c_char_p]
     lib.encode_rows.argtypes = [ptr, ptr, ct.c_int, ptr, ptr, ptr, ct.c_int]
     # Use the installed HF regex engine for Unicode properties, including codepoints whose class changed between releases.

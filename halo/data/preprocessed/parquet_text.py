@@ -161,26 +161,19 @@ def read_strings(path, parquet):
     with pa.memory_map(path) as source:
         raw = memoryview(source.read_buffer()).cast("B")
         try:
-            prefix, spans = pages(raw, metadata)
-            if len(spans) < 2:
-                return parquet.read()
             with tempfile.TemporaryDirectory() as work:
                 shared = Path(work) / "plain-bytes.so"
-                compiled = subprocess.run(
-                    [
-                        compiler,
-                        "-O2",
-                        "-fPIC",
-                        "-shared",
-                        str(Path(__file__).with_name("parquet-text.c")),
-                        "-o",
-                        str(shared),
-                    ],
-                    capture_output=True,
-                )
-                if compiled.returncode:
-                    return parquet.read()
-                lib = ct.CDLL(str(shared))
+                command = [
+                    compiler, "-O1", "-fPIC", "-shared", str(Path(__file__).with_name("parquet-text.c")),
+                    "-o", str(shared),
+                ]
+                # Build the compactor while enumerating pages; no decoded bytes
+                # depend on the compiler until their Arrow offsets are written.
+                with subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) as build:
+                    prefix, spans = pages(raw, metadata)
+                    if len(spans) < 2 or build.wait():
+                        return parquet.read()
+                    lib = ct.CDLL(str(shared))
             lib.compact.argtypes = [ct.c_void_p, ct.c_int, ct.c_int, ct.c_int, ct.c_void_p]
             name = metadata.path_in_schema
             workers = min(len(spans), len(os.sched_getaffinity(0)), 16)
