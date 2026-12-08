@@ -2,6 +2,11 @@
 #include <stdlib.h>
 
 typedef struct {
+  uint64_t key;
+  int first, second;
+} TinyEntry;
+static _Thread_local TinyEntry tiny_cache[32768];
+typedef struct {
   uint64_t first, last;
   uint8_t length, count;
   int ids[3];
@@ -173,13 +178,44 @@ static int merge_span(const GemmaModel *model, const unsigned char *s, int n,
  * position. A hit in the vocabulary alone does not establish its BPE encoding.
  */
 static int emit(const GemmaModel *model, const unsigned char *s, int n,
-                int *out) {
+                const unsigned char *end, int *out) {
   if (!n)
     return 0;
+  if (n == 1 && s[0] < 128) {
+    out[0] = model->ascii[s[0]];
+    return 1;
+  }
+  if (n == 2 && (s[0] | s[1]) < 128) {
+    int r = model->ascii_pair[s[0]][s[1]];
+    if (r != INT_MAX) {
+      out[0] = model->merges[r].token;
+      return 1;
+    }
+    out[0] = model->ascii[s[0]];
+    out[1] = model->ascii[s[1]];
+    return 2;
+  }
+  TinyEntry *tiny = NULL;
+  uint64_t key = 0;
   ShortEntry *brief = NULL;
   LongEntry *large = NULL;
   uint64_t first = 0, last = 0;
-  if (n <= 16) {
+  if (n < 8) {
+    uint64_t mark = UINT64_C(1) << (8 * n);
+    if (end - s >= 8)
+      memcpy(&key, s, 8);
+    else
+      memcpy(&key, s, n);
+    key = (key & (mark - 1)) | mark;
+    tiny = &tiny_cache[(key * UINT64_C(0x9e3779b97f4a7c15)) >> 49];
+    if (tiny->key == key) {
+      out[0] = tiny->first;
+      if (tiny->second < 0)
+        return 1;
+      out[1] = tiny->second;
+      return 2;
+    }
+  } else if (n <= 16) {
     brief = short_slot(s, n, &first, &last);
     if (brief->length == n && brief->first == first && brief->last == last) {
       out[0] = brief->ids[0];
@@ -212,7 +248,11 @@ static int emit(const GemmaModel *model, const unsigned char *s, int n,
     if (count == 1 && word == out[0])
       atomic_store_explicit(&model->verified[word], 1, memory_order_relaxed);
   }
-  if (brief && count <= 3) {
+  if (tiny && count <= 2) {
+    tiny->key = key;
+    tiny->first = out[0];
+    tiny->second = count == 2 ? out[1] : -1;
+  } else if (brief && count <= 3) {
     brief->first = first;
     brief->last = last;
     brief->length = n;
@@ -247,7 +287,7 @@ static int encode(const GemmaModel *model, const unsigned char *s, int n,
     }
     if (id >= 0 || (i > start && (s[i] & 0xc0) != 0x80 &&
                     !model->adjacent[s[i - 1]][s[i]])) {
-      int count = emit(model, s + start, i - start, out + used);
+      int count = emit(model, s + start, i - start, s + n, out + used);
       if (count < 0)
         return -1;
       used += count;
@@ -259,7 +299,7 @@ static int encode(const GemmaModel *model, const unsigned char *s, int n,
       }
     }
   }
-  int count = emit(model, s + start, n - start, out + used);
+  int count = emit(model, s + start, n - start, s + n, out + used);
   return count < 0 ? -1 : used + count;
 }
 int encode_rows(const GemmaModel *model, const unsigned char *text,
