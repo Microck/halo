@@ -25,6 +25,7 @@ def _compile_library(compiler, source, optimization):
             [
                 compiler,
                 optimization,
+                *(["-fopenmp"] if source == "gemma-model.c" else []),
                 "-pipe",
                 "-shared",
                 "-fPIC",
@@ -121,7 +122,7 @@ class PackedGemma:
         if any((path / name).exists() for name in ("added_tokens.json", "special_tokens_map.json")):
             return None
         compiler = shutil.which("cc")
-        if compiler is None:
+        if compiler is None or not hasattr(os, "sched_getaffinity"):
             return None
         # Tokenizer construction and Parquet decoding are independent. Each
         # tokenizer owns its build; the first model consumer joins both workers.
@@ -214,7 +215,7 @@ def _read_supported_model(path, settings, configured_eos, compile_task, encoder)
     if eos not in known:
         return None
     ids = np.asarray(list(known.values()), dtype=np.int32)
-    lib.setup.argtypes = [ptr, ptr, ct.c_int, ptr, ptr, ct.c_int, ptr, ct.c_int]
+    lib.setup.argtypes = [ptr, ptr, ct.c_int, ptr, ptr, ct.c_int, ptr, ct.c_int, ct.c_int]
     symbols, offsets, total = tables[0]
     pairs, boundaries, parts = tables[1]
     if lib.setup(
@@ -226,6 +227,7 @@ def _read_supported_model(path, settings, configured_eos, compile_task, encoder)
         parts // 2,
         ids.ctypes.data,
         len(ids),
+        min(4, len(os.sched_getaffinity(0))),
     ):
         lib.release_tables()
         return None

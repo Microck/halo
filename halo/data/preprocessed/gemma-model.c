@@ -164,7 +164,7 @@ int token_id(const unsigned char *text, int len) {
 }
 int setup(const unsigned char *vocab, const int *ends, int nv,
           const unsigned char *parts, const int *boundaries, int nm,
-          const int *special_ids, int ns) {
+          const int *special_ids, int ns, int workers) {
   if (nv <= 0 || nv > 0x1000000 || nm <= 0 || nm > 0x1000000)
     return -1;
   storage.word_mask = capacity_mask(nv);
@@ -211,42 +211,38 @@ int setup(const unsigned char *vocab, const int *ends, int nv,
     if (storage.bytes[i] < 0)
       return -1;
   }
+  int bad = 0;
+#pragma omp parallel for num_threads(workers) reduction(| : bad)               \
+    schedule(static)
   for (int i = 0; i < nm; i++) {
     int p = 2 * i, a = boundaries[p + 1] - boundaries[p],
         b = boundaries[p + 2] - boundaries[p + 1];
     const unsigned char *text = parts + boundaries[p];
-    int left = lookup(&storage, text, a), right = lookup(&storage, text + a, b),
-        token = lookup(&storage, text, a + b);
-    if (left < 0 || right < 0 || token < 0 || !a || !b)
-      return -1;
-    /* Boundaries are safe when no merge result can cover the adjacent
-     * bytes. Check all internal boundaries, including alternate
-     * merges. */
-    int previous = -1;
-    for (int j = 0; j < a + b;) {
-      int c = text[j++];
-      if (marker(text + j - 1, a + b - j + 1)) {
-        c = ' ';
-        j += 2;
-      }
-      if (previous >= 0)
-        storage.adjacent[previous][c] = 1;
-      previous = c;
-    }
+    int left = lookup(&storage, text, a), right = lookup(&storage, text + a, b);
+    int token = lookup(&storage, text, a + b);
+    /* Byte-fallback labels represent input bytes, not their printed names. */
+    if (left < 0 || right < 0 || token < 0 || !a || !b ||
+        (a == 6 && !memcmp(text, "<0x", 3)) ||
+        (b == 6 && !memcmp(text + a, "<0x", 3)))
+      bad = 1;
     storage.merges[i] = (Merge){left, right, token};
-    unsigned slot = hash_pair(left, right) & storage.rank_mask;
-    while (storage.ranks[slot])
-      slot = (slot + 1) & storage.rank_mask;
-    storage.ranks[slot] = i + 1;
   }
-  /* Byte-fallback labels represent individual input bytes, so their
-   * textual spelling cannot prove an input boundary. Decline such merge
-   * layouts. */
+  if (bad)
+    return -1;
   for (int i = 0; i < nm; i++) {
-    int l = storage.merges[i].left, r = storage.merges[i].right;
-    if ((ends[l + 1] - ends[l] == 6 && !memcmp(vocab + ends[l], "<0x", 3)) ||
-        (ends[r + 1] - ends[r] == 6 && !memcmp(vocab + ends[r], "<0x", 3)))
-      return -1;
+    Merge m = storage.merges[i];
+    unsigned slot = hash_pair(m.left, m.right) & storage.rank_mask;
+    while (storage.ranks[slot]) {
+      Merge prev = storage.merges[storage.ranks[slot] - 1];
+      if (prev.left == m.left && prev.right == m.right)
+        return -1;
+      slot = (slot + 1) & storage.rank_mask;
+    }
+    storage.ranks[slot] = i + 1;
+    /* Every internal two-byte boundary in a merged token either lies in
+     * one of its pieces or is this join. Include joins, plus single UTF-8
+     * symbols (never split by the encoder). */
+    storage.adjacent[vocab[ends[m.left + 1] - 1]][vocab[ends[m.right]]] = 1;
   }
   for (int a = 0; a < 128; a++)
     if (storage.ascii[a] < 0)
