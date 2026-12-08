@@ -181,16 +181,22 @@ def read_strings(path, parquet):
             with ThreadPoolExecutor(max_workers=workers) as pool:
                 # The dictionary prefix has its own Arrow reader. Decode it while
                 # independent PLAIN pages are in flight, then restore page order.
+                others = [field.name for i, field in enumerate(parquet.schema_arrow) if i != column]
+                def read_other_columns():
+                    reader = pq.ParquetFile(pa.BufferReader(raw))
+                    return reader.read(columns=others, use_threads=False)
+                remaining = pool.submit(read_other_columns) if others else None
                 decoded = pool.map(lambda page: decode(page, raw, nullable, lib), spans)
                 blocks = []
                 if prefix:
                     reader = pq.ParquetFile(pa.BufferReader(raw))
                     blocks.append(next(reader.iter_batches(batch_size=prefix, columns=[name], use_threads=False)).column(0))
                 blocks.extend(decoded)
+                rest = remaining.result() if remaining is not None else None
             arrays = []
             for i, field in enumerate(parquet.schema_arrow):
                 arrays.append(
-                    pa.chunked_array(blocks) if i == column else parquet.read(columns=[field.name]).column(0)
+                    pa.chunked_array(blocks) if i == column else rest.column(field.name)
                 )
             return pa.Table.from_arrays(arrays, schema=parquet.schema_arrow)
         except (OSError, ValueError, IndexError, KeyError, OverflowError, StopIteration, struct.error, pa.ArrowInvalid):

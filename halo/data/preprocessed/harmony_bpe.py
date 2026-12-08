@@ -198,7 +198,7 @@ def _read_supported_model(path, settings, configured_eos, compile_task, workers)
     tables = _prepare_tables(spec, raw[vocab.start(1):vocab_end], raw[start:stop], compile_task, workers)
     if tables is None:
         return None
-    return tables, Hasher.hash(state), spec["added_tokens"][0]["id"] + len(tokens), tokens[eos]
+    return tables, Hasher.hash_bytes(state), spec["added_tokens"][0]["id"] + len(tokens), tokens[eos]
 
 
 def _prepare_tables(spec, symbols, merges, pending, workers):
