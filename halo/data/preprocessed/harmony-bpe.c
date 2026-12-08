@@ -218,7 +218,7 @@ static int emit(const unsigned char *text, int n, int *output) {
   }
   return count;
 }
-static int encode_span(const unsigned char *text, int size, int *out,
+static int encode_unicode(const unsigned char *text, int size, int *out,
                        Character *chars) {
   int count = 0;
   for (int i = 0; i < size;) {
@@ -258,6 +258,85 @@ static int encode_span(const unsigned char *text, int size, int *out,
     used += tokens;
     pos = next;
     i = end;
+  }
+  return used;
+}
+static bool ascii_letter(unsigned c) { return ((c | 32u) - 'a') < 26; }
+static bool ascii_digit(unsigned c) { return c - '0' < 10; }
+static bool ascii_space(unsigned c) { return c == ' ' || c - 9 < 5; }
+
+/* At a known regex boundary, consume one complete ASCII piece. Defer a
+ * possible Unicode continuation to the same splitter used by the base. */
+static int ascii_end(const unsigned char *s, int n) {
+  unsigned c = s[0];
+  if (c >= 128) return 0;
+  if (ascii_digit(c)) {
+    int i = 1;
+    while (i < n && i < 3 && ascii_digit(s[i])) ++i;
+    return i == 3 || i == n || s[i] < 128 ? i : 0;
+  }
+
+  int word = !ascii_letter(c) && c != '\r' && c != '\n';
+  int i = word;
+  while (i < n && (unsigned)(s[i] - 'A') < 26) ++i;
+  while (i < n && (unsigned)(s[i] - 'a') < 26) ++i;
+  if (i > word) {
+    if (i < n && s[i] >= 128) return 0;
+    if (i + 1 < n && s[i] == 39) {
+      unsigned a = s[i+1] | 32u;
+      if (s[i+1] >= 128) return 0;
+      if (a == 's' || a == 't' || a == 'm' || a == 'd') return i+2;
+      if (i + 2 < n && (a == 'r' || a == 'v' || a == 'l')) {
+        if (s[i+2] >= 128) return 0;
+        unsigned b = s[i+2] | 32u;
+        if ((a == 'l' && b == 'l') || (a != 'l' && b == 'e')) return i+3;
+      }
+    }
+    return i;
+  }
+  i = c == ' ';
+  if (i < n && s[i] >= 128) return 0;
+  if (i < n && !ascii_space(s[i]) && !ascii_letter(s[i]) && !ascii_digit(s[i])) {
+    do { ++i; } while (i < n && s[i] < 128 && !ascii_space(s[i]) && !ascii_letter(s[i]) && !ascii_digit(s[i]));
+    if (i < n && s[i] >= 128) return 0;
+    while (i < n && (s[i] == '\r' || s[i] == '\n' || s[i] == '/')) ++i;
+    return i;
+  }
+  i = 0;
+  int last_newline = 0;
+  while (i < n && ascii_space(s[i])) {
+    if (s[i] == '\r' || s[i] == '\n') last_newline = i + 1;
+    ++i;
+  }
+  if (i < n && s[i] >= 128) return 0;
+  return last_newline ? last_newline : i - (i < n && i > 1);
+}
+
+static int encode_span(const unsigned char *text, int size, int *out, Character *chars) {
+  int used = 0, pos = 0;
+  while (pos < size) {
+    int n = ascii_end(text + pos, size - pos);
+    int count;
+    if (n) {
+      count = emit(text + pos, n, out + used);
+    } else {
+      /* A space between an ASCII alphanumeric and an ASCII letter starts
+       * a new regex piece, including after a run of non-ASCII input. */
+      int end = pos + 1;
+      while (end < size) {
+        const unsigned char *space = memchr(text + end, ' ', size - end);
+        if (!space) { end = size; break; }
+        end = space - text;
+        if (end + 1 < size && ascii_letter(text[end+1]) &&
+            (ascii_letter(text[end-1]) || ascii_digit(text[end-1]))) break;
+        ++end;
+      }
+      n = end - pos;
+      count = encode_unicode(text + pos, n, out + used, chars);
+    }
+    if (count < 0) return count;
+    used += count;
+    pos += n;
   }
   return used;
 }
