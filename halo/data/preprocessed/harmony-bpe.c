@@ -91,10 +91,15 @@ static int split_end(const Character *c, int i, int count) {
 /* The setup call owns these immutable arrays for the lifetime of one encode. */
 static const unsigned char *vocab_bytes;
 static const int32_t *vocab_offsets;
-static const int32_t *pairs;
-static int32_t *words, *pair_index, *first_use;
+static int32_t *merge_outputs;
+static uint64_t *pair_index;
+static unsigned symbol_bits, rank_bits;
+static uint64_t rank_mask;
+typedef struct { unsigned hash; int32_t entry; } WordSlot;
+static WordSlot *words;
+static int32_t *first_use;
 static unsigned word_mask, pair_mask;
-static int byte_ids[256];
+static int byte_ids[256], low_pair_ranks[256][256];
 
 static unsigned hash_bytes(const unsigned char *p, int length) {
   unsigned hash = 2166136261u;
@@ -136,7 +141,7 @@ void release_tables(void) {
   free(words);
   free(pair_index);
   free(first_use);
-  free((void *)pairs);
+  free(merge_outputs);
   free((void *)vocab_bytes);
   free((void *)vocab_offsets);
 }
@@ -146,19 +151,22 @@ int setup(const unsigned char *symbols, const int32_t *offsets, int total,
   if (total < first + 256 || total > 0x1000000 || num_merges < 0 ||
       num_merges > 0x1000000)
     return -1;
+  symbol_bits = 32u - __builtin_clz((unsigned)total - 1);
+  rank_bits = num_merges ? 32u - __builtin_clz((unsigned)num_merges) : 1;
+  if (2 * symbol_bits + rank_bits > 64) return -1;
+  rank_mask = (UINT64_C(1) << rank_bits) - 1;
   unsigned char *raw = malloc(offsets[total]);
   int32_t *ends = malloc((size_t)(total + 1) * sizeof(*ends));
-  int32_t *merge_data = malloc((size_t)num_merges * 3 * sizeof(*merge_data));
+  merge_outputs = malloc((size_t)num_merges * sizeof(*merge_outputs));
   vocab_bytes = raw;
   vocab_offsets = ends;
-  pairs = merge_data;
   memset(byte_ids, -1, sizeof(byte_ids));
   word_mask = table_mask(total);
   pair_mask = table_mask(num_merges);
   words = calloc(word_mask + 1, sizeof(*words));
   pair_index = calloc(pair_mask + 1, sizeof(*pair_index));
   first_use = malloc((size_t)total * sizeof(*first_use));
-  if (!words || !pair_index || !first_use || !raw || !ends || !merge_data)
+  if (!words || !pair_index || !first_use || !raw || !ends || !merge_outputs)
     return -1;
   int escaped = 256;
   memset(byte_alphabet, 0xff, sizeof(byte_alphabet));
@@ -174,10 +182,11 @@ int setup(const unsigned char *symbols, const int32_t *offsets, int total,
     length = decode_symbols(text, length, raw + held);
     if (length < 1) return -1;
     if (length == 1) byte_ids[raw[held]] = id;
-    unsigned at = hash_bytes(raw + held, length) & word_mask;
-    while (words[at])
+    unsigned hash = hash_bytes(raw + held, length);
+    unsigned at = hash & word_mask;
+    while (words[at].entry)
       at = (at + 1) & word_mask;
-    words[at] = id + 1;
+    words[at] = (WordSlot){hash, id + 1};
     held += length;
     ends[id + 1] = held;
   }
@@ -215,22 +224,23 @@ int setup(const unsigned char *symbols, const int32_t *offsets, int total,
     }
     if (i < first_use[left]) first_use[left] = i;
     if (i < first_use[right]) first_use[right] = i;
-    merge_data[3 * i] = left;
-    merge_data[3 * i + 1] = right;
-    merge_data[3 * i + 2] = merged;
+    if ((left | right) < 256)
+      low_pair_ranks[left][right] = i + 1;
+    merge_outputs[i] = merged;
     unsigned at = hash_pair(left, right) & pair_mask;
     while (pair_index[at])
       at = (at + 1) & pair_mask;
-    pair_index[at] = i + 1;
+    uint64_t key = ((uint64_t)left << symbol_bits) | (unsigned)right;
+    pair_index[at] = (key << rank_bits) | (unsigned)(i + 1);
   }
   free(pair);
   return 0;
 }
 static int lookup(const unsigned char *s, int n, unsigned hash) {
   unsigned at = hash & word_mask;
-  while (words[at]) {
-    int id = words[at] - 1;
-    if (vocab_offsets[id + 1] - vocab_offsets[id] == n &&
+  while (words[at].entry) {
+    int id = words[at].entry - 1;
+    if (words[at].hash == hash && vocab_offsets[id + 1] - vocab_offsets[id] == n &&
         !memcmp(s, vocab_bytes + vocab_offsets[id], n))
       return id;
     at = (at + 1) & word_mask;
@@ -238,14 +248,42 @@ static int lookup(const unsigned char *s, int n, unsigned hash) {
   return -1;
 }
 static int rank_of(int a, int b) {
+  if ((a | b) < 256) {
+    int rank = low_pair_ranks[a][b];
+    return rank ? rank - 1 : INT_MAX;
+  }
+  /* The complete pair and its rank fit in one word for this vocabulary.
+   * Probing never needs a second random read to identify a collision. */
+  uint64_t key = ((uint64_t)a << symbol_bits) | (unsigned)b;
   unsigned at = hash_pair(a, b) & pair_mask;
   while (pair_index[at]) {
-    int rank = pair_index[at] - 1;
-    if (pairs[3 * rank] == a && pairs[3 * rank + 1] == b)
-      return rank;
+    uint64_t entry = pair_index[at];
+    if ((entry >> rank_bits) == key)
+      return (int)(entry & rank_mask) - 1;
     at = (at + 1) & pair_mask;
   }
   return INT_MAX;
+}
+/* Merging one pair changes at most two neighboring ranks. Most BPE
+ * pieces fit in a small stack buffer, including words absent from the vocab. */
+static int merge_short(int *ids, int count) {
+  int ranks[256];
+  for (int i = 1; i < count; ++i) ranks[i-1] = rank_of(ids[i-1], ids[i]);
+  while (count > 1) {
+    int best = INT_MAX, at = 0;
+    for (int i = 0; i < count-1; ++i) {
+      if (ranks[i] < best) { best = ranks[i]; at = i; }
+    }
+    if (best == INT_MAX) break;
+    ids[at] = merge_outputs[best];
+    --count;
+    size_t tail = (size_t)(count-at-1) * sizeof(int);
+    memmove(ids+at+1, ids+at+2, tail);
+    memmove(ranks+at, ranks+at+1, tail);
+    if (at) ranks[at-1] = rank_of(ids[at-1], ids[at]);
+    if (at+1 < count) ranks[at] = rank_of(ids[at], ids[at+1]);
+  }
+  return count;
 }
 /* Each thread has a bounded cache; hash collisions evict entries, never stand
  * in for byte equality. */
@@ -269,7 +307,8 @@ static int emit(const unsigned char *text, int n, int *output) {
     count = n;
     for (int i = 0; i < n; i++)
       output[i] = byte_ids[text[i]];
-    while (count > 1) {
+    if (n <= 256) count = merge_short(output, count);
+    while (n > 256 && count > 1) {
       int best = INT_MAX, index = -1;
       for (int i = 1; i < count; i++) {
         int rank = rank_of(output[i - 1], output[i]);
@@ -280,8 +319,8 @@ static int emit(const unsigned char *text, int n, int *output) {
       }
       if (index < 0)
         break;
-      int merged = pairs[best * 3 + 2];
-      if (n > 256 && first_use[merged] > best) {
+      int merged = merge_outputs[best];
+      if (first_use[merged] > best) {
         /* The first rank consuming the new token makes newly formed pairs
          * strictly later than this rank. Merge equal-ranked pairs left to right. */
         int left = output[index - 1], right = output[index];
