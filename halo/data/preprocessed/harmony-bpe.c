@@ -7,13 +7,14 @@
 
 typedef struct {
   int end;
-  unsigned char flags, ascii;
+  unsigned char flags, ascii, fold;
 } Character;
 enum { UPPER = 1, LOWER = 2, SHARED = 4, LETTER = 8, NUMBER = 16, SPACE = 32 };
-static unsigned char pages[0x110000];
+static unsigned char pages[0x110000], folds[0x110000];
 static _Atomic bool ready[0x1100];
-void set_page(unsigned int page, const unsigned char *flags) {
+void set_page(unsigned int page, const unsigned char *flags, const unsigned char *fold) {
   memcpy(pages + page * 256, flags, 256);
+  memcpy(folds + page * 256, fold, 256);
   ready[page] = true;
 }
 static int word_end(const Character *c, int i, bool require_lower) {
@@ -38,10 +39,10 @@ static bool newline(Character c) { return c.ascii == '\r' || c.ascii == '\n'; }
 static int contraction_end(const Character *c, int i, int count) {
   if (i + 1 >= count || c[i].ascii != 39)
     return i;
-  unsigned a = c[i + 1].ascii | 32;
-  unsigned b = i + 2 < count ? c[i + 2].ascii | 32 : 0;
-  if (a == 's' || a == 't' || a == 'm' || a == 'd') return i + 2;
-  if ((a == 'r' && b == 'e') || (a == 'v' && b == 'e') || (a == 'l' && b == 'l')) return i + 3;
+  unsigned a = c[i + 1].fold;
+  unsigned b = i + 2 < count ? c[i + 2].fold : 0;
+  if (a == 's') return i + 2;
+  if ((a == 'r' && b == 'e') || (a == 'l' && b == 'l')) return i + 3;
   return i;
 }
 static int split_end(const Character *c, int i, int count) {
@@ -333,7 +334,7 @@ static int encode_span(const unsigned char *text, int size, int *out,
     }
     if (!ready[cp >> 8])
       return -2 - (int)(cp >> 8);
-    chars[count++] = (Character){i, pages[cp], cp < 128 ? cp : 0};
+    chars[count++] = (Character){i, pages[cp], cp < 128 ? cp : 0, folds[cp]};
   }
   chars[count] = (Character){size, 0, 0};
   int used = 0, pos = 0;
@@ -353,11 +354,9 @@ static int encode_span(const unsigned char *text, int size, int *out,
 }
 static int encode(const unsigned char *text, int size, int *out,
                   Character *chars) {
-  /* Added tokens can split anywhere. HF also owns Unicode case folding for
-   * contractions containing non-ASCII letters. */
+  /* Registered markers split the input before the regex is applied. */
   for (int i = 0; i + 1 < size; ++i) {
-    if (text[i] == '<' && text[i + 1] == '|') return -1;
-    if (text[i] == 39 && (text[i + 1] >= 128 || (i + 2 < size && text[i + 2] >= 128))) return -1;
+    if (text[i] == '<' && text[i + 1] == '|') return INT_MIN;
   }
   return encode_span(text, size, out, chars);
 }
@@ -377,7 +376,7 @@ int encode_rows(const unsigned char *text, const int32_t *starts, int rows,
     int i = *cursor, n = starts[i + 1] - starts[i], used = boundaries[i];
     int count = n ? encode(text + starts[i], n, output + used, scratch) : 0;
     if (count < 0) {
-      status = count;
+      status = count == INT_MIN ? 1 : count;
       break;
     }
     used += count;

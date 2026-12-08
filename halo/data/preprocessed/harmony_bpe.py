@@ -231,12 +231,18 @@ def _prepare_tables(spec, pending):
     if status:
         lib.release_tables()
         return None
-    lib.set_page.argtypes = [ct.c_uint, ct.c_char_p]
+    lib.set_page.argtypes = [ct.c_uint, ct.c_char_p, ct.c_char_p]
     lib.encode_rows.argtypes = [ptr, ptr, ct.c_int, ptr, ptr, ptr, ct.c_int]
     # Use the installed HF regex engine for Unicode properties, including codepoints whose class changed between releases.
     classes = [
         pre_tokenizers.Split(Regex("[^" + group + "]+"), "removed")
         for group in (r"\p{Lu}\p{Lt}", r"\p{Ll}", r"\p{Lm}\p{Lo}\p{M}", r"\p{L}", r"\p{N}", r"\s")
+    ]
+    # Fold contractions with the same Oniguruma version as the loaded tokenizer.
+    # A Unicode character may match a whole suffix or one letter of a two-letter suffix.
+    fold_groups = [
+        (ord(alias), pre_tokenizers.Split(Regex("(?i:" + pattern + ")"), "removed", invert=True))
+        for alias, pattern in (("s", "s|t|m|d|re|ve|ll"), ("r", "r|v"), ("e", "e"), ("l", "l"))
     ]
     known = set()
     lock = threading.Lock()
@@ -251,17 +257,22 @@ def _prepare_tables(spec, pending):
                 for _, (a, b) in split.pre_tokenize_str(block):
                     for pos in range(a, b):
                         flags[pos] |= 1 << i
-            lib.set_page(page, bytes(flags))
+            folded = bytearray(256)
+            isolated = "\0".join(block)
+            for alias, group in fold_groups:
+                for _, (a, _) in group.pre_tokenize_str(isolated):
+                    folded[a // 2] = alias
+            lib.set_page(page, bytes(flags), bytes(folded))
             known.add(page)
 
-    # For rows with an added-token marker or a Unicode contraction, delegate
+    # For rows with an added-token marker, delegate
     # segmentation to the same HF regex engine. The BPE tables still apply.
     registered = {t["content"]: t["id"] for t in added}
     marker = re.compile("(" + "|".join(re.escape(t) for t in sorted(registered, key=len, reverse=True)) + ")")
     split = pre_tokenizers.Split(Regex(_PATTERN), "isolated")
     lib.emit.argtypes = [ct.c_char_p, ct.c_int, ptr]
 
-    def encode_markers_and_unicode(text, output):
+    def encode_markers(text, output):
         used = 0
         for part in marker.split(text):
             if part in registered:
@@ -273,7 +284,7 @@ def _prepare_tables(spec, pending):
                     used += lib.emit(encoded, len(encoded), output.ctypes.data + used * output.itemsize)
         return used
 
-    return lib, load_page, encode_markers_and_unicode
+    return lib, load_page, encode_markers
 
 
 def try_harmony_bpe(dataset, tokenizer, config):
@@ -292,7 +303,7 @@ def try_harmony_bpe(dataset, tokenizer, config):
     native = tokenizer.native
     if native is None:
         return None
-    lib, load_page, encode_markers_and_unicode = native
+    lib, load_page, encode_markers = native
     eos = tokenizer.eos_token_id if config.append_eos else None
 
     def encode_chunk(chunk):
@@ -315,10 +326,16 @@ def try_harmony_bpe(dataset, tokenizer, config):
             )
             if status <= -2:
                 load_page(-status - 2)
-            elif status == -1:
+            elif status:
                 row = cursor.value
                 start = int(boundaries[row])
-                count = encode_markers_and_unicode(chunk[row].as_py(), output[start:])
+                text = chunk[row].as_py()
+                if status == 1:
+                    count = encode_markers(text, output[start:])
+                else:
+                    ids = tokenizer(text, add_special_tokens=False, truncation=False)["input_ids"]
+                    count = len(ids)
+                    output[start : start + count] = ids
                 if eos is not None:
                     output[start + count] = eos
                     count += 1

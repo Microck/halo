@@ -82,7 +82,7 @@ if __name__ == "__main__":
             except (TypeError, ValueError, UnicodeError) as err:
                 return type(err), str(err)
         assert direct(native) == direct(tokenizer)
-    adversarial += ["a" + t + "b" for t in tokenizer.all_special_tokens]
+    adversarial += ["a" + t + "b" for t in tokenizer.get_added_vocab()]
     if tokenizer.chat_template:
         messages = [{"role": "user", "content": "雪 <|return|>"}]
         assert native.apply_chat_template(messages) == tokenizer.apply_chat_template(messages)
