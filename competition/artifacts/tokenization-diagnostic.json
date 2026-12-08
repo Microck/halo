@@ -1,0 +1,18 @@
+{
+  "tokenize_s": 0.959,
+  "load_s": 0.371,
+  "content_sha256": "ea1f4b362cba9fb02f5bdd1b1b4f13241bd0a8a33cf168711b65f74480ceb70c",
+  "total_tokens": 100674116,
+  "stages": {
+    "load_tokenizer": 0.010045569999988402,
+    "_compile_library": 0.9094606110000427,
+    "_prepare_tables": 0.4383277890000272,
+    "_read_model": 0.6422383989999503,
+    "load_input_dataset": 0.36538212700003214,
+    "try_harmony_bpe": 0.571244465999996,
+    "model_join": 6.493000000773463e-06,
+    "encode_wall": 0.5713589519999687,
+    "encode_cpu": 7.449999999999999,
+    "_drop_rejected_rows": 0.015472915000032117
+  }
+}
