@@ -3,28 +3,6 @@
   "allocation": "One H100 container, 16 pinned CPUs. Each invocation used its own comparison output, scratch and model download directories.",
   "execution_order": [
     {
-      "commit": "beb147b541daa9bbb74fa361ac8d475ebe3338a9",
-      "stock_commit": "db5cca3f2f529557a50dc9c76d116469dfbbdb32",
-      "launches": [
-        "warm-up-head",
-        "warm-up-base",
-        "base-1",
-        "head-1",
-        "head-2",
-        "base-2",
-        "base-3",
-        "head-3",
-        "head-4",
-        "base-4",
-        "base-5",
-        "head-5"
-      ],
-      "result_sha256": "d866156ee63ccdf34adefb0de9729a9a6588b4d26be7caaae619c47d16b378b2",
-      "stock_tokens_per_second": 3057336.511784337,
-      "head_tokens_per_second": 158232545.2079915,
-      "gain": 51.75503075899326
-    },
-    {
       "commit": "e9b5d588fcc95ebe24db1869ec2463f334e3b52e",
       "stock_commit": "db5cca3f2f529557a50dc9c76d116469dfbbdb32",
       "launches": [
@@ -41,10 +19,32 @@
         "base-5",
         "head-5"
       ],
-      "result_sha256": "25a8c4490b5e616575016b5f718f61c4771016e189e2151a153cb8f08ec75a18",
-      "stock_tokens_per_second": 3135096.477991509,
-      "head_tokens_per_second": 179961207.34182623,
-      "gain": 57.40212736837942
+      "result_sha256": "44bb252051f42af8a2a2483aa5f88f98ddae5f1fc405c5e133c8192484ad0401",
+      "stock_tokens_per_second": 3263179.8478493495,
+      "head_tokens_per_second": 194294907.90688136,
+      "gain": 59.54158733694511
+    },
+    {
+      "commit": "b658892edd1aae7dc0d442b63cf383c5d91727a1",
+      "stock_commit": "db5cca3f2f529557a50dc9c76d116469dfbbdb32",
+      "launches": [
+        "warm-up-head",
+        "warm-up-base",
+        "base-1",
+        "head-1",
+        "head-2",
+        "base-2",
+        "base-3",
+        "head-3",
+        "head-4",
+        "base-4",
+        "base-5",
+        "head-5"
+      ],
+      "result_sha256": "674c5ddac385c7befc64e7fa53595896e5a0af6176035fe0a9d9cf3a8df6d295",
+      "stock_tokens_per_second": 3304765.4832240827,
+      "head_tokens_per_second": 211187816.8705635,
+      "gain": 63.90402524554681
     }
   ]
 }

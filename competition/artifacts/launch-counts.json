@@ -1,0 +1,89 @@
+{
+  "direct ten-pair comparison": [
+    {
+      "comparison": "direct",
+      "invocations": 1,
+      "order": [
+        "warm-up-head",
+        "warm-up-base",
+        "base-1",
+        "head-1",
+        "head-2",
+        "base-2",
+        "base-3",
+        "head-3",
+        "head-4",
+        "base-4",
+        "base-5",
+        "head-5",
+        "head-6",
+        "base-6",
+        "base-7",
+        "head-7",
+        "head-8",
+        "base-8",
+        "base-9",
+        "head-9",
+        "head-10",
+        "base-10"
+      ],
+      "recordings": 22,
+      "result_sha256": "dfa5fdc151158c14c19af2619aa1270fb708e289d5cfb2d60603a90995450de8"
+    }
+  ],
+  "matched stock comparisons": [
+    {
+      "comparison": "control",
+      "invocations": 1,
+      "order": [
+        "warm-up-head",
+        "warm-up-base",
+        "base-1",
+        "head-1",
+        "head-2",
+        "base-2",
+        "base-3",
+        "head-3",
+        "head-4",
+        "base-4",
+        "base-5",
+        "head-5"
+      ],
+      "recordings": 12,
+      "result_sha256": "44bb252051f42af8a2a2483aa5f88f98ddae5f1fc405c5e133c8192484ad0401"
+    },
+    {
+      "comparison": "candidate",
+      "invocations": 1,
+      "order": [
+        "warm-up-head",
+        "warm-up-base",
+        "base-1",
+        "head-1",
+        "head-2",
+        "base-2",
+        "base-3",
+        "head-3",
+        "head-4",
+        "base-4",
+        "base-5",
+        "head-5"
+      ],
+      "recordings": 12,
+      "result_sha256": "674c5ddac385c7befc64e7fa53595896e5a0af6176035fe0a9d9cf3a8df6d295"
+    }
+  ],
+  "four cold launches": [
+    {
+      "comparison": "cold",
+      "invocations": 4,
+      "order": [
+        "b658892edd1aae7dc0d442b63cf383c5d91727a1",
+        "db5cca3f2f529557a50dc9c76d116469dfbbdb32",
+        "b658892edd1aae7dc0d442b63cf383c5d91727a1",
+        "db5cca3f2f529557a50dc9c76d116469dfbbdb32"
+      ],
+      "recordings": 4
+    }
+  ]
+}

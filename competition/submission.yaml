@@ -34,7 +34,7 @@ partner_tracks: ["modal"]
 title: "Native Gemma 4 tokenization on 16 CPUs"
 
 # What you changed, where, and why it is better. Anyone can read it once you push this file to your public fork.
-description: "Read Gemma BPE tables while Parquet pages decompress and scan model-proven token boundaries in 16-byte blocks on CPU."
+description: "Decode Gemma vocabulary and merge tables concurrently, filter hash collisions with tagged slots and overlap Parquet page reads with native compilation."
 
 # The commit of whitecircle/halo's competition branch that your work starts from: 40 lowercase hex
 # characters. It has to be a Halo commit, not one of your own. setup.sh fills it in. Everything between it
@@ -58,7 +58,7 @@ run:
   config: "scripts/benchmarks/reference/configs/preparation-fineweb-edu.yaml"        # path of the configuration it uses, if any
   gpus: 1           # GPUs it needs, 1 to 8, on one node
   hardware: "H100"      # GPU type you measured on: H100 | H200 | B200 | B300 | RTX 6000 PRO. You are ranked per type.
-  minutes: 2.55     # how long the command takes on that hardware
+  minutes: 2.11     # how long the command takes on that hardware
 
 # ------------------------------------------------------------------------------------------------------------
 # 3. What you measured                                                                          (every track)
@@ -72,20 +72,20 @@ result:
   metric: text-tokens per second over the whole pinned text sample, on 16 pinned CPUs
   unit: text-tokens/s
   repeats: 5
-  baseline: 3135096.5
-  value: 179961207.3
+  baseline: 3304765.5
+  value: 211187816.9
   conditions: 'reference row gemma4-26b-a4b-tokenization-cpu16 (scripts/benchmarks/reference/rows.yaml), CPU only, 16 map
     workers on CPUs 0-15, a cold run of the whole sample per launch, one discarded warm-up launch per side, 5 interleaved
-    repeats per side, base db5cca3f2f529557a50dc9c76d116469dfbbdb32, gain 57.4021 (+5640.21%): the geometric mean of the speedups
+    repeats per side, base db5cca3f2f529557a50dc9c76d116469dfbbdb32, gain 63.9040 (+6290.40%): the geometric mean of the speedups
     of the 1 points both sides fit, a point within noise counted as 1.0 (none). Not measured: none. Checks passed on every
     repeat: inputs, batch_digests, cold_launches, whole_launch. Seconds from launch to exit, the median base/head and the
-    head''s warm-up launch: whole sample 57.8/24.8, 26.1. Seconds the head''s median saves in the clock and from launch to
-    exit: whole sample 32.5/33.0. The head''s warm-up launch in the clock over its measured median: whole sample 1.12. CPU
-    seconds in the clock per pinned CPU and second, the median base/head: whole sample 0.59/0.64 by process tree, -/- by cgroup.'
+    head''s warm-up launch: whole sample 55.0/23.7, 24.2. Seconds the head''s median saves in the clock and from launch to
+    exit: whole sample 30.8/31.3. The head''s warm-up launch in the clock over its measured median: whole sample 1.03. CPU
+    seconds in the clock per pinned CPU and second, the median base/head: whole sample 0.59/0.65 by process tree, -/- by cgroup.'
   points:
   - label: whole sample
-    baseline: 3135096.5
-    value: 179961207.3
+    baseline: 3304765.5
+    value: 211187816.9
 
 # ------------------------------------------------------------------------------------------------------------
 # 4. Optimization tracks                                                                         (opt-* only)
@@ -161,9 +161,9 @@ writeup: "https://huggingface.co/spaces/Microck/gemma-native-tokenization"      
                     # are out. Cover: what you did and why, method, results, how to
                     # reproduce, third-party materials, your team lead (Team lead: @your-github-handle), and
                     # a "Platforms used" section.
-artifacts: ["competition/artifacts/cold-measurements.json", "competition/artifacts/cold.json", "competition/artifacts/differential.txt", "competition/artifacts/env-audit.json", "competition/artifacts/hardware.txt", "competition/artifacts/paired-runs.json", "competition/artifacts/previous-head-comparison.json", "competition/artifacts/report.txt", "competition/artifacts/result.json", "competition/artifacts/same-host-preceding-encoder.json", "competition/artifacts/separate-host-result.json"]       # paths with logs, traces or profiles
+artifacts: ["competition/artifacts/cold-measurements.json", "competition/artifacts/cold.json", "competition/artifacts/differential.txt", "competition/artifacts/env-audit.json", "competition/artifacts/five-pair-head-comparison.json", "competition/artifacts/hardware.txt", "competition/artifacts/launch-counts.json", "competition/artifacts/paired-runs.json", "competition/artifacts/previous-head-comparison.json", "competition/artifacts/report.txt", "competition/artifacts/result.json", "competition/artifacts/same-host-preceding-encoder.json", "competition/artifacts/separate-host-result.json"]       # paths with logs, traces or profiles
 agents: [{"name": "Codex", "model": "GPT-6.2 Astra"}]          # coding agents used: - {name: "Claude Code", model: "..."}
-notes: "The archived stock receipt measures e9b5d588fcc95ebe24db1869ec2463f334e3b52e. Encoder b658892edd1aae7dc0d442b63cf383c5d91727a1 measured 1.09906x over that encoder in the ten-pair direct comparison. The concurrent Parquet reader comes from the shared tokenizer engine."           # free form: anything else the judges should know
+notes: "Measured implementation b658892edd1aae7dc0d442b63cf383c5d91727a1. The concurrent Parquet reader comes from the shared tokenizer engine. The packed Arrow mask and batched HF fallback build on the team’s Mistral Small 4 submission."           # free form: anything else the judges should know
 limitations: "This path supports packed raw text with the validated Gemma BPE layout. Other tokenizer layouts, indexed datasets, nullable text and truncated or chat inputs use Hugging Face. The measured gain covers tokenization and its input loads. Training throughput was not measured."     # free form: where it does not help, what it costs, what you did not test
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.
