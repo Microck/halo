@@ -2,6 +2,7 @@
 
 import ctypes as ct
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -146,13 +147,26 @@ def _read_model(path, settings, configured_eos, compile_task):
 
 def _read_supported_model(path, settings, configured_eos, compile_task):
     state = (path / "tokenizer.json").read_bytes()
-    spec = orjson.loads(state)
+    # The fast-tokenizer serializer writes the merge pairs as its final array.
+    # Parse the small metadata and vocabulary with orjson. The native reader
+    # consumes and validates the entire excluded array, including its delimiters.
+    section = re.search(rb'"merges"\s*:\s*(\[)', state)
+    if section is None:
+        return None
+    start, stop = section.start(1), state.rfind(b"]") + 1
+    if stop <= start:
+        return None
+    try:
+        spec = orjson.loads(state[:start] + b"[]" + state[stop:])
+    except orjson.JSONDecodeError:
+        return None
     if (
         spec.get("padding") is not None
         or spec.get("truncation") is not None
         or spec.get("normalizer") is not None
         or spec.get("pre_tokenizer") != _PRETOKENIZER
         or spec.get("model", {}).get("type") != "BPE"
+        or spec["model"].get("merges") != []
     ):
         return None
     tokens = {t["content"]: t["id"] for t in spec["added_tokens"]}
@@ -167,13 +181,13 @@ def _read_supported_model(path, settings, configured_eos, compile_task):
     eos = configured_eos or settings["eos_token"]
     if eos not in tokens:
         return None
-    tables = _prepare_tables(spec, compile_task)
+    tables = _prepare_tables(spec, memoryview(state)[start:stop], compile_task)
     if tables is None:
         return None
     return tables, Hasher.hash(state), len(spec["model"]["vocab"]) + len(tokens), tokens[eos]
 
 
-def _prepare_tables(spec, pending):
+def _prepare_tables(spec, merges, pending):
     model = spec["model"]
     if (
         model["type"] != "BPE"
@@ -205,28 +219,14 @@ def _prepare_tables(spec, pending):
         if any(vocab[word] != i for i, word in enumerate(ordered)):
             return None
     symbols = pa.array(ordered, type=pa.string())
-    try:
-        merged_symbols = pa.array(model["merges"], type=pa.list_(pa.string(), 2)).values
-    except (pa.ArrowInvalid, pa.ArrowTypeError):
-        return None
-    if merged_symbols.null_count:
-        return None
     lib = pending.result()
     if lib is None:
         return None
     ptr = ct.c_void_p
-    lib.setup.argtypes = [ptr, ptr, ct.c_int, ct.c_int, ptr, ptr, ct.c_int]
+    lib.setup.argtypes = [ptr, ptr, ct.c_int, ptr, ct.c_size_t]
     _, symbol_offsets, symbol_bytes = symbols.buffers()
-    _, part_offsets, part_bytes = merged_symbols.buffers()
-    status = lib.setup(
-        symbol_bytes.address,
-        symbol_offsets.address,
-        len(symbols),
-        0,
-        part_bytes.address,
-        part_offsets.address,
-        len(merged_symbols) // 2,
-    )
+    raw = pa.py_buffer(merges)
+    status = lib.setup(symbol_bytes.address, symbol_offsets.address, len(symbols), raw.address, raw.size)
     if status:
         lib.release_tables()
         return None

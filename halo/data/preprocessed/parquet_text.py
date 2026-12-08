@@ -183,15 +183,17 @@ def read_strings(path, parquet):
                 lib = ct.CDLL(str(shared))
             lib.compact.argtypes = [ct.c_void_p, ct.c_int, ct.c_int, ct.c_int, ct.c_void_p]
             name = metadata.path_in_schema
-            blocks = []
-            if prefix:
-                reader = pq.ParquetFile(pa.BufferReader(raw))
-                blocks.append(next(reader.iter_batches(batch_size=prefix, columns=[name])).column(0))
             workers = min(len(spans), len(os.sched_getaffinity(0)), 16)
             nullable = bool(parquet.schema.column(column).max_definition_level)
             with ThreadPoolExecutor(max_workers=workers) as pool:
-                for block in pool.map(lambda page: decode(page, raw, nullable, lib), spans):
-                    blocks.append(block)
+                # The dictionary prefix has its own Arrow reader. Decode it while
+                # independent PLAIN pages are in flight, then restore page order.
+                decoded = pool.map(lambda page: decode(page, raw, nullable, lib), spans)
+                blocks = []
+                if prefix:
+                    reader = pq.ParquetFile(pa.BufferReader(raw))
+                    blocks.append(next(reader.iter_batches(batch_size=prefix, columns=[name], use_threads=False)).column(0))
+                blocks.extend(decoded)
             arrays = []
             for i, field in enumerate(parquet.schema_arrow):
                 arrays.append(

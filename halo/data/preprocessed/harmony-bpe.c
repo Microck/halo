@@ -95,17 +95,28 @@ static int32_t *merge_outputs;
 static uint64_t *pair_index;
 static unsigned symbol_bits, rank_bits;
 static uint64_t rank_mask;
-typedef struct { unsigned hash; int32_t entry; } WordSlot;
+typedef struct { uint64_t key; int32_t size, entry; } WordSlot;
 static WordSlot *words;
 static int32_t *first_use;
 static unsigned word_mask, pair_mask;
 static int byte_ids[256], low_pair_ranks[256][256];
 
-static unsigned hash_bytes(const unsigned char *p, int length) {
-  unsigned hash = 2166136261u;
-  for (int i = 0; i < length; i++)
-    hash = (hash ^ p[i]) * 16777619u;
-  return hash ^ (hash >> 16);
+/* The first and last four bytes identify any piece up to eight bytes
+ * exactly once its size is known. Longer equal-key pieces are compared. */
+static uint64_t word_key(const unsigned char *p, int n) {
+  if (n >= 4) {
+    uint32_t first, last;
+    memcpy(&first, p, 4);
+    memcpy(&last, p + n - 4, 4);
+    return ((uint64_t)first << 32) | last;
+  }
+  return n ? (unsigned)p[0] | ((unsigned)p[n/2] << 8) | ((unsigned)p[n-1] << 16) : 0;
+}
+static unsigned word_hash(uint64_t key, int n) {
+  key ^= (uint64_t)n * UINT64_C(0x9e3779b97f4a7c15);
+  key ^= key >> 29;
+  key *= UINT64_C(0xbf58476d1ce4e5b9);
+  return (unsigned)(key >> 32);
 }
 static unsigned hash_pair(unsigned a, unsigned b) {
   unsigned h = a * 0x9e3779b1u + b * 0x85ebca77u;
@@ -119,7 +130,11 @@ static unsigned table_mask(int count) {
     slots *= 2;
   return slots - 1;
 }
-static int lookup(const unsigned char *s, int n, unsigned hash);
+static int lookup_key(const unsigned char *s, int n, uint64_t key, unsigned hash);
+static int lookup(const unsigned char *s, int n) {
+  uint64_t key = word_key(s, n);
+  return lookup_key(s, n, key, word_hash(key, n));
+}
 static int16_t byte_alphabet[512];
 static int decode_symbols(const unsigned char *symbols, int length,
                           unsigned char *out) {
@@ -137,6 +152,34 @@ static int decode_symbols(const unsigned char *symbols, int length,
   }
   return n;
 }
+typedef struct { const unsigned char *p, *end; } Cursor;
+static bool consume(Cursor *c, unsigned char byte) {
+  while (c->p < c->end && (*c->p == ' ' || *c->p == '\n' || *c->p == '\r' || *c->p == '\t')) ++c->p;
+  if (c->p == c->end || *c->p != byte) return false;
+  ++c->p;
+  return true;
+}
+/* Read one literal in the serialized byte-level alphabet. Unsupported JSON
+ * escapes or symbol alphabets fall back to the full HF model reader. */
+static int read_symbol(Cursor *c, unsigned char *out, int capacity) {
+  if (!consume(c, '"')) return -1;
+  int n = 0;
+  while (c->p < c->end) {
+    unsigned cp = *c->p++;
+    if (cp == '"') return n ? n : -1;
+    if (cp == '\\') {
+      if (c->p == c->end) return -1;
+      cp = *c->p++;
+      if (cp != '"' && cp != '\\' && cp != '/') return -1;
+    } else if (cp >= 128) {
+      if (cp < 194 || cp > 199 || c->p == c->end || (*c->p & 192) != 128) return -1;
+      cp = ((cp & 31) << 6) | (*c->p++ & 63);
+    }
+    if (cp >= 512 || byte_alphabet[cp] < 0 || n >= capacity) return -1;
+    out[n++] = (unsigned char)byte_alphabet[cp];
+  }
+  return -1;
+}
 void release_tables(void) {
   free(words);
   free(pair_index);
@@ -146,11 +189,13 @@ void release_tables(void) {
   free((void *)vocab_offsets);
 }
 int setup(const unsigned char *symbols, const int32_t *offsets, int total,
-          int first, const unsigned char *parts, const int32_t *part_offsets,
-          int num_merges) {
-  if (total < first + 256 || total > 0x1000000 || num_merges < 0 ||
-      num_merges > 0x1000000)
-    return -1;
+          const unsigned char *merges, size_t length) {
+  if (total < 256 || total > 0x1000000 || length > INT_MAX) return -1;
+  /* Brackets inside strings can overestimate the capacity, never the number
+   * of parsed pairs. Actual ranks follow the validated order in the array. */
+  int num_merges = 0;
+  for (size_t i = 0; i < length; ++i) num_merges += merges[i] == '[';
+  if (num_merges < 1 || num_merges > 0x1000000) return -1;
   symbol_bits = 32u - __builtin_clz((unsigned)total - 1);
   rank_bits = num_merges ? 32u - __builtin_clz((unsigned)num_merges) : 1;
   if (2 * symbol_bits + rank_bits > 64) return -1;
@@ -174,74 +219,65 @@ int setup(const unsigned char *symbols, const int32_t *offsets, int total,
     int direct = (b >= 33 && b <= 126) || (b >= 161 && b <= 172) || b >= 174;
     byte_alphabet[direct ? b : escaped++] = b;
   }
-  int held = 0;
+  int held = 0, max_size = 0;
   ends[0] = 0;
   for (int id = 0; id < total; id++) {
     int length = offsets[id + 1] - offsets[id];
     const unsigned char *text = symbols + offsets[id];
     length = decode_symbols(text, length, raw + held);
     if (length < 1) return -1;
+    if (length > max_size) max_size = length;
     if (length == 1) byte_ids[raw[held]] = id;
-    unsigned hash = hash_bytes(raw + held, length);
+    uint64_t key = word_key(raw + held, length);
+    unsigned hash = word_hash(key, length);
     unsigned at = hash & word_mask;
     while (words[at].entry)
       at = (at + 1) & word_mask;
-    words[at] = (WordSlot){hash, id + 1};
+    words[at] = (WordSlot){key, length, id + 1};
     held += length;
     ends[id + 1] = held;
   }
   for (int i = 0; i < 256; ++i) if (byte_ids[i] < 0) return -1;
-  int max_size = 0;
-  for (int i = 0; i < num_merges; i++) {
-    int size = part_offsets[2 * i + 2] - part_offsets[2 * i];
-    if (size > max_size)
-      max_size = size;
-  }
-  unsigned char *pair = malloc(max_size ? max_size : 1);
-  if (!pair)
-    return -1;
+  unsigned char *pair = malloc(max_size);
+  if (!pair) return -1;
+  Cursor c = {merges, merges + length};
+  if (!consume(&c, '[')) { free(pair); return -1; }
   for (int i = 0; i < total; ++i) first_use[i] = INT_MAX;
-  for (int i = 0; i < num_merges; i++) {
-    int p = 2 * i;
-    int a = decode_symbols(parts + part_offsets[p],
-                           part_offsets[p + 1] - part_offsets[p], pair);
-    if (a < 0) {
-      free(pair);
-      return -1;
-    }
-    int b = decode_symbols(parts + part_offsets[p + 1],
-                           part_offsets[p + 2] - part_offsets[p + 1], pair + a);
-    if (b < 0) {
-      free(pair);
-      return -1;
-    }
-    int left = lookup(pair, a, hash_bytes(pair, a));
-    int right = lookup(pair + a, b, hash_bytes(pair + a, b));
-    int merged = lookup(pair, a + b, hash_bytes(pair, a + b));
-    if (left < first || right < first || merged < first) {
-      free(pair);
-      return -1;
-    }
+  for (int i = 0; !consume(&c, ']'); ++i) {
+    if (i >= num_merges || (i && !consume(&c, ',')) || !consume(&c, '[')) goto invalid;
+    int a = read_symbol(&c, pair, max_size);
+    if (a < 0 || !consume(&c, ',')) goto invalid;
+    int b = read_symbol(&c, pair + a, max_size - a);
+    if (b < 0 || !consume(&c, ']')) goto invalid;
+    int left = lookup(pair, a);
+    int right = lookup(pair + a, b);
+    int merged = lookup(pair, a + b);
+    if (left < 0 || right < 0 || merged < 0) goto invalid;
     if (i < first_use[left]) first_use[left] = i;
     if (i < first_use[right]) first_use[right] = i;
     if ((left | right) < 256)
       low_pair_ranks[left][right] = i + 1;
     merge_outputs[i] = merged;
     unsigned at = hash_pair(left, right) & pair_mask;
-    while (pair_index[at])
-      at = (at + 1) & pair_mask;
     uint64_t key = ((uint64_t)left << symbol_bits) | (unsigned)right;
+    while (pair_index[at]) {
+      if ((pair_index[at] >> rank_bits) == key) goto invalid;
+      at = (at + 1) & pair_mask;
+    }
     pair_index[at] = (key << rank_bits) | (unsigned)(i + 1);
   }
   free(pair);
-  return 0;
+  return c.p == c.end ? 0 : -1;
+invalid:
+  free(pair);
+  return -1;
 }
-static int lookup(const unsigned char *s, int n, unsigned hash) {
+static int lookup_key(const unsigned char *s, int n, uint64_t key, unsigned hash) {
   unsigned at = hash & word_mask;
   while (words[at].entry) {
     int id = words[at].entry - 1;
-    if (words[at].hash == hash && vocab_offsets[id + 1] - vocab_offsets[id] == n &&
-        !memcmp(s, vocab_bytes + vocab_offsets[id], n))
+    if (words[at].key == key && words[at].size == n &&
+        (n <= 8 || !memcmp(s, vocab_bytes + vocab_offsets[id], n)))
       return id;
     at = (at + 1) & word_mask;
   }
@@ -288,18 +324,21 @@ static int merge_short(int *ids, int count) {
 /* Each thread has a bounded cache; hash collisions evict entries, never stand
  * in for byte equality. */
 typedef struct {
-  unsigned char length, count, bytes[30];
-  int ids[12];
+  uint64_t key;
+  unsigned char length, count, bytes[22];
+  int ids[8];
 } Cached;
 static _Thread_local Cached cache[8192];
 static int emit(const unsigned char *text, int n, int *output) {
-  unsigned h = hash_bytes(text, n);
+  uint64_t key = word_key(text, n);
+  unsigned h = word_hash(key, n);
   Cached *entry = &cache[h & 8191];
-  if (entry->length == n && n <= 30 && !memcmp(entry->bytes, text, n)) {
-    memcpy(output, entry->ids, entry->count * sizeof(int));
+  if (entry->length == n && entry->key == key && (n <= 8 || (n <= 22 && !memcmp(entry->bytes, text, n)))) {
+    if (entry->count == 1) output[0] = entry->ids[0];
+    else memcpy(output, entry->ids, entry->count * sizeof(int));
     return entry->count;
   }
-  int word = lookup(text, n, h), count;
+  int word = lookup_key(text, n, key, h), count;
   if (word >= 0) {
     output[0] = word;
     count = 1;
@@ -340,10 +379,11 @@ static int emit(const unsigned char *text, int n, int *output) {
       }
     }
   }
-  if (n <= 30 && count <= 12) {
+  if (n <= 22 && count <= 8) {
+    entry->key = key;
     entry->length = n;
     entry->count = count;
-    memcpy(entry->bytes, text, n);
+    if (n > 8) memcpy(entry->bytes, text, n);
     memcpy(entry->ids, output, count * sizeof(int));
   }
   return count;
