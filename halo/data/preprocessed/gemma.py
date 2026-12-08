@@ -127,8 +127,8 @@ class PackedGemma:
         # Tokenizer construction and Parquet decoding are independent. Each
         # tokenizer owns its build; the first model consumer joins both workers.
         pool = ThreadPoolExecutor(max_workers=3)
-        compile_task = pool.submit(_compile_library, compiler, "gemma-model.c", "-O1")
-        encoder = pool.submit(_compile_library, compiler, "gemma-native.c", "-O2")
+        compile_task = pool.submit(_compile_library, compiler, "gemma-model.c", "-Og")
+        encoder = pool.submit(_compile_library, compiler, "gemma-native.c", "-O1")
         model = pool.submit(_read_model, path, settings, config.eos_token, compile_task, encoder)
         pool.shutdown(wait=False)
         return cls(path, model, load_hf)

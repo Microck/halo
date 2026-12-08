@@ -3,6 +3,7 @@
 import argparse
 import random
 import sys
+from dataclasses import replace
 from pathlib import Path
 
 import pyarrow as pa
@@ -124,6 +125,18 @@ if __name__ == "__main__":
     for n in (1, 2, 15, 16, 29, 30, 31, 32, 63, 64, 65, 255, 256, 257, 1023, 1024, 1025, 8192):
         adversarial.extend(piece * n for piece in (" ", "▁", "\t", "\n", "7", "a", "界", "🙂"))
     adversarial.extend(["x" * 131072, " <|turn>user\n" * 8192, "▁ " * 16384])
+    for _ in range(512):
+        scalars = [rng.randrange(0x110000) for _ in range(rng.randrange(8, 96))]
+        adversarial.append("".join(chr(cp) for cp in scalars if not 0xD800 <= cp <= 0xDFFF))
+    for raw_config in (replace(config, pack_sequences=False), replace(config, mode="chat", pack_sequences=False)):
+        if PackedGemma.from_config(raw_config, lambda: tokenizer) is not None:
+            raise AssertionError("Truncated or chat preprocessing requires the Hugging Face tokenizer.")
+    selected = Dataset(pa.table({"text": ["a", "b", "c"]})).select([2, 0])
+    nullable = Dataset(pa.table({"text": [None, ""]}))
+    for view in (selected, nullable):
+        if try_gemma(view, native, config) is not None:
+            raise AssertionError("The indexed or nullable view must use the ordinary row processor.")
+    verify(pa.table({"text": adversarial[:35]}), tokenizer, native, replace(config, append_eos=False))
     # Arrow string arrays enforce valid UTF-8 before either tokenizer sees the row.
     try:
         pa.array(["\ud800"], type=pa.string())
