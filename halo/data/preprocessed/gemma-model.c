@@ -176,12 +176,12 @@ int setup(const unsigned char *vocab, const int *ends, int nv,
     if (storage.longest_special < ends[id + 1] - ends[id])
       storage.longest_special = ends[id + 1] - ends[id];
   }
-  storage.space_id = lookup(&storage, (const unsigned char *)"▁", 3);
-  if (storage.space_id < 0)
+  int space_id = lookup(&storage, (const unsigned char *)"▁", 3);
+  if (space_id < 0)
     return -1;
   for (int i = 0; i < 128; i++) {
     unsigned char c = i;
-    storage.ascii[i] = i == ' ' ? storage.space_id : lookup(&storage, &c, 1);
+    storage.ascii[i] = i == ' ' ? space_id : lookup(&storage, &c, 1);
   }
   for (int i = 0; i < 256; i++) {
     char label[7];
@@ -227,5 +227,12 @@ int setup(const unsigned char *vocab, const int *ends, int nv,
         (ends[r + 1] - ends[r] == 6 && !memcmp(vocab + ends[r], "<0x", 3)))
       return -1;
   }
+  for (int a = 0; a < 128; a++)
+    if (storage.ascii[a] < 0)
+      storage.ascii[a] = storage.bytes[a];
+  for (int a = 0; a < 128; a++)
+    for (int b = 0; b < 128; b++)
+      storage.ascii_pair[a][b] =
+          rank_of(&storage, storage.ascii[a], storage.ascii[b]);
   return 0;
 }

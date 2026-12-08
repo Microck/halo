@@ -110,25 +110,37 @@ static int emit(const GemmaModel *model, const unsigned char *s, int n,
     memcpy(out, entry->ids, entry->count * sizeof(int));
     return entry->count;
   }
-  int count = 0;
-  for (int i = 0; i < n;) {
-    unsigned char c = s[i];
-    int k = c < 128 ? 1 : c < 224 ? 2 : c < 240 ? 3 : 4;
-    if (i + k > n)
-      return -1;
-    int id = k == 1 ? model->ascii[c] : lookup(model, s + i, k);
-    if (id >= 0)
-      out[count++] = id;
-    else
-      for (int j = 0; j < k; j++)
-        out[count++] = model->bytes[s[i + j]];
-    i += k;
+  int count = 0, rank[64];
+  unsigned high = 0;
+  if (n <= 64)
+    for (int i = 0; i < n; i++)
+      high |= s[i];
+  if (n <= 64 && high < 128) {
+    for (int i = 0; i < n; i++)
+      out[i] = model->ascii[s[i]];
+    for (int i = 1; i < n; i++)
+      rank[i - 1] = model->ascii_pair[s[i - 1]][s[i]];
+    count = n;
+  } else {
+    for (int i = 0; i < n;) {
+      unsigned char c = s[i];
+      int k = c < 128 ? 1 : c < 224 ? 2 : c < 240 ? 3 : 4;
+      if (i + k > n)
+        return -1;
+      int id = k == 1 ? model->ascii[c] : lookup(model, s + i, k);
+      if (id >= 0)
+        out[count++] = id;
+      else
+        for (int j = 0; j < k; j++)
+          out[count++] = model->bytes[s[i + j]];
+      i += k;
+    }
+    if (count > 64)
+      return merge_long(model, out, count);
+
+    for (int i = 1; i < count; i++)
+      rank[i - 1] = rank_of(model, out[i - 1], out[i]);
   }
-  if (count > 64)
-    return merge_long(model, out, count);
-  int rank[64];
-  for (int i = 1; i < count; i++)
-    rank[i - 1] = rank_of(model, out[i - 1], out[i]);
   while (count > 1) {
     int best = INT_MAX, index = -1;
     for (int i = 0; i < count - 1; i++)
@@ -158,7 +170,7 @@ static int emit(const GemmaModel *model, const unsigned char *s, int n,
   }
   return count;
 }
-static int encode_general(const GemmaModel *model, const unsigned char *s,
+static int encode(const GemmaModel *model, const unsigned char *s,
                           int n, int *out) {
   int used = 0, start = 0;
   for (int i = 0; i < n; i++) {
@@ -189,36 +201,6 @@ static int encode_general(const GemmaModel *model, const unsigned char *s,
   }
   int count = emit(model, s + start, n - start, out + used);
   return count < 0 ? -1 : used + count;
-}
-/* Ordinary prose has many independent spans beginning with a space. memchr
- * finds those boundaries in bulk; rare punctuation-heavy or unspaced spans
- * still benefit from the full byte-adjacency splitter. */
-static int encode(const GemmaModel *model, const unsigned char *s, int n,
-                  int *out) {
-  if (memchr(s, '<', n))
-    return encode_general(model, s, n, out);
-  const unsigned char *end = s + n, *start = s, *at = s + 1;
-  int written = 0;
-  while (start < end) {
-    const unsigned char *next = memchr(at, ' ', end - at);
-    if (next && model->adjacent[next[-1]][' ']) {
-      at = next + 1;
-      continue;
-    }
-    const unsigned char *stop = next ? next : end;
-    int length = (int)(stop - start);
-    int count = length <= 30
-                    ? emit(model, start, length, out + written)
-                    : encode_general(model, start, length, out + written);
-    if (count < 0)
-      return -1;
-    written += count;
-    if (!next)
-      break;
-    start = next;
-    at = next + 1;
-  }
-  return written;
 }
 int encode_rows(const GemmaModel *model, const unsigned char *text,
                 const int *starts, int rows, int *cursor, int *boundaries,
