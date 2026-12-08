@@ -56,6 +56,15 @@ typedef struct { unsigned char bytes[22]; int ids[8]; } CachedTail;
  * key and ID together; only longer keys or multi-token results need the tail. */
 static _Thread_local Cached cache[16384];
 static _Thread_local CachedTail tails[16384];
+/* A published decomposition stays immutable until this tokenizer is released.
+ * Different workers can reuse it without serializing unrelated words. */
+typedef struct {
+  _Atomic unsigned char state;
+  unsigned char length, count, bytes[22];
+  int ids[8];
+} Decomposition;
+static Decomposition decompositions[131072];
+
 __attribute__((visibility("hidden"))) int emit(const unsigned char *text, int n, int *output) {
   if (n == 1) {
     output[0] = tables.byte_ids[text[0]];
@@ -83,9 +92,14 @@ __attribute__((visibility("hidden"))) int emit(const unsigned char *text, int n,
     return entry->count;
   }
   int word = lookup_key(text, n, key, h), count;
+  Decomposition *saved = &decompositions[h & 131071];
   if (word >= 0) {
     output[0] = word;
     count = 1;
+  } else if (n <= 22 && atomic_load_explicit(&saved->state, memory_order_acquire) == 2 &&
+             saved->length == n && !memcmp(saved->bytes, text, n)) {
+    count = saved->count;
+    memcpy(output, saved->ids, count * sizeof(int));
   } else {
     count = n;
     for (int i = 0; i < n; i++)
@@ -120,6 +134,16 @@ __attribute__((visibility("hidden"))) int emit(const unsigned char *text, int n,
       } else {
         output[index - 1] = merged;
         memmove(output + index, output + index + 1, (--count - index) * sizeof(int));
+      }
+    }
+    if (n <= 22 && count <= 8 && !atomic_load_explicit(&saved->state, memory_order_relaxed)) {
+      unsigned char empty = 0;
+      if (atomic_compare_exchange_strong_explicit(&saved->state, &empty, 1, memory_order_relaxed, memory_order_relaxed)) {
+        saved->length = n;
+        saved->count = count;
+        memcpy(saved->bytes, text, n);
+        memcpy(saved->ids, output, count * sizeof(int));
+        atomic_store_explicit(&saved->state, 2, memory_order_release);
       }
     }
   }
