@@ -83,14 +83,22 @@ def apply_tokenizer_overrides(tokenizer, config: PreprocessingConfig) -> None:
 
 def load_tokenizer(config: PreprocessingConfig) -> PreTrainedTokenizer:
     logger.info(f"Loading tokenizer from {config.model_name_or_path}")
-    tokenizer = AutoTokenizer.from_pretrained(config.model_name_or_path, trust_remote_code=config.trust_remote_code)
-    apply_tokenizer_overrides(tokenizer, config)
+    from halo.data.preprocessed.harmony_bpe import PackedHarmonyBPE
 
-    logger.info(f"Tokenizer vocab size: {len(tokenizer)}")
-    logger.info(f"Pad token: {tokenizer.pad_token}")
-    logger.info(f"EOS token: {tokenizer.eos_token}")
+    def load_hf():
+        tokenizer = AutoTokenizer.from_pretrained(
+            config.model_name_or_path, trust_remote_code=config.trust_remote_code
+        )
+        apply_tokenizer_overrides(tokenizer, config)
 
-    return tokenizer
+        logger.info(f"Tokenizer vocab size: {len(tokenizer)}")
+        logger.info(f"Pad token: {tokenizer.pad_token}")
+        logger.info(f"EOS token: {tokenizer.eos_token}")
+
+        return tokenizer
+
+    packed = PackedHarmonyBPE.from_config(config, load_hf)
+    return packed if packed is not None else load_hf()
 
 
 def load_vlm_processor(config: PreprocessingConfig):
@@ -111,7 +119,22 @@ def load_input_dataset(args: PrepareDatasetArguments) -> DatasetDict:
     """A DatasetDict with a ``train`` split, its test split cut by ``test_size`` when set."""
     logger.info(f"Loading dataset from {args.input}")
 
-    dataset = load_dataset_from_source(args.input)
+    dataset = None
+    if args.input.endswith(".parquet") and os.path.isfile(args.input):
+        import pyarrow as pa
+        import pyarrow.parquet as pq
+        from datasets.fingerprint import Hasher
+
+        source = pq.ParquetFile(args.input)
+        schema = source.schema_arrow
+        if not (schema.metadata or {}).get(b"huggingface") and all(pa.types.is_string(field.type) for field in schema):
+            info = os.stat(args.input)
+            fingerprint = Hasher.hash((os.path.realpath(args.input), info.st_size, info.st_mtime_ns))
+            from halo.data.preprocessed.parquet_text import read_strings
+
+            dataset = DatasetDict({"train": Dataset(read_strings(args.input, source), fingerprint=fingerprint)})
+    if dataset is None:
+        dataset = load_dataset_from_source(args.input)
 
     if isinstance(dataset, Dataset):
         if args.test_size:

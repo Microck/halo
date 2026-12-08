@@ -10,7 +10,7 @@ from datasets import Dataset, Features
 from jinja2 import TemplateError
 from PIL import UnidentifiedImageError
 from PIL.Image import DecompressionBombError
-from transformers import AutoConfig, PreTrainedTokenizer
+from transformers import AutoConfig, PreTrainedTokenizer, PreTrainedTokenizerFast
 
 from halo.data.completion_spans import (
     PACKED_SPAN_POLICY,
@@ -21,8 +21,8 @@ from halo.data.completion_spans import (
     resolve_span_bounds,
 )
 from halo.data.conversation import TEMPLATE_COLUMN_KNOBS, reject_unsupported_media_parts, resolve_json_value
-from halo.data.pipeline.coordinated_map import coordinated_filter, coordinated_map, resolve_map_num_proc
-from halo.data.pipeline.rejected_rows import is_valid_example, report_rejected_rows
+from halo.data.pipeline.coordinated_map import coordinated_map, resolve_map_num_proc
+from halo.data.pipeline.rejected_rows import report_rejected_rows, select_valid_token_rows
 from halo.data.pipeline.text_rows import build_chat_row_processor, build_text_row_processor, text_render_kwargs
 from halo.data.pipeline.vlm_rows import build_vlm_history
 from halo.data.preprocessed.metadata import PreprocessingConfig
@@ -59,6 +59,9 @@ _VLM_ROW_DATA_ERRORS = (
 
 # Rows the fully-masked-labels refusal probes at each end of a baked split.
 _LABEL_PROBE_ROWS = 64
+
+# Each worker holds the untruncated documents in one HF tokenizer call.
+_TEXT_BATCH_SIZE = 512
 
 
 def _completion_only_labels(
@@ -114,12 +117,7 @@ def _drop_rejected_rows(
 ) -> Dataset:
     """Refuses a split that lost every row: a config error, and ``cause`` names the ones that apply to ``stage``."""
     original_len = len(tokenized)
-    tokenized = coordinated_filter(
-        tokenized,
-        is_valid_example,
-        desc=f"filtering {split_name}",
-        num_proc=resolve_map_num_proc(config.num_proc),
-    )
+    tokenized = select_valid_token_rows(tokenized)
     filtered_len = len(tokenized)
 
     if original_len > 0 and filtered_len == 0:
@@ -153,7 +151,7 @@ def _reject_fully_masked_labels(tokenized: Dataset, split_name: str) -> None:
 
 
 def _row_processor(
-    config: PreprocessingConfig, tokenizer: PreTrainedTokenizer, eos_token_ids: frozenset[int] | None
+    config: PreprocessingConfig, tokenizer: PreTrainedTokenizer, eos_token_ids: frozenset[int] | None, *, batched: bool
 ) -> Callable:
     """A packed raw-text artifact leaves the overflow to the strategy."""
     if config.mode == "text":
@@ -163,6 +161,7 @@ def _row_processor(
             text_field=config.text_field,
             append_eos=config.append_eos,
             truncate=not config.pack_sequences,
+            batched=batched,
         )
     return build_chat_row_processor(
         tokenizer=tokenizer,
@@ -231,14 +230,28 @@ def tokenize_dataset(
         eos_token_ids = resolve_label_eos_token_ids(config, tokenizer)
 
     logger.info(f"Tokenizing {split_name} split ({len(dataset)} examples)...")
-    tokenized = coordinated_map(
-        dataset,
-        _row_processor(config, tokenizer, eos_token_ids),
-        desc=f"tokenizing {split_name}",
-        num_proc=resolve_map_num_proc(config.num_proc),
-        # Every source column goes, as at runtime: a source `labels` column would otherwise be baked as targets.
-        remove_columns=list(dataset.column_names),
+    from halo.data.preprocessed.harmony_bpe import PackedHarmonyBPE, try_harmony_bpe
+
+    batched = (
+        config.mode == "text"
+        and config.tokenizer_backend == "hf"
+        and isinstance(tokenizer, (PreTrainedTokenizerFast, PackedHarmonyBPE))
     )
+    tokenized = None
+    if isinstance(tokenizer, PackedHarmonyBPE):
+        tokenized = try_harmony_bpe(dataset, tokenizer, config)
+    if tokenized is None:
+        if isinstance(tokenizer, PackedHarmonyBPE):
+            tokenizer = tokenizer.hf
+        tokenized = coordinated_map(
+            dataset,
+            _row_processor(config, tokenizer, eos_token_ids, batched=batched),
+            **({"batched": True, "batch_size": _TEXT_BATCH_SIZE} if batched else {}),
+            desc=f"tokenizing {split_name}",
+            num_proc=resolve_map_num_proc(config.num_proc),
+            # Every source column goes, as at runtime: a source `labels` column would otherwise be baked as targets.
+            remove_columns=list(dataset.column_names),
+        )
     tokenized = _drop_rejected_rows(
         tokenized,
         config,
