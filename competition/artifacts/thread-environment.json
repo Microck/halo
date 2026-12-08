@@ -1,13 +1,122 @@
 {
   "mode": "default",
-  "base_commit": "db5cca3f2f529557a50dc9c76d116469dfbbdb32",
-  "base_recording_note": "The kit exports the comparison base with git archive. Its recording has no local Git SHA. result.json records the exported commit.",
-  "image_config_sha256": "5f8bfd7aba74e3606611ff37cbcb47f055107e64be7bda6f43e03a5a42d2a9e4",
-  "image_defaults": {
-    "OMP_NUM_THREADS": null,
-    "RAYON_NUM_THREADS": null
-  },
   "sweep": {
+    "base-1": {
+      "sha": null,
+      "env": {
+        "OMP_NUM_THREADS": null,
+        "RAYON_NUM_THREADS": null
+      }
+    },
+    "base-2": {
+      "sha": null,
+      "env": {
+        "OMP_NUM_THREADS": null,
+        "RAYON_NUM_THREADS": null
+      }
+    },
+    "base-3": {
+      "sha": null,
+      "env": {
+        "OMP_NUM_THREADS": null,
+        "RAYON_NUM_THREADS": null
+      }
+    },
+    "base-4": {
+      "sha": null,
+      "env": {
+        "OMP_NUM_THREADS": null,
+        "RAYON_NUM_THREADS": null
+      }
+    },
+    "base-5": {
+      "sha": null,
+      "env": {
+        "OMP_NUM_THREADS": null,
+        "RAYON_NUM_THREADS": null
+      }
+    },
+    "head-1": {
+      "sha": "8866c17dda56bf51c4ac7e4dcd1fda0d4d0be567",
+      "env": {
+        "OMP_NUM_THREADS": null,
+        "RAYON_NUM_THREADS": null
+      }
+    },
+    "head-2": {
+      "sha": "8866c17dda56bf51c4ac7e4dcd1fda0d4d0be567",
+      "env": {
+        "OMP_NUM_THREADS": null,
+        "RAYON_NUM_THREADS": null
+      }
+    },
+    "head-3": {
+      "sha": "8866c17dda56bf51c4ac7e4dcd1fda0d4d0be567",
+      "env": {
+        "OMP_NUM_THREADS": null,
+        "RAYON_NUM_THREADS": null
+      }
+    },
+    "head-4": {
+      "sha": "8866c17dda56bf51c4ac7e4dcd1fda0d4d0be567",
+      "env": {
+        "OMP_NUM_THREADS": null,
+        "RAYON_NUM_THREADS": null
+      }
+    },
+    "head-5": {
+      "sha": "8866c17dda56bf51c4ac7e4dcd1fda0d4d0be567",
+      "env": {
+        "OMP_NUM_THREADS": null,
+        "RAYON_NUM_THREADS": null
+      }
+    },
+    "warm-up-base": {
+      "sha": null,
+      "env": {
+        "OMP_NUM_THREADS": null,
+        "RAYON_NUM_THREADS": null
+      }
+    },
+    "warm-up-head": {
+      "sha": "8866c17dda56bf51c4ac7e4dcd1fda0d4d0be567",
+      "env": {
+        "OMP_NUM_THREADS": null,
+        "RAYON_NUM_THREADS": null
+      }
+    }
+  },
+  "cold": [
+    {
+      "sha": "8866c17dda56bf51c4ac7e4dcd1fda0d4d0be567",
+      "env": {
+        "OMP_NUM_THREADS": null,
+        "RAYON_NUM_THREADS": null
+      }
+    },
+    {
+      "sha": "db5cca3f2f529557a50dc9c76d116469dfbbdb32",
+      "env": {
+        "OMP_NUM_THREADS": null,
+        "RAYON_NUM_THREADS": null
+      }
+    },
+    {
+      "sha": "8866c17dda56bf51c4ac7e4dcd1fda0d4d0be567",
+      "env": {
+        "OMP_NUM_THREADS": null,
+        "RAYON_NUM_THREADS": null
+      }
+    },
+    {
+      "sha": "db5cca3f2f529557a50dc9c76d116469dfbbdb32",
+      "env": {
+        "OMP_NUM_THREADS": null,
+        "RAYON_NUM_THREADS": null
+      }
+    }
+  ],
+  "bank": {
     "base-1": {
       "sha": null,
       "env": {
@@ -93,34 +202,90 @@
       }
     }
   },
-  "cold": [
-    {
-      "sha": "495365ab330d532e41fd07abdbff62636b093af0",
+  "direct": {
+    "base-1": {
+      "sha": null,
       "env": {
         "OMP_NUM_THREADS": null,
         "RAYON_NUM_THREADS": null
       }
     },
-    {
-      "sha": "db5cca3f2f529557a50dc9c76d116469dfbbdb32",
+    "base-2": {
+      "sha": null,
       "env": {
         "OMP_NUM_THREADS": null,
         "RAYON_NUM_THREADS": null
       }
     },
-    {
-      "sha": "495365ab330d532e41fd07abdbff62636b093af0",
+    "base-3": {
+      "sha": null,
       "env": {
         "OMP_NUM_THREADS": null,
         "RAYON_NUM_THREADS": null
       }
     },
-    {
-      "sha": "db5cca3f2f529557a50dc9c76d116469dfbbdb32",
+    "base-4": {
+      "sha": null,
+      "env": {
+        "OMP_NUM_THREADS": null,
+        "RAYON_NUM_THREADS": null
+      }
+    },
+    "base-5": {
+      "sha": null,
+      "env": {
+        "OMP_NUM_THREADS": null,
+        "RAYON_NUM_THREADS": null
+      }
+    },
+    "head-1": {
+      "sha": "8866c17dda56bf51c4ac7e4dcd1fda0d4d0be567",
+      "env": {
+        "OMP_NUM_THREADS": null,
+        "RAYON_NUM_THREADS": null
+      }
+    },
+    "head-2": {
+      "sha": "8866c17dda56bf51c4ac7e4dcd1fda0d4d0be567",
+      "env": {
+        "OMP_NUM_THREADS": null,
+        "RAYON_NUM_THREADS": null
+      }
+    },
+    "head-3": {
+      "sha": "8866c17dda56bf51c4ac7e4dcd1fda0d4d0be567",
+      "env": {
+        "OMP_NUM_THREADS": null,
+        "RAYON_NUM_THREADS": null
+      }
+    },
+    "head-4": {
+      "sha": "8866c17dda56bf51c4ac7e4dcd1fda0d4d0be567",
+      "env": {
+        "OMP_NUM_THREADS": null,
+        "RAYON_NUM_THREADS": null
+      }
+    },
+    "head-5": {
+      "sha": "8866c17dda56bf51c4ac7e4dcd1fda0d4d0be567",
+      "env": {
+        "OMP_NUM_THREADS": null,
+        "RAYON_NUM_THREADS": null
+      }
+    },
+    "warm-up-base": {
+      "sha": null,
+      "env": {
+        "OMP_NUM_THREADS": null,
+        "RAYON_NUM_THREADS": null
+      }
+    },
+    "warm-up-head": {
+      "sha": "8866c17dda56bf51c4ac7e4dcd1fda0d4d0be567",
       "env": {
         "OMP_NUM_THREADS": null,
         "RAYON_NUM_THREADS": null
       }
     }
-  ]
+  }
 }
