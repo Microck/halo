@@ -344,7 +344,7 @@ def try_harmony_bpe(dataset, tokenizer, config):
         return ids, boundaries[:-1][starts[1:] == starts[:-1]]
 
     workers = max(1, config.num_proc or 1)
-    target = max(1, min(64 * 1024 * 1024, column.nbytes // (4 * workers)))
+    target = max(1, min(64 * 1024 * 1024, column.nbytes // (12 * workers)))
     chunks = []
     for chunk in column.chunks:
         if not len(chunk):
