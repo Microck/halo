@@ -16,6 +16,7 @@ typedef struct {
   WordSlot *words;
   int32_t *first_use;
   unsigned word_mask, pair_mask;
+  int (*common_pair_ranks)[1024];
   int byte_ids[256], two_byte_ids[65536], low_pair_ranks[256][256];
 } HarmonyTables;
 

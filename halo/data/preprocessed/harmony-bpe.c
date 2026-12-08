@@ -91,6 +91,10 @@ static int rank_of(int a, int b) {
     int rank = tables.low_pair_ranks[a][b];
     return rank ? rank - 1 : INT_MAX;
   }
+  if ((a | b) < 1024) {
+    int rank = tables.common_pair_ranks[a][b];
+    return rank ? rank - 1 : INT_MAX;
+  }
   /* The complete pair and its rank fit in one word for this vocabulary.
    * Probing never needs a second random read to identify a collision. */
   uint64_t key = ((uint64_t)a << tables.symbol_bits) | (unsigned)b;
@@ -128,10 +132,14 @@ static int merge_short(int *ids, int count) {
  * in for byte equality. */
 typedef struct {
   uint64_t key;
-  unsigned char length, count, bytes[22];
-  int ids[8];
+  int id;
+  unsigned char length, count;
 } Cached;
-static _Thread_local Cached cache[8192];
+typedef struct { unsigned char bytes[22]; int ids[8]; } CachedTail;
+/* Most hits are short single tokens. A compact header keeps their verified
+ * key and ID together; only longer keys or multi-token results need the tail. */
+static _Thread_local Cached cache[16384];
+static _Thread_local CachedTail tails[16384];
 static int emit(const unsigned char *text, int n, int *output) {
   if (n == 1) {
     output[0] = tables.byte_ids[text[0]];
@@ -150,10 +158,12 @@ static int emit(const unsigned char *text, int n, int *output) {
 
   uint64_t key = word_key(text, n);
   unsigned h = word_hash(key, n);
-  Cached *entry = &cache[h & 8191];
-  if (entry->length == n && entry->key == key && (n <= 8 || (n <= 22 && !memcmp(entry->bytes, text, n)))) {
-    if (entry->count == 1) output[0] = entry->ids[0];
-    else memcpy(output, entry->ids, entry->count * sizeof(int));
+  unsigned slot = h & 16383;
+  Cached *entry = &cache[slot];
+  CachedTail *tail = &tails[slot];
+  if (entry->length == n && entry->key == key && (n <= 8 || (n <= 22 && !memcmp(tail->bytes, text, n)))) {
+    if (entry->count == 1) output[0] = entry->id;
+    else memcpy(output, tail->ids, entry->count * sizeof(int));
     return entry->count;
   }
   int word = lookup_key(text, n, key, h), count;
@@ -201,8 +211,9 @@ static int emit(const unsigned char *text, int n, int *output) {
     entry->key = key;
     entry->length = n;
     entry->count = count;
-    if (n > 8) memcpy(entry->bytes, text, n);
-    memcpy(entry->ids, output, count * sizeof(int));
+    if (n > 8) memcpy(tail->bytes, text, n);
+    if (count == 1) entry->id = output[0];
+    else memcpy(tail->ids, output, count * sizeof(int));
   }
   return count;
 }

@@ -40,6 +40,7 @@ static int read_symbol(Cursor *c, unsigned char *out, int capacity) {
   return -1;
 }
 void release_tables(void) {
+  free(tables.common_pair_ranks);
   free(tables.words);
   free(tables.pair_index);
   free(tables.first_use);
@@ -67,10 +68,11 @@ int setup(const unsigned char *symbols, size_t vocab_size, int total,
   memset(tables.byte_ids, -1, sizeof(tables.byte_ids));
   tables.word_mask = table_mask(total);
   tables.pair_mask = table_mask(num_merges);
+  tables.common_pair_ranks = calloc(1024, sizeof(*tables.common_pair_ranks));
   tables.words = calloc(tables.word_mask + 1, sizeof(*tables.words));
   tables.pair_index = calloc(tables.pair_mask + 1, sizeof(*tables.pair_index));
   tables.first_use = malloc((size_t)total * sizeof(*tables.first_use));
-  if (!tables.words || !tables.pair_index || !tables.first_use || !raw || !ends || !tables.merge_outputs)
+  if (!tables.common_pair_ranks || !tables.words || !tables.pair_index || !tables.first_use || !raw || !ends || !tables.merge_outputs)
     return -1;
   int escaped = 256;
   memset(byte_alphabet, 0xff, sizeof(byte_alphabet));
@@ -159,6 +161,8 @@ int setup(const unsigned char *symbols, size_t vocab_size, int total,
     if (i < tables.first_use[right]) tables.first_use[right] = i;
     if ((left | right) < 256)
       tables.low_pair_ranks[left][right] = i + 1;
+    else if ((left | right) < 1024)
+      tables.common_pair_ranks[left][right] = i + 1;
     unsigned at = hash_pair(left, right) & tables.pair_mask;
     uint64_t key = ((uint64_t)left << tables.symbol_bits) | (unsigned)right;
     while (tables.pair_index[at]) {
