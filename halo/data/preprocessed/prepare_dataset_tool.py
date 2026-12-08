@@ -9,8 +9,11 @@ import shutil
 import sys
 from dataclasses import dataclass, field
 
+import pyarrow as pa
+import pyarrow.parquet as pq
 from accelerate import PartialState
 from datasets import Dataset, DatasetDict
+from datasets.fingerprint import Hasher
 from filelock import FileLock, Timeout
 from huggingface_hub import HfApi, upload_folder
 from huggingface_hub.errors import EntryNotFoundError, RepositoryNotFoundError
@@ -20,7 +23,9 @@ from halo.checkpoint.atomic import DISPLACED_SUFFIX, clear_staging_path
 from halo.data.collators.collator_rules import reject_unpackable_family
 from halo.data.conversation import TEMPLATE_COLUMN_KNOBS
 from halo.data.pipeline.coordinated_map import dataset_num_proc_override, ensure_cache_dir, scratch_dataset_maps
+from halo.data.preprocessed.gemma import PackedGemma
 from halo.data.preprocessed.metadata import PreprocessingConfig
+from halo.data.preprocessed.parquet_text import read_strings
 from halo.data.preprocessed.preparation import preprocess_dataset
 from halo.data.render_columns import reject_missing_render_column
 from halo.data.sources.loading import load_dataset_from_source, split_train_test
@@ -83,14 +88,21 @@ def apply_tokenizer_overrides(tokenizer, config: PreprocessingConfig) -> None:
 
 def load_tokenizer(config: PreprocessingConfig) -> PreTrainedTokenizer:
     logger.info(f"Loading tokenizer from {config.model_name_or_path}")
-    tokenizer = AutoTokenizer.from_pretrained(config.model_name_or_path, trust_remote_code=config.trust_remote_code)
-    apply_tokenizer_overrides(tokenizer, config)
 
-    logger.info(f"Tokenizer vocab size: {len(tokenizer)}")
-    logger.info(f"Pad token: {tokenizer.pad_token}")
-    logger.info(f"EOS token: {tokenizer.eos_token}")
+    def load_hf():
+        tokenizer = AutoTokenizer.from_pretrained(
+            config.model_name_or_path, trust_remote_code=config.trust_remote_code
+        )
+        apply_tokenizer_overrides(tokenizer, config)
 
-    return tokenizer
+        logger.info(f"Tokenizer vocab size: {len(tokenizer)}")
+        logger.info(f"Pad token: {tokenizer.pad_token}")
+        logger.info(f"EOS token: {tokenizer.eos_token}")
+
+        return tokenizer
+
+    packed = PackedGemma.from_config(config, load_hf)
+    return packed if packed is not None else load_hf()
 
 
 def load_vlm_processor(config: PreprocessingConfig):
@@ -111,7 +123,17 @@ def load_input_dataset(args: PrepareDatasetArguments) -> DatasetDict:
     """A DatasetDict with a ``train`` split, its test split cut by ``test_size`` when set."""
     logger.info(f"Loading dataset from {args.input}")
 
-    dataset = load_dataset_from_source(args.input)
+    dataset = None
+    if args.input.endswith(".parquet") and os.path.isfile(args.input):
+        source = pq.ParquetFile(args.input)
+        schema = source.schema_arrow
+        if not (schema.metadata or {}).get(b"huggingface") and all(pa.types.is_string(field.type) for field in schema):
+            info = os.stat(args.input)
+            fingerprint = Hasher.hash((os.path.realpath(args.input), info.st_size, info.st_mtime_ns))
+
+            dataset = DatasetDict({"train": Dataset(read_strings(args.input, source), fingerprint=fingerprint)})
+    if dataset is None:
+        dataset = load_dataset_from_source(args.input)
 
     if isinstance(dataset, Dataset):
         if args.test_size:
