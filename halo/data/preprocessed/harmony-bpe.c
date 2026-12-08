@@ -254,7 +254,7 @@ typedef struct {
   int ids[12];
 } Cached;
 static _Thread_local Cached cache[8192];
-int emit(const unsigned char *text, int n, int *output) {
+static int emit(const unsigned char *text, int n, int *output) {
   unsigned h = hash_bytes(text, n);
   Cached *entry = &cache[h & 8191];
   if (entry->length == n && n <= 30 && !memcmp(entry->bytes, text, n)) {
@@ -352,13 +352,38 @@ static int encode_span(const unsigned char *text, int size, int *out,
   }
   return used;
 }
-static int encode(const unsigned char *text, int size, int *out,
-                  Character *chars) {
-  /* Registered markers split the input before the regex is applied. */
-  for (int i = 0; i + 1 < size; ++i) {
-    if (text[i] == '<' && text[i + 1] == '|') return INT_MIN;
+typedef struct {
+  const unsigned char *text;
+  int size, id;
+} Marker;
+static const Marker *markers;
+static int num_markers;
+void set_markers(const Marker *items, int count) {
+  markers = items;
+  num_markers = count;
+}
+
+static int encode(const unsigned char *text, int size, int *out, Character *chars) {
+  int start = 0, at = 0, used = 0;
+  while (at < size) {
+    const unsigned char *p = memchr(text + at, '<', size - at);
+    if (!p) break;
+    at = (int)(p - text) + 1;
+    if (at == size || text[at] != '|') continue;
+    int pos = at - 1;
+    for (int i = 0; i < num_markers; ++i) {
+      Marker m = markers[i];
+      if (m.size > size - pos || memcmp(p, m.text, m.size)) continue;
+      int count = encode_span(text + start, pos - start, out + used, chars);
+      if (count < 0) return count;
+      used += count;
+      out[used++] = m.id;
+      start = at = pos + m.size;
+      break;
+    }
   }
-  return encode_span(text, size, out, chars);
+  int count = encode_span(text + start, size - start, out + used, chars);
+  return count < 0 ? count : used + count;
 }
 int encode_rows(const unsigned char *text, const int32_t *starts, int rows,
                 int *cursor, int *boundaries, int *output, int eos) {
@@ -376,7 +401,7 @@ int encode_rows(const unsigned char *text, const int32_t *starts, int rows,
     int i = *cursor, n = starts[i + 1] - starts[i], used = boundaries[i];
     int count = n ? encode(text + starts[i], n, output + used, scratch) : 0;
     if (count < 0) {
-      status = count == INT_MIN ? 1 : count;
+      status = count;
       break;
     }
     used += count;

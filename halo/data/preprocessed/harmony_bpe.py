@@ -2,7 +2,6 @@
 
 import ctypes as ct
 import os
-import re
 import shutil
 import subprocess
 import tempfile
@@ -265,26 +264,16 @@ def _prepare_tables(spec, pending):
             lib.set_page(page, bytes(flags), bytes(folded))
             known.add(page)
 
-    # For rows with an added-token marker, delegate
-    # segmentation to the same HF regex engine. The BPE tables still apply.
-    registered = {t["content"]: t["id"] for t in added}
-    marker = re.compile("(" + "|".join(re.escape(t) for t in sorted(registered, key=len, reverse=True)) + ")")
-    split = pre_tokenizers.Split(Regex(_PATTERN), "isolated")
-    lib.emit.argtypes = [ct.c_char_p, ct.c_int, ptr]
+    # HF recognizes added tokens before pre-tokenization, taking the longest
+    # match at each start. The model owns these structs and their UTF-8 bytes.
+    class Marker(ct.Structure):
+        _fields_ = [("text", ct.c_char_p), ("size", ct.c_int), ("id", ct.c_int)]
 
-    def encode_markers(text, output):
-        used = 0
-        for part in marker.split(text):
-            if part in registered:
-                output[used] = registered[part]
-                used += 1
-            elif part:
-                for piece, _ in split.pre_tokenize_str(part):
-                    encoded = piece.encode("utf-8")
-                    used += lib.emit(encoded, len(encoded), output.ctypes.data + used * output.itemsize)
-        return used
-
-    return lib, load_page, encode_markers
+    markers = sorted(((t["content"].encode(), t["id"]) for t in added), key=lambda x: -len(x[0]))
+    lib.markers = (Marker * len(markers))(*(Marker(text, len(text), token) for text, token in markers))
+    lib.set_markers.argtypes = [ct.POINTER(Marker), ct.c_int]
+    lib.set_markers(lib.markers, len(markers))
+    return lib, load_page
 
 
 def try_harmony_bpe(dataset, tokenizer, config):
@@ -303,7 +292,7 @@ def try_harmony_bpe(dataset, tokenizer, config):
     native = tokenizer.native
     if native is None:
         return None
-    lib, load_page, encode_markers = native
+    lib, load_page = native
     eos = tokenizer.eos_token_id if config.append_eos else None
 
     def encode_chunk(chunk):
@@ -329,13 +318,9 @@ def try_harmony_bpe(dataset, tokenizer, config):
             elif status:
                 row = cursor.value
                 start = int(boundaries[row])
-                text = chunk[row].as_py()
-                if status == 1:
-                    count = encode_markers(text, output[start:])
-                else:
-                    ids = tokenizer(text, add_special_tokens=False, truncation=False)["input_ids"]
-                    count = len(ids)
-                    output[start : start + count] = ids
+                ids = tokenizer(chunk[row].as_py(), add_special_tokens=False, truncation=False)["input_ids"]
+                count = len(ids)
+                output[start : start + count] = ids
                 if eos is not None:
                     output[start + count] = eos
                     count += 1
