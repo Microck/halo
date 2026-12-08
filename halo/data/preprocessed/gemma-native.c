@@ -66,6 +66,127 @@ void release_tables(void) {
 static int marker(const unsigned char *p, int n) {
   return n >= 3 && p[0] == 0xe2 && p[1] == 0x96 && p[2] == 0x81;
 }
+/* Unpack the two large model tables directly to string buffers. Metadata stays
+ * with the JSON library. Other serializers (including escaped surrogate pairs)
+ * use the ordinary HF loader. All positions are relative to the source file. */
+typedef struct {
+  const unsigned char *src;
+  int pos, size;
+  unsigned char *raw;
+  int used, *ends, count;
+} Reader;
+static int take_char(Reader *r, int c) {
+  while (r->pos < r->size && (r->src[r->pos] == ' ' || r->src[r->pos] == '\t' ||
+                              r->src[r->pos] == '\r' || r->src[r->pos] == '\n'))
+    r->pos++;
+  if (r->pos == r->size || r->src[r->pos] != c)
+    return 0;
+  r->pos++;
+  return 1;
+}
+static int read_string(Reader *r) {
+  if (!take_char(r, '"'))
+    return 0;
+  while (r->pos < r->size) {
+    unsigned c = r->src[r->pos++];
+    if (c == '"') {
+      r->ends[++r->count] = r->used;
+      return 1;
+    }
+    if (c < 32)
+      return 0;
+    if (c == '\\') {
+      if (r->pos == r->size)
+        return 0;
+      c = r->src[r->pos++];
+      switch (c) {
+      case '"':
+      case '/':
+      case '\\':
+        break;
+      case 'n':
+        c = '\n';
+        break;
+      case 'r':
+        c = '\r';
+        break;
+      case 't':
+        c = '\t';
+        break;
+      case 'f':
+        c = '\f';
+        break;
+      case 'b':
+        c = '\b';
+        break;
+      case 'u': {
+        if (r->size - r->pos < 4)
+          return 0;
+        unsigned cp = 0;
+        for (int i = 0; i < 4; i++) {
+          unsigned h = r->src[r->pos++];
+          if (h >= '0' && h <= '9')
+            h -= '0';
+          else if ((h | 32) >= 'a' && (h | 32) <= 'f')
+            h = (h | 32) - 'a' + 10;
+          else
+            return 0;
+          cp = cp * 16 + h;
+        }
+        if (cp >= 0xd800 && cp <= 0xdfff)
+          return 0;
+        if (cp >= 0x800) {
+          r->raw[r->used++] = 0xe0 | (cp >> 12);
+          r->raw[r->used++] = 0x80 | ((cp >> 6) & 63);
+        } else if (cp >= 128)
+          r->raw[r->used++] = 0xc0 | (cp >> 6);
+        c = cp < 128 ? cp : 0x80 | (cp & 63);
+        break;
+      }
+      default:
+        return 0;
+      }
+    }
+    r->raw[r->used++] = c;
+  }
+  return 0;
+}
+int unpack(const unsigned char *src, int size, int pairs, unsigned char *raw,
+           int *ends, int *consumed) {
+  Reader r = {src, 0, size, raw, 0, ends, 0};
+  ends[0] = 0;
+  if (!take_char(&r, pairs ? '[' : '{'))
+    return -1;
+  do {
+    if (pairs) {
+      if (!take_char(&r, '[') || !read_string(&r) || !take_char(&r, ',') ||
+          !read_string(&r) || !take_char(&r, ']'))
+        return -1;
+    } else {
+      if (!read_string(&r) || !take_char(&r, ':'))
+        return -1;
+      while (r.pos < r.size && (src[r.pos] == ' ' || src[r.pos] == '\n' ||
+                                src[r.pos] == '\r' || src[r.pos] == '\t'))
+        r.pos++;
+      if (r.pos == r.size || src[r.pos] < '0' || src[r.pos] > '9')
+        return -1;
+      int id = 0;
+      do {
+        if (id > 0x1000000)
+          return -1;
+        id = id * 10 + src[r.pos++] - '0';
+      } while (r.pos < r.size && src[r.pos] >= '0' && src[r.pos] <= '9');
+      if (id != r.count - 1)
+        return -1;
+    }
+  } while (take_char(&r, ','));
+  if (!take_char(&r, pairs ? ']' : '}'))
+    return -1;
+  *consumed = r.pos;
+  return r.count;
+}
+
+int token_id(const unsigned char *text, int len) { return lookup(text, len); }
 int setup(const unsigned char *vocab, const int *ends, int nv,
           const unsigned char *parts, const int *boundaries, int nm,
           const int *special_ids, int ns) {
@@ -156,6 +277,84 @@ typedef struct {
 } Cached;
 static _Thread_local Cached cache[16384];
 
+/* On long unbroken spans, keep active symbols in a linked list and take
+ * candidates in (rank, original position) order. Adjacent merges can leave
+ * stale heap entries; the live pair must still have the recorded rank. */
+typedef struct {
+  int prev, next;
+} Link;
+typedef struct {
+  uint64_t *entries;
+  size_t size;
+} Heap;
+static void offer(Heap *heap, int rank, int index) {
+  if (rank == INT_MAX)
+    return;
+  uint64_t key = ((uint64_t)rank << 32) | (unsigned)index;
+  size_t child = heap->size++;
+  while (child) {
+    size_t parent = (child - 1) / 2;
+    if (heap->entries[parent] <= key)
+      break;
+    heap->entries[child] = heap->entries[parent];
+    child = parent;
+  }
+  heap->entries[child] = key;
+}
+static uint64_t take(Heap *heap) {
+  uint64_t first = heap->entries[0], last = heap->entries[--heap->size];
+  size_t at = 0;
+  while (2 * at + 1 < heap->size) {
+    size_t i = 2 * at + 1;
+    if (i + 1 < heap->size && heap->entries[i + 1] < heap->entries[i])
+      i++;
+    if (last <= heap->entries[i])
+      break;
+    heap->entries[at] = heap->entries[i];
+    at = i;
+  }
+  heap->entries[at] = last;
+  return first;
+}
+static int merge_long(int *ids, int n) {
+  Link *links = malloc((size_t)n * sizeof(Link));
+  /* Up to n initial pairs, plus two insertions per successful merge. */
+  Heap heap = {malloc(3 * (size_t)n * sizeof(uint64_t)), 0};
+  if (!links || !heap.entries) {
+    free(links);
+    free(heap.entries);
+    return -1;
+  }
+  for (int i = 0; i < n; i++) {
+    links[i] = (Link){i - 1, i + 1};
+    if (i + 1 < n)
+      offer(&heap, rank_of(ids[i], ids[i + 1]), i);
+  }
+  while (heap.size) {
+    uint64_t key = take(&heap);
+    int i = (int)(uint32_t)key, right = links[i].next, r = (int)(key >> 32);
+    if (right < 0 || right >= n || ids[i] != merges[r].left ||
+        ids[right] != merges[r].right)
+      continue;
+    int before = links[i].prev, after = links[right].next;
+    ids[i] = merges[r].token;
+    links[i].next = after;
+    links[right].next = -1;
+    if (after < n) {
+      links[after].prev = i;
+      offer(&heap, rank_of(ids[i], ids[after]), i);
+    }
+    if (before >= 0)
+      offer(&heap, rank_of(ids[before], ids[i]), before);
+  }
+  int write = 0;
+  for (int i = 0; i < n; i = links[i].next)
+    ids[write++] = ids[i];
+  free(links);
+  free(heap.entries);
+  return write;
+}
+
 /* Merge the lowest-ranked pair, breaking equal ranks by leftmost position.
  * A hit in the vocabulary alone does not establish its BPE encoding. */
 static int emit(const unsigned char *s, int n, int *out) {
@@ -166,8 +365,6 @@ static int emit(const unsigned char *s, int n, int *out) {
     memcpy(out, entry->ids, entry->count * sizeof(int));
     return entry->count;
   }
-  if (n > 1024)
-    return -1;
   int count = 0;
   for (int i = 0; i < n;) {
     unsigned char c = s[i];
@@ -182,7 +379,9 @@ static int emit(const unsigned char *s, int n, int *out) {
         out[count++] = bytes[s[i + j]];
     i += k;
   }
-  int rank[1024];
+  if (count > 64)
+    return merge_long(out, count);
+  int rank[64];
   for (int i = 1; i < count; i++)
     rank[i - 1] = rank_of(out[i - 1], out[i]);
   while (count > 1) {

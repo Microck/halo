@@ -1,6 +1,7 @@
 """Compare each Arrow token and mask with HF on adversarial text and a supplied Parquet corpus."""
 
 import argparse
+import random
 import sys
 from pathlib import Path
 
@@ -28,19 +29,14 @@ def verify(table, tokenizer, native, config):
     for start in range(0, len(dataset), 256):
         rows = dataset[start : start + 256]
         expected = reference(rows)
-        actual = converted[start : start + 256]
-        for index, (ids, mask, gold_ids, gold_mask) in enumerate(
-            zip(
-                actual["input_ids"],
-                actual["attention_mask"],
-                expected["input_ids"],
-                expected["attention_mask"],
-                strict=True,
-            )
-        ):
-            if ids != gold_ids or mask != gold_mask:
-                raise AssertionError(f"Row {start + index} differs from HF.")
-            count += len(ids)
+        for name in ("input_ids", "attention_mask"):
+            column = converted.data.column(name).slice(start, len(rows["text"]))
+            gold = pa.chunked_array([pa.array(expected[name], type=column.type)])
+            if not column.equals(gold):
+                for i, (actual, wanted) in enumerate(zip(column, gold, strict=True)):
+                    if not actual.equals(wanted):
+                        raise AssertionError(f"Row {start + i} differs from HF in {name}.")
+        count += sum(map(len, expected["input_ids"]))
     return len(dataset), count
 
 
@@ -78,6 +74,56 @@ if __name__ == "__main__":
         ),
         "a\x00b",
     ]
+    rng = random.Random(18437)
+    specials = sorted(tokenizer.get_added_vocab())
+    fragments = [
+        variant
+        for token in specials
+        for variant in (
+            token,
+            token[:-1],
+            token[1:],
+            token[: len(token) // 2],
+            token.lower(),
+            token.replace("|", "｜"),
+        )
+    ]
+    fragments += [
+        " ",
+        "▁",
+        "> </",
+        "\r\n",
+        "\t",
+        "\x00",
+        "\x01",
+        "09",
+        "１２３",
+        "١٢٥",
+        "中文",
+        "𠮷",
+        "क्",
+        "é",
+        "é",
+        "한글",
+        "👩🏾‍🔬",
+        "🏳️‍🌈",
+        "\u200b",
+        "\u200d",
+        "\U0010ffff",
+        "\U000f1234",
+        ".",
+        '"',
+        "<",
+        "|",
+        ">",
+    ]
+    for _ in range(4096):
+        adversarial.append(
+            rng.choice(["", " ", "  ", "\t", "▁"]) + "".join(rng.choices(fragments, k=rng.randrange(1, 64)))
+        )
+    for n in (1, 2, 15, 16, 29, 30, 31, 32, 63, 64, 65, 255, 256, 257, 1023, 1024, 1025, 8192):
+        adversarial.extend(piece * n for piece in (" ", "▁", "\t", "\n", "7", "a", "界", "🙂"))
+    adversarial.extend(["x" * 131072, " <|turn>user\n" * 8192, "▁ " * 16384])
     # Arrow string arrays enforce valid UTF-8 before either tokenizer sees the row.
     try:
         pa.array(["\ud800"], type=pa.string())

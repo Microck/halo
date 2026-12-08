@@ -2,6 +2,7 @@
 
 import ctypes as ct
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -92,6 +93,10 @@ class PackedGemma:
             or config.tokenizer_backend != "hf"
             or not config.pack_sequences
             or config.trust_remote_code
+            or any(
+                getattr(config, key, None) is not None
+                for key in ("pad_token", "bos_token", "eos_token", "chat_template")
+            )
         ):
             return None
         path = Path(config.model_name_or_path)
@@ -100,6 +105,18 @@ class PackedGemma:
             return None
         settings = orjson.loads(settings_path.read_bytes())
         if settings.get("tokenizer_class") != "GemmaTokenizer" or settings.get("backend") != "tokenizers":
+            return None
+        metadata_keys = {
+            "backend",
+            "tokenizer_class",
+            "model_max_length",
+            "padding_side",
+            "processor_class",
+            "response_schema",
+            "response_template",
+            "extra_special_tokens",
+        }
+        if any(key not in metadata_keys and not key.endswith("_token") for key in settings):
             return None
         if any((path / name).exists() for name in ("added_tokens.json", "special_tokens_map.json")):
             return None
@@ -124,7 +141,37 @@ def _read_model(path, settings, configured_eos, compile_task):
 
 def _read_supported_model(path, settings, configured_eos, compile_task):
     state = (path / "tokenizer.json").read_bytes()
-    spec = orjson.loads(state)
+    lib = compile_task.result()
+    if lib is None or len(state) > np.iinfo(np.int32).max:
+        return None
+    ptr = ct.c_void_p
+    lib.unpack.argtypes = [ptr, ct.c_int, ct.c_int, ptr, ptr, ptr]
+    source = ct.cast(ct.c_char_p(state), ptr).value
+    metadata = []
+    position = 0
+    tables = []
+    for key, opening, pairs in ((b"vocab", rb"\{", False), (b"merges", rb"\[", True)):
+        field = re.compile(b'"' + key + rb'"\s*:\s*' + opening).search(state, position)
+        if field is None:
+            return None
+        start = field.end() - 1
+        length = len(state) - start
+        # A decoded string takes at most its JSON byte length, and consumes at
+        # least two quotes. These bounds also cover atypically short tokens.
+        raw = np.empty(length, dtype=np.uint8)
+        ends = np.empty(length // 2 + 1, dtype=np.int32)
+        used = ct.c_int()
+        count = lib.unpack(source + start, length, pairs, raw.ctypes.data, ends.ctypes.data, ct.byref(used))
+        if count <= 0:
+            return None
+        tables.append((raw, ends, count))
+        metadata.extend((state[position:start], b"null"))
+        position = start + used.value
+    metadata.append(state[position:])
+    try:
+        spec = orjson.loads(b"".join(metadata))
+    except orjson.JSONDecodeError:
+        return None
     model = spec.get("model", {})
     if (
         spec.get("normalizer") != {"type": "Replace", "pattern": {"String": " "}, "content": "▁"}
@@ -141,7 +188,8 @@ def _read_supported_model(path, settings, configured_eos, compile_task):
     ):
         return None
     added = spec["added_tokens"]
-    vocab = model["vocab"]
+    if model.get("vocab", False) is not None or model.get("merges", False) is not None:
+        return None
     if any(
         t["lstrip"]
         or t["rstrip"]
@@ -149,45 +197,44 @@ def _read_supported_model(path, settings, configured_eos, compile_task):
         or t["single_word"]
         or not t["content"].startswith("<")
         or not t["content"].endswith(">")
-        or t["id"] != vocab.get(t["content"])
+        or " " in t["content"]
+        or "▁" in t["content"]
         for t in added
     ):
         return None
+    known = {t["content"]: t["id"] for t in added}
+    tokens = [value for key, value in settings.items() if key.endswith("_token")] + settings.get(
+        "extra_special_tokens", []
+    )
+    if any(not isinstance(value, str) or value not in known for value in tokens):
+        return None
     eos = configured_eos or settings["eos_token"]
-    if eos not in vocab:
+    if eos not in known:
         return None
-    ordered = list(vocab)
-    if any(vocab[word] != i for i, word in enumerate(ordered)):
-        return None
-    words = pa.array(ordered, type=pa.string())
-    try:
-        parts = pa.array(model["merges"], type=pa.list_(pa.string(), 2)).values
-    except (pa.ArrowInvalid, pa.ArrowTypeError):
-        return None
-    if parts.null_count:
-        return None
-    lib = compile_task.result()
-    if lib is None:
-        return None
-    ptr = ct.c_void_p
-    ids = np.asarray([t["id"] for t in added], dtype=np.int32)
+    ids = np.asarray(list(known.values()), dtype=np.int32)
     lib.setup.argtypes = [ptr, ptr, ct.c_int, ptr, ptr, ct.c_int, ptr, ct.c_int]
-    _, offsets, symbols = words.buffers()
-    _, boundaries, pairs = parts.buffers()
+    symbols, offsets, total = tables[0]
+    pairs, boundaries, parts = tables[1]
     if lib.setup(
-        symbols.address,
-        offsets.address,
-        len(words),
-        pairs.address,
-        boundaries.address,
-        len(parts) // 2,
+        symbols.ctypes.data,
+        offsets.ctypes.data,
+        total,
+        pairs.ctypes.data,
+        boundaries.ctypes.data,
+        parts // 2,
         ids.ctypes.data,
         len(ids),
     ):
         lib.release_tables()
         return None
+    lib.token_id.argtypes = [ct.c_char_p, ct.c_int]
+    for token, expected in known.items():
+        raw = token.encode()
+        if lib.token_id(raw, len(raw)) != expected:
+            lib.release_tables()
+            return None
     lib.encode_rows.argtypes = [ptr, ptr, ct.c_int, ptr, ptr, ptr, ct.c_int]
-    return (lib,), Hasher.hash(state), len(words), vocab[eos]
+    return (lib,), Hasher.hash(state), total, known[eos]
 
 
 def try_gemma(dataset, tokenizer, config):
