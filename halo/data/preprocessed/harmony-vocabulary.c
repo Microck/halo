@@ -103,6 +103,7 @@ int setup(const unsigned char *symbols, const int32_t *offsets, int total,
     if (length < 1) return -1;
     if (length > max_size) max_size = length;
     if (length == 1) tables.byte_ids[raw[held]] = id;
+    if (length == 2) tables.two_byte_ids[((unsigned)raw[held] << 8) | raw[held+1]] = id + 1;
     uint64_t key = word_key(raw + held, length);
     unsigned hash = word_hash(key, length);
     unsigned at = hash & tables.word_mask;
