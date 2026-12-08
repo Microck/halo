@@ -6,6 +6,8 @@ Five interleaved runs on 16 pinned CPUs raised throughput from 4,103,227.1 to 84
 
 The native encoder builds the vocabulary and merge ranks from the supplied tokenizer. It recognizes Harmony control tokens before splitting text, uses the installed tokenizer's Unicode character classes for contractions, and preserves token IDs, attention masks and row order. Unsupported layouts use the Hugging Face tokenizer.
 
+[Writeup and per-repeat results](https://huggingface.co/spaces/Microck/gpt-oss-harmony-tokenization)
+
 ## Reproduce
 
 ```bash
