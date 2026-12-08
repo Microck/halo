@@ -193,6 +193,6 @@ def read_strings(path, parquet):
                     pa.chunked_array(blocks) if i == column else parquet.read(columns=[field.name]).column(0)
                 )
             return pa.Table.from_arrays(arrays, schema=parquet.schema_arrow)
-        except (ValueError, IndexError, KeyError, OverflowError, StopIteration, struct.error, pa.ArrowInvalid):
+        except (OSError, ValueError, IndexError, KeyError, OverflowError, StopIteration, struct.error, pa.ArrowInvalid):
             # Nulls, other encodings and unfamiliar page headers go through the ordinary Parquet reader.
             return parquet.read()

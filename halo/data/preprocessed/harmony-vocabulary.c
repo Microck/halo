@@ -11,22 +11,6 @@ static int lookup(const unsigned char *s, int n) {
   return lookup_key(s, n, key, word_hash(key, n));
 }
 static int16_t byte_alphabet[512];
-static int decode_symbols(const unsigned char *symbols, int length,
-                          unsigned char *out) {
-  int n = 0;
-  for (int i = 0; i < length;) {
-    unsigned code = symbols[i++];
-    if (code >= 128) {
-      if (code < 194 || code > 199 || i >= length || (symbols[i] & 192) != 128)
-        return -1;
-      code = ((code & 31) << 6) | (symbols[i++] & 63);
-    }
-    if (code >= 512 || byte_alphabet[code] < 0)
-      return -1;
-    out[n++] = (unsigned char)byte_alphabet[code];
-  }
-  return n;
-}
 typedef struct { const unsigned char *p, *end; } Cursor;
 static bool consume(Cursor *c, unsigned char byte) {
   while (c->p < c->end && (*c->p == ' ' || *c->p == '\n' || *c->p == '\r' || *c->p == '\t')) ++c->p;
@@ -63,9 +47,9 @@ void release_tables(void) {
   free((void *)tables.vocab_bytes);
   free((void *)tables.vocab_offsets);
 }
-int setup(const unsigned char *symbols, const int32_t *offsets, int total,
+int setup(const unsigned char *symbols, size_t vocab_size, int total,
           const unsigned char *merges, size_t length) {
-  if (total < 256 || total > 0x1000000 || length > INT_MAX) return -1;
+  if (total < 256 || total > 0x1000000 || length > INT_MAX || vocab_size > INT_MAX) return -1;
   /* Brackets inside strings can overestimate the capacity, never the number
    * of parsed pairs. Actual ranks follow the validated order in the array. */
   int num_merges = 0;
@@ -75,7 +59,7 @@ int setup(const unsigned char *symbols, const int32_t *offsets, int total,
   tables.rank_bits = num_merges ? 32u - __builtin_clz((unsigned)num_merges) : 1;
   if (2 * tables.symbol_bits + tables.rank_bits > 64) return -1;
   tables.rank_mask = (UINT64_C(1) << tables.rank_bits) - 1;
-  unsigned char *raw = malloc(offsets[total]);
+  unsigned char *raw = malloc(vocab_size);
   int32_t *ends = malloc((size_t)(total + 1) * sizeof(*ends));
   tables.merge_outputs = malloc((size_t)num_merges * sizeof(*tables.merge_outputs));
   tables.vocab_bytes = raw;
@@ -95,12 +79,21 @@ int setup(const unsigned char *symbols, const int32_t *offsets, int total,
     byte_alphabet[direct ? b : escaped++] = b;
   }
   int held = 0, max_size = 0;
+  Cursor vocab = {symbols, symbols + vocab_size};
+  if (!consume(&vocab, '{')) return -1;
   ends[0] = 0;
   for (int id = 0; id < total; id++) {
-    int length = offsets[id + 1] - offsets[id];
-    const unsigned char *text = symbols + offsets[id];
-    length = decode_symbols(text, length, raw + held);
-    if (length < 1) return -1;
+    if (id && !consume(&vocab, ',')) return -1;
+    int length = read_symbol(&vocab, raw + held, (int)vocab_size - held);
+    if (length < 1 || !consume(&vocab, ':')) return -1;
+    while (vocab.p < vocab.end && *vocab.p <= ' ') ++vocab.p;
+    unsigned value = 0;
+    if (vocab.p == vocab.end || *vocab.p < '0' || *vocab.p > '9') return -1;
+    do {
+      value = value * 10 + (*vocab.p++ - '0');
+      if (value > (unsigned)id) return -1;
+    } while (vocab.p < vocab.end && *vocab.p >= '0' && *vocab.p <= '9');
+    if (value != (unsigned)id) return -1;
     if (length > max_size) max_size = length;
     if (length == 1) tables.byte_ids[raw[held]] = id;
     if (length == 2) tables.two_byte_ids[((unsigned)raw[held] << 8) | raw[held+1]] = id + 1;
@@ -113,6 +106,7 @@ int setup(const unsigned char *symbols, const int32_t *offsets, int total,
     held += length;
     ends[id + 1] = held;
   }
+  if (!consume(&vocab, '}') || vocab.p != vocab.end) return -1;
   for (int i = 0; i < 256; ++i) if (tables.byte_ids[i] < 0) return -1;
   unsigned char *pair = malloc(max_size);
   if (!pair) return -1;

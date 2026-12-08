@@ -29,22 +29,15 @@ _PRETOKENIZER = {
 
 
 def _compile_library(compiler, source, level):
-    with tempfile.TemporaryDirectory() as folder:
-        shared = Path(folder) / (source + ".so")
-        built = subprocess.run(
-            [
-                compiler,
-                level,
-                "-pipe",
-                "-shared",
-                "-fPIC",
-                str(Path(__file__).with_name(source + ".c")),
-                "-o",
-                str(shared),
-            ],
-            capture_output=True,
-        )
-        return ct.CDLL(str(shared)) if built.returncode == 0 else None
+    try:
+        with tempfile.TemporaryDirectory() as folder:
+            shared = Path(folder) / (source + ".so")
+            filename = Path(__file__).with_name(source + ".c")
+            command = [compiler, level, "-pipe", "-shared", "-fPIC", str(filename), "-o", str(shared)]
+            built = subprocess.run(command, capture_output=True)
+            return ct.CDLL(str(shared)) if built.returncode == 0 else None
+    except OSError:
+        return None
 
 
 class PackedHarmonyBPE:
@@ -151,16 +144,18 @@ def _read_model(path, settings, configured_eos, compile_task):
 def _read_supported_model(path, settings, configured_eos, compile_task):
     state = (path / "tokenizer.json").read_bytes()
     # The fast-tokenizer serializer writes the merge pairs as its final array.
-    # Parse the small metadata and vocabulary with orjson. The native reader
-    # consumes and validates the entire excluded array, including its delimiters.
+    # Only metadata needs Python objects. The native reader consumes both
+    # complete collections and verifies the vocabulary IDs and merge order.
     section = re.search(rb'"merges"\s*:\s*(\[)', state)
     if section is None:
         return None
     start, stop = section.start(1), state.rfind(b"]") + 1
-    if stop <= start:
+    vocab = re.compile(rb'"vocab"\s*:\s*(\{)').search(state, 0, section.start())
+    vocab_end = state.rfind(b"}", 0, section.start()) + 1
+    if vocab is None or vocab_end <= vocab.start(1) or stop <= start:
         return None
     try:
-        spec = orjson.loads(state[:start] + b"[]" + state[stop:])
+        spec = orjson.loads(state[:vocab.start(1)] + b"{}" + state[vocab_end:start] + b"[]" + state[stop:])
     except orjson.JSONDecodeError:
         return None
     if (
@@ -170,6 +165,7 @@ def _read_supported_model(path, settings, configured_eos, compile_task):
         or spec.get("pre_tokenizer") != _PRETOKENIZER
         or spec.get("model", {}).get("type") != "BPE"
         or spec["model"].get("merges") != []
+        or spec["model"].get("vocab") != {}
     ):
         return None
     tokens = {t["content"]: t["id"] for t in spec["added_tokens"]}
@@ -184,13 +180,14 @@ def _read_supported_model(path, settings, configured_eos, compile_task):
     eos = configured_eos or settings["eos_token"]
     if eos not in tokens:
         return None
-    tables = _prepare_tables(spec, memoryview(state)[start:stop], compile_task)
+    raw = memoryview(state)
+    tables = _prepare_tables(spec, raw[vocab.start(1):vocab_end], raw[start:stop], compile_task)
     if tables is None:
         return None
-    return tables, Hasher.hash(state), len(spec["model"]["vocab"]) + len(tokens), tokens[eos]
+    return tables, Hasher.hash(state), spec["added_tokens"][0]["id"] + len(tokens), tokens[eos]
 
 
-def _prepare_tables(spec, merges, pending):
+def _prepare_tables(spec, symbols, merges, pending):
     model = spec["model"]
     if (
         model["type"] != "BPE"
@@ -205,7 +202,7 @@ def _prepare_tables(spec, merges, pending):
         return None
     added = spec["added_tokens"]
     if not added or any(
-        t["id"] != len(model["vocab"]) + i
+        t["id"] != added[0]["id"] + i
         or t["lstrip"]
         or t["rstrip"]
         or t["single_word"]
@@ -215,21 +212,14 @@ def _prepare_tables(spec, merges, pending):
         for i, t in enumerate(added)
     ):
         return None
-    vocab = model["vocab"]
-    ordered = list(vocab)
-    if any(vocab[word] != i for i, word in enumerate(ordered)):
-        ordered.sort(key=vocab.get)
-        if any(vocab[word] != i for i, word in enumerate(ordered)):
-            return None
-    symbols = pa.array(ordered, type=pa.string())
     vocabulary = pending[0].result()
     if vocabulary is None:
         return None
     ptr = ct.c_void_p
-    vocabulary.setup.argtypes = [ptr, ptr, ct.c_int, ptr, ct.c_size_t]
-    _, symbol_offsets, symbol_bytes = symbols.buffers()
+    vocabulary.setup.argtypes = [ptr, ct.c_size_t, ct.c_int, ptr, ct.c_size_t]
+    symbol_bytes = pa.py_buffer(symbols)
     raw = pa.py_buffer(merges)
-    status = vocabulary.setup(symbol_bytes.address, symbol_offsets.address, len(symbols), raw.address, raw.size)
+    status = vocabulary.setup(symbol_bytes.address, symbol_bytes.size, added[0]["id"], raw.address, raw.size)
     lib = pending[1].result()
     if status or lib is None:
         vocabulary.release_tables()
