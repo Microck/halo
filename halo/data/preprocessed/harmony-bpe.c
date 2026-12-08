@@ -206,7 +206,7 @@ static int emit(const unsigned char *text, int n, int *output) {
   }
   return count;
 }
-static int encode_unicode(const unsigned char *text, int size, int *out,
+static int encode_span(const unsigned char *text, int size, int *out,
                        Character *chars) {
   int count = 0;
   for (int i = 0; i < size;) {
@@ -249,102 +249,6 @@ static int encode_unicode(const unsigned char *text, int size, int *out,
   }
   return used;
 }
-static bool ascii_letter(unsigned char b) {
-  return (unsigned)((b | 32) - 'a') < 26;
-}
-static bool digit(unsigned char b) { return (unsigned)(b - '0') < 10; }
-static bool ascii_space(unsigned char b) { return b == ' ' || (unsigned)(b - 9) < 5; }
-static bool ascii_newline(unsigned char b) { return b == '\r' || b == '\n'; }
-
-static int ascii_piece(const unsigned char *s, int n) {
-  unsigned char first = s[0];
-  if (digit(first)) {
-    int i = 1;
-    while (i < n && i < 3 && digit(s[i])) ++i;
-    return i;
-  }
-  int i = !ascii_letter(first) && !ascii_newline(first);
-  if (i < n && ascii_letter(s[i])) {
-    while (i < n && (unsigned)(s[i] - 'A') < 26) ++i;
-    while (i < n && (unsigned)(s[i] - 'a') < 26) ++i;
-    if (i + 1 < n && s[i] == 39) {
-      unsigned a = s[i+1] | 32;
-      if (a == 's' || a == 't' || a == 'm' || a == 'd') return i + 2;
-      if (i + 2 < n) {
-        unsigned b = s[i+2] | 32;
-        if (((a == 'r' || a == 'v') && b == 'e') || (a == 'l' && b == 'l')) return i + 3;
-      }
-    }
-    return i;
-  }
-  i = first == ' ';
-  int start = i;
-  while (i < n && !ascii_space(s[i]) && !ascii_letter(s[i]) && !digit(s[i])) ++i;
-  if (i > start) {
-    while (i < n && (ascii_newline(s[i]) || s[i] == '/')) ++i;
-    return i;
-  }
-  int last_newline = -1;
-  for (i = 0; i < n && ascii_space(s[i]); ++i)
-    if (ascii_newline(s[i])) last_newline = i;
-  if (last_newline >= 0) return last_newline + 1;
-  return i < n && i > 1 ? i - 1 : i;
-}
-
-static int ascii_run(const unsigned char *s, int n) {
-  int i = 0;
-  while (n - i >= 8) {
-    uint64_t word;
-    memcpy(&word, s + i, sizeof(word));
-    if (word & UINT64_C(0x8080808080808080)) break;
-    i += 8;
-  }
-  while (i < n && s[i] < 128) ++i;
-  return i;
-}
-
-static bool space_boundary(const unsigned char *s, int i) {
-  return s[i] == ' ' && (ascii_letter(s[i-1]) || digit(s[i-1]));
-}
-
-static int encode_span(const unsigned char *text, int size, int *out, Character *chars) {
-  int pending = 0, pos = 0, written = 0;
-  while (pos < size) {
-    int from = pos, until = pos + ascii_run(text + pos, size - pos);
-    pos = until;
-    while (pos < size && text[pos] >= 128) ++pos;
-    if (until - from < 24) continue;
-    /* A space following an ASCII letter or digit starts a new piece. Keep
-     * both sides of each Unicode seam in the general splitter up to that
-     * boundary, including any combining marks or case-folded suffix. */
-    if (from) {
-      ++from;
-      while (from < until && !space_boundary(text, from)) ++from;
-    }
-    if (until < size) {
-      while (until > from && !space_boundary(text, until)) --until;
-    }
-    if (from >= until) continue;
-    if (pending < from) {
-      int count = encode_unicode(text + pending, from - pending, out + written, chars);
-      if (count < 0) return count;
-      written += count;
-    }
-    for (int i = from; i < until;) {
-      int len = ascii_piece(text + i, until - i);
-      if (!len) return -1;
-      int count = emit(text + i, len, out + written);
-      if (count < 0) return count;
-      written += count;
-      i += len;
-    }
-    pending = until;
-  }
-  int count = pending < size ? encode_unicode(text + pending, size-pending, out + written, chars) : 0;
-  return count < 0 ? count : written + count;
-}
-
-
 typedef struct {
   const unsigned char *text;
   int size, id;

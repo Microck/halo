@@ -48,7 +48,7 @@ void release_tables(void) {
   free((void *)tables.vocab_offsets);
 }
 int setup(const unsigned char *symbols, size_t vocab_size, int total,
-          const unsigned char *merges, size_t length) {
+          const unsigned char *merges, size_t length, int workers) {
   if (total < 256 || total > 0x1000000 || length > INT_MAX || vocab_size > INT_MAX) return -1;
   /* Brackets inside strings can overestimate the capacity, never the number
    * of parsed pairs. Actual ranks follow the validated order in the array. */
@@ -108,26 +108,57 @@ int setup(const unsigned char *symbols, size_t vocab_size, int total,
   }
   if (!consume(&vocab, '}') || vocab.p != vocab.end) return -1;
   for (int i = 0; i < 256; ++i) if (tables.byte_ids[i] < 0) return -1;
-  unsigned char *pair = malloc(max_size);
-  if (!pair) return -1;
-  Cursor c = {merges, merges + length};
-  if (!consume(&c, '[')) { free(pair); return -1; }
+  /* Locate pair boundaries once. Each worker decodes a disjoint list of
+   * pairs against the immutable vocabulary. Index their ranks in file order. */
+  typedef struct { int offset, left, right; } Merge;
+  Merge *items = malloc((size_t)num_merges * sizeof(*items));
+  if (!items) return -1;
+  int count = 0, depth = 0;
+  bool quoted = false;
+  for (int i = 0; i < (int)length; ++i) {
+    unsigned char ch = merges[i];
+    if (quoted) {
+      if (ch == 92) ++i;
+      else if (ch == '"') quoted = false;
+    } else if (ch == '"') quoted = true;
+    else if (ch == '[') {
+      if (depth++ == 1) items[count++].offset = i;
+    } else if (ch == ']') --depth;
+  }
+  if (quoted || depth || !count) goto invalid;
+  Cursor outer = {merges, merges + items[0].offset};
+  if (!consume(&outer, '[')) goto invalid;
+  while (outer.p < outer.end && *outer.p <= ' ') ++outer.p;
+  if (outer.p != outer.end) goto invalid;
+  int failed = 0;
+  #pragma omp parallel num_threads(workers) reduction(|:failed)
+  {
+    unsigned char *pair = malloc(max_size);
+    #pragma omp for schedule(static)
+    for (int i = 0; i < count; ++i) {
+      Cursor c = {merges + items[i].offset, merges + (i+1 < count ? items[i+1].offset : length)};
+      if (!pair || !consume(&c, '[')) { failed = 1; continue; }
+      int a = read_symbol(&c, pair, max_size);
+      if (a < 0 || !consume(&c, ',')) { failed = 1; continue; }
+      int b = read_symbol(&c, pair + a, max_size - a);
+      if (b < 0 || !consume(&c, ']') || !consume(&c, i+1 < count ? ',' : ']')) { failed = 1; continue; }
+      while (c.p < c.end && *c.p <= ' ') ++c.p;
+      if (c.p != c.end) { failed = 1; continue; }
+      items[i].left = lookup(pair, a);
+      items[i].right = lookup(pair + a, b);
+      tables.merge_outputs[i] = lookup(pair, a + b);
+      if (items[i].left < 0 || items[i].right < 0 || tables.merge_outputs[i] < 0) failed = 1;
+    }
+    free(pair);
+  }
+  if (failed) goto invalid;
   for (int i = 0; i < total; ++i) tables.first_use[i] = INT_MAX;
-  for (int i = 0; !consume(&c, ']'); ++i) {
-    if (i >= num_merges || (i && !consume(&c, ',')) || !consume(&c, '[')) goto invalid;
-    int a = read_symbol(&c, pair, max_size);
-    if (a < 0 || !consume(&c, ',')) goto invalid;
-    int b = read_symbol(&c, pair + a, max_size - a);
-    if (b < 0 || !consume(&c, ']')) goto invalid;
-    int left = lookup(pair, a);
-    int right = lookup(pair + a, b);
-    int merged = lookup(pair, a + b);
-    if (left < 0 || right < 0 || merged < 0) goto invalid;
+  for (int i = 0; i < count; ++i) {
+    int left = items[i].left, right = items[i].right;
     if (i < tables.first_use[left]) tables.first_use[left] = i;
     if (i < tables.first_use[right]) tables.first_use[right] = i;
     if ((left | right) < 256)
       tables.low_pair_ranks[left][right] = i + 1;
-    tables.merge_outputs[i] = merged;
     unsigned at = hash_pair(left, right) & tables.pair_mask;
     uint64_t key = ((uint64_t)left << tables.symbol_bits) | (unsigned)right;
     while (tables.pair_index[at]) {
@@ -136,10 +167,10 @@ int setup(const unsigned char *symbols, size_t vocab_size, int total,
     }
     tables.pair_index[at] = (key << tables.rank_bits) | (unsigned)(i + 1);
   }
-  free(pair);
-  return c.p == c.end ? 0 : -1;
+  free(items);
+  return 0;
 invalid:
-  free(pair);
+  free(items);
   return -1;
 }
 

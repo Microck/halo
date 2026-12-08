@@ -34,6 +34,8 @@ def _compile_library(compiler, source, level):
             shared = Path(folder) / (source + ".so")
             filename = Path(__file__).with_name(source + ".c")
             command = [compiler, level, "-pipe", "-shared", "-fPIC", str(filename), "-o", str(shared)]
+            if source == "harmony-vocabulary":
+                command.append("-fopenmp")
             built = subprocess.run(command, capture_output=True)
             return ct.CDLL(str(shared)) if built.returncode == 0 else None
     except OSError:
@@ -128,20 +130,20 @@ class PackedHarmonyBPE:
         vocabulary = pool.submit(_compile_library, compiler, "harmony-vocabulary", "-O1")
         encoder = pool.submit(_compile_library, compiler, "harmony-bpe", "-O2")
         compile_task = (vocabulary, encoder)
-        model = pool.submit(_read_model, path, settings, config.eos_token, compile_task)
+        model = pool.submit(_read_model, path, settings, config.eos_token, compile_task, min(4, max(1, config.num_proc or 1)))
         pool.shutdown(wait=False)
         return cls(path, model, load_hf)
 
 
-def _read_model(path, settings, configured_eos, compile_task):
+def _read_model(path, settings, configured_eos, compile_task, workers):
     try:
-        return _read_supported_model(path, settings, configured_eos, compile_task)
+        return _read_supported_model(path, settings, configured_eos, compile_task, workers)
     finally:
         for task in compile_task:
             task.result()
 
 
-def _read_supported_model(path, settings, configured_eos, compile_task):
+def _read_supported_model(path, settings, configured_eos, compile_task, workers):
     state = (path / "tokenizer.json").read_bytes()
     # The fast-tokenizer serializer writes the merge pairs as its final array.
     # Only metadata needs Python objects. The native reader consumes both
@@ -181,13 +183,13 @@ def _read_supported_model(path, settings, configured_eos, compile_task):
     if eos not in tokens:
         return None
     raw = memoryview(state)
-    tables = _prepare_tables(spec, raw[vocab.start(1):vocab_end], raw[start:stop], compile_task)
+    tables = _prepare_tables(spec, raw[vocab.start(1):vocab_end], raw[start:stop], compile_task, workers)
     if tables is None:
         return None
     return tables, Hasher.hash(state), spec["added_tokens"][0]["id"] + len(tokens), tokens[eos]
 
 
-def _prepare_tables(spec, symbols, merges, pending):
+def _prepare_tables(spec, symbols, merges, pending, workers):
     model = spec["model"]
     if (
         model["type"] != "BPE"
@@ -216,10 +218,10 @@ def _prepare_tables(spec, symbols, merges, pending):
     if vocabulary is None:
         return None
     ptr = ct.c_void_p
-    vocabulary.setup.argtypes = [ptr, ct.c_size_t, ct.c_int, ptr, ct.c_size_t]
+    vocabulary.setup.argtypes = [ptr, ct.c_size_t, ct.c_int, ptr, ct.c_size_t, ct.c_int]
     symbol_bytes = pa.py_buffer(symbols)
     raw = pa.py_buffer(merges)
-    status = vocabulary.setup(symbol_bytes.address, symbol_bytes.size, added[0]["id"], raw.address, raw.size)
+    status = vocabulary.setup(symbol_bytes.address, symbol_bytes.size, added[0]["id"], raw.address, raw.size, workers)
     lib = pending[1].result()
     if status or lib is None:
         vocabulary.release_tables()
