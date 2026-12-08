@@ -9,6 +9,14 @@ enum { COMMON_LIMIT = 2048, BLOCKS_PER_ROW = COMMON_LIMIT / 64 };
 typedef struct { uint64_t present; unsigned offset; } RankBlock;
 typedef struct { uint64_t key; int32_t size, entry; } WordSlot;
 typedef struct {
+  const unsigned char *text;
+  int size, id;
+} Marker;
+typedef struct {
+  const Marker *markers;
+  int num_markers;
+  unsigned char pages[0x110000], folds[0x110000];
+  _Atomic bool ready[0x1100];
   const unsigned char *vocab_bytes;
   const int32_t *vocab_offsets;
   int32_t *merge_outputs;
@@ -23,10 +31,9 @@ typedef struct {
   int byte_ids[256], two_byte_ids[65536], low_pair_ranks[256][256];
 } HarmonyTables;
 
-static HarmonyTables tables;
 
-static RankBlock *rank_block(unsigned left, unsigned right) {
-  return &tables.common_blocks[left * BLOCKS_PER_ROW + (right >> 6)];
+static RankBlock *rank_block(const HarmonyTables *tables, unsigned left, unsigned right) {
+  return &tables->common_blocks[left * BLOCKS_PER_ROW + (right >> 6)];
 }
 static unsigned rank_slot(const RankBlock *block, uint64_t bit) {
   return block->offset + __builtin_popcountll(block->present & (bit - 1));
@@ -54,14 +61,14 @@ static unsigned hash_pair(unsigned a, unsigned b) {
   h *= 0x7feb352du;
   return h ^ (h >> 15);
 }
-static int lookup_key(const unsigned char *s, int n, uint64_t key, unsigned hash) {
-  unsigned at = hash & tables.word_mask;
-  while (tables.words[at].entry) {
-    int id = tables.words[at].entry - 1;
-    if (tables.words[at].key == key && tables.words[at].size == n &&
-        (n <= 8 || !memcmp(s, tables.vocab_bytes + tables.vocab_offsets[id], n)))
+static int lookup_key(const HarmonyTables *tables, const unsigned char *s, int n, uint64_t key, unsigned hash) {
+  unsigned at = hash & tables->word_mask;
+  while (tables->words[at].entry) {
+    int id = tables->words[at].entry - 1;
+    if (tables->words[at].key == key && tables->words[at].size == n &&
+        (n <= 8 || !memcmp(s, tables->vocab_bytes + tables->vocab_offsets[id], n)))
       return id;
-    at = (at + 1) & tables.word_mask;
+    at = (at + 1) & tables->word_mask;
   }
   return -1;
 }

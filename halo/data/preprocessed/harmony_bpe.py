@@ -28,18 +28,23 @@ _PRETOKENIZER = {
 }
 
 
-def _compile_library(compiler, source, level):
+def _load_library():
+    here = Path(__file__).parent
     try:
-        with tempfile.TemporaryDirectory() as folder:
-            shared = Path(folder) / (source + ".so")
-            filename = Path(__file__).with_name(source + ".c")
-            command = [compiler, level, "-march=native", "-pipe", "-shared", "-fPIC", str(filename), "-o", str(shared)]
-            if source == "harmony-vocabulary":
-                command.append("-fopenmp")
-            built = subprocess.run(command, capture_output=True)
-            return ct.CDLL(str(shared)) if built.returncode == 0 else None
+        return ct.CDLL(str(here / "harmony-cpu-x86_64.so"))
     except OSError:
-        return None
+        compiler = shutil.which("cc")
+        if compiler is None:
+            return None
+        try:
+            with tempfile.TemporaryDirectory() as work:
+                so = Path(work) / "harmony.so"
+                command = [compiler, "-O3", "-fPIC", "-shared", "-fopenmp",
+                           str(here / "harmony-vocabulary.c"), str(here / "harmony-bpe.c"), "-o", str(so)]
+                subprocess.run(command, check=True, capture_output=True)
+                return ct.CDLL(str(so))
+        except (OSError, subprocess.CalledProcessError):
+            return None
 
 
 class PackedHarmonyBPE:
@@ -48,16 +53,9 @@ class PackedHarmonyBPE:
     def __init__(self, path, model, load_hf):
         self.name_or_path = str(path)
         self._model = model
-        weakref.finalize(self, self._release, model)
         self._load_hf = load_hf
         self._hf = None
         self._lock = threading.Lock()
-
-    @staticmethod
-    def _release(future):
-        model = future.result()
-        if model is not None:
-            model[0][0].vocabulary.release_tables()
 
     @property
     def native(self):
@@ -121,29 +119,13 @@ class PackedHarmonyBPE:
             settings.get(key) != value for key, value in orjson.loads(special_map.read_bytes()).items()
         ):
             return None
-        compiler = shutil.which("cc")
-        if compiler is None:
-            return None
-        # Tokenizer construction and Parquet decoding are independent. Each
-        # tokenizer owns its build; the first model consumer joins both workers.
-        pool = ThreadPoolExecutor(max_workers=3)
-        vocabulary = pool.submit(_compile_library, compiler, "harmony-vocabulary", "-O1")
-        encoder = pool.submit(_compile_library, compiler, "harmony-bpe", "-O2")
-        compile_task = (vocabulary, encoder)
-        model = pool.submit(_read_model, path, settings, config.eos_token, compile_task, min(4, max(1, config.num_proc or 1)))
+        pool = ThreadPoolExecutor(max_workers=1)
+        model = pool.submit(_read_supported_model, path, settings, config.eos_token, min(4, max(1, config.num_proc or 1)))
         pool.shutdown(wait=False)
         return cls(path, model, load_hf)
 
 
-def _read_model(path, settings, configured_eos, compile_task, workers):
-    try:
-        return _read_supported_model(path, settings, configured_eos, compile_task, workers)
-    finally:
-        for task in compile_task:
-            task.result()
-
-
-def _read_supported_model(path, settings, configured_eos, compile_task, workers):
+def _read_supported_model(path, settings, configured_eos, workers):
     state = (path / "tokenizer.json").read_bytes()
     # The fast-tokenizer serializer writes the merge pairs as its final array.
     # Only metadata needs Python objects. The native reader consumes both
@@ -183,13 +165,13 @@ def _read_supported_model(path, settings, configured_eos, compile_task, workers)
     if eos not in tokens:
         return None
     raw = memoryview(state)
-    tables = _prepare_tables(spec, raw[vocab.start(1):vocab_end], raw[start:stop], compile_task, workers)
+    tables = _prepare_tables(spec, raw[vocab.start(1):vocab_end], raw[start:stop], workers)
     if tables is None:
         return None
     return tables, Hasher.hash_bytes(state), spec["added_tokens"][0]["id"] + len(tokens), tokens[eos]
 
 
-def _prepare_tables(spec, symbols, merges, pending, workers):
+def _prepare_tables(spec, symbols, merges, workers):
     model = spec["model"]
     if (
         model["type"] != "BPE"
@@ -214,24 +196,25 @@ def _prepare_tables(spec, symbols, merges, pending, workers):
         for i, t in enumerate(added)
     ):
         return None
-    vocabulary = pending[0].result()
-    if vocabulary is None:
+    lib = _load_library()
+    if lib is None:
         return None
     ptr = ct.c_void_p
-    vocabulary.setup.argtypes = [ptr, ct.c_size_t, ct.c_int, ptr, ct.c_size_t, ct.c_int]
+    lib.create_tables.argtypes = [ptr, ct.c_size_t, ct.c_int, ptr, ct.c_size_t, ct.c_int]
+    lib.create_tables.restype = ptr
+    lib.release_tables.argtypes = [ptr]
+    lib.release_tables.restype = None
     symbol_bytes = pa.py_buffer(symbols)
     raw = pa.py_buffer(merges)
-    status = vocabulary.setup(symbol_bytes.address, symbol_bytes.size, added[0]["id"], raw.address, raw.size, workers)
-    lib = pending[1].result()
-    if status or lib is None:
-        vocabulary.release_tables()
+    handle = lib.create_tables(symbol_bytes.address, symbol_bytes.size, added[0]["id"], raw.address, raw.size, workers)
+    if not handle:
         return None
-    vocabulary.get_tables.restype = ptr
-    lib.attach_tables.argtypes = [ptr]
-    lib.attach_tables(vocabulary.get_tables())
-    lib.vocabulary = vocabulary
-    lib.set_page.argtypes = [ct.c_uint, ct.c_char_p, ct.c_char_p]
-    lib.encode_rows.argtypes = [ptr, ptr, ct.c_int, ptr, ptr, ptr, ct.c_int]
+    tables = ptr(handle)
+    weakref.finalize(tables, lib.release_tables, handle)
+    lib.set_page.argtypes = [ptr, ct.c_uint, ct.c_char_p, ct.c_char_p]
+    lib.set_page.restype = None
+    lib.encode_rows.argtypes = [ptr, ptr, ptr, ptr, ct.c_int, ptr, ptr, ptr, ct.c_int]
+    lib.worker_cache_size.restype = ct.c_size_t
     # Use the installed HF regex engine for Unicode properties, including codepoints whose class changed between releases.
     classes = [
         pre_tokenizers.Split(Regex("[^" + group + "]+"), "removed")
@@ -261,7 +244,7 @@ def _prepare_tables(spec, symbols, merges, pending, workers):
             for alias, group in fold_groups:
                 for _, (a, _) in group.pre_tokenize_str(isolated):
                     folded[a // 2] = alias
-            lib.set_page(page, bytes(flags), bytes(folded))
+            lib.set_page(tables, page, bytes(flags), bytes(folded))
             known.add(page)
 
     # HF recognizes added tokens before pre-tokenization, taking the longest
@@ -271,9 +254,10 @@ def _prepare_tables(spec, symbols, merges, pending, workers):
 
     markers = sorted(((t["content"].encode(), t["id"]) for t in added), key=lambda x: -len(x[0]))
     lib.markers = (Marker * len(markers))(*(Marker(text, len(text), token) for text, token in markers))
-    lib.set_markers.argtypes = [ct.POINTER(Marker), ct.c_int]
-    lib.set_markers(lib.markers, len(markers))
-    return lib, load_page
+    lib.set_markers.argtypes = [ptr, ct.POINTER(Marker), ct.c_int]
+    lib.set_markers.restype = None
+    lib.set_markers(tables, lib.markers, len(markers))
+    return lib, tables, load_page
 
 
 def try_harmony_bpe(dataset, tokenizer, config):
@@ -292,10 +276,14 @@ def try_harmony_bpe(dataset, tokenizer, config):
     native = tokenizer.native
     if native is None:
         return None
-    lib, load_page = native
+    lib, tables, load_page = native
+    workers_local = threading.local()
+    cache_size = lib.worker_cache_size()
     eos = tokenizer.eos_token_id if config.append_eos else None
 
     def encode_chunk(chunk):
+        if not hasattr(workers_local, "cache"):
+            workers_local.cache = ct.create_string_buffer(cache_size)
         _, offsets, raw = chunk.buffers()
         starts = np.frombuffer(offsets, dtype=np.int32, count=len(chunk) + 1, offset=4 * chunk.offset)
         capacity = int(starts[-1]) - int(starts[0]) + len(chunk)
@@ -305,7 +293,7 @@ def try_harmony_bpe(dataset, tokenizer, config):
         cursor = ct.c_int()
         while cursor.value < len(chunk):
             status = lib.encode_rows(
-                raw.address,
+                tables, workers_local.cache, raw.address,
                 starts.ctypes.data,
                 len(chunk),
                 ct.byref(cursor),

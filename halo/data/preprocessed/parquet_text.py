@@ -2,11 +2,8 @@
 
 import ctypes as ct
 import os
-import shutil
 import struct
-import subprocess
 import sys
-import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -155,25 +152,13 @@ def read_strings(path, parquet):
         or parquet.schema.column(column).max_definition_level > 1
     ):
         return parquet.read()
-    compiler = shutil.which("cc")
-    if not compiler:
-        return parquet.read()
     with pa.memory_map(path) as source:
         raw = memoryview(source.read_buffer()).cast("B")
         try:
-            with tempfile.TemporaryDirectory() as work:
-                shared = Path(work) / "plain-bytes.so"
-                command = [
-                    compiler, "-O1", "-fPIC", "-shared", str(Path(__file__).with_name("parquet-text.c")),
-                    "-o", str(shared),
-                ]
-                # Build the compactor while enumerating pages; no decoded bytes
-                # depend on the compiler until their Arrow offsets are written.
-                with subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) as build:
-                    prefix, spans = pages(raw, metadata)
-                    if len(spans) < 2 or build.wait():
-                        return parquet.read()
-                    lib = ct.CDLL(str(shared))
+            prefix, spans = pages(raw, metadata)
+            if len(spans) < 2:
+                return parquet.read()
+            lib = ct.CDLL(str(Path(__file__).with_name("harmony-cpu-x86_64.so")))
             lib.compact.argtypes = [ct.c_void_p, ct.c_int, ct.c_int, ct.c_int, ct.c_void_p]
             name = metadata.path_in_schema
             workers = min(len(spans), len(os.sched_getaffinity(0)), 16)
