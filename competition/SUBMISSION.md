@@ -20,7 +20,7 @@ Measured commit `e9b5d588fcc95ebe24db1869ec2463f334e3b52e`. The command runs on 
 
 ## Platforms used
 
-Modal ran the Hugging Face differential and clean CPU16 comparisons in the public Hopper 1.3.0 image. The final five-repeat comparison and four-launch rehearsal each used one H100 host. Tokenization used the CPUs.
+Modal ran the Hugging Face differential and clean CPU16 comparisons in the public Hopper 1.3.0 image. Modal can place an H100 request on H200 hardware. The CPU16 kit records `gpu_name` as null. On the workers for the matched comparisons, the separate-host run and the cold rehearsal, `nvidia-smi` reported NVIDIA H100 80GB HBM3. Both sides of each comparison shared one allocation. [Worker capture](artifacts/hardware.txt)
 
 ## Acknowledgment
 
