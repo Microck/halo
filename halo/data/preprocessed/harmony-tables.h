@@ -5,6 +5,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+enum { COMMON_LIMIT = 2048, BLOCKS_PER_ROW = COMMON_LIMIT / 64 };
+typedef struct { uint64_t present; unsigned offset; } RankBlock;
 typedef struct { uint64_t key; int32_t size, entry; } WordSlot;
 typedef struct {
   const unsigned char *vocab_bytes;
@@ -16,12 +18,19 @@ typedef struct {
   WordSlot *words;
   int32_t *first_use;
   unsigned word_mask, pair_mask;
-  int (*common_pair_ranks)[1024];
+  RankBlock *common_blocks;
+  int *common_ranks;
   int byte_ids[256], two_byte_ids[65536], low_pair_ranks[256][256];
 } HarmonyTables;
 
 static HarmonyTables tables;
 
+static RankBlock *rank_block(unsigned left, unsigned right) {
+  return &tables.common_blocks[left * BLOCKS_PER_ROW + (right >> 6)];
+}
+static unsigned rank_slot(const RankBlock *block, uint64_t bit) {
+  return block->offset + __builtin_popcountll(block->present & (bit - 1));
+}
 /* The first and last four bytes identify any piece up to eight bytes
  * exactly once its size is known. Longer equal-key pieces are compared. */
 static uint64_t word_key(const unsigned char *p, int n) {

@@ -33,7 +33,7 @@ def _compile_library(compiler, source, level):
         with tempfile.TemporaryDirectory() as folder:
             shared = Path(folder) / (source + ".so")
             filename = Path(__file__).with_name(source + ".c")
-            command = [compiler, level, "-pipe", "-shared", "-fPIC", str(filename), "-o", str(shared)]
+            command = [compiler, level, "-march=native", "-pipe", "-shared", "-fPIC", str(filename), "-o", str(shared)]
             if source == "harmony-vocabulary":
                 command.append("-fopenmp")
             built = subprocess.run(command, capture_output=True)

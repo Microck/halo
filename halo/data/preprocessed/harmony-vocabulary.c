@@ -42,7 +42,8 @@ static int read_symbol(Cursor *c, unsigned char *out, int capacity) {
   return -1;
 }
 void release_tables(void) {
-  free(tables.common_pair_ranks);
+  free(tables.common_blocks);
+  free(tables.common_ranks);
   free(tables.words);
   free(tables.pair_index);
   free(tables.first_use);
@@ -70,11 +71,11 @@ int setup(const unsigned char *symbols, size_t vocab_size, int total,
   memset(tables.byte_ids, -1, sizeof(tables.byte_ids));
   tables.word_mask = table_mask(total);
   tables.pair_mask = table_mask(num_merges);
-  tables.common_pair_ranks = calloc(1024, sizeof(*tables.common_pair_ranks));
+  tables.common_blocks = calloc(COMMON_LIMIT * BLOCKS_PER_ROW, sizeof(*tables.common_blocks));
   tables.words = calloc(tables.word_mask + 1, sizeof(*tables.words));
   tables.pair_index = calloc(tables.pair_mask + 1, sizeof(*tables.pair_index));
   tables.first_use = malloc((size_t)total * sizeof(*tables.first_use));
-  if (!tables.common_pair_ranks || !tables.words || !tables.pair_index || !tables.first_use || !raw || !ends || !tables.merge_outputs)
+  if (!tables.common_blocks || !tables.words || !tables.pair_index || !tables.first_use || !raw || !ends || !tables.merge_outputs)
     return -1;
   int escaped = 256;
   memset(byte_alphabet, 0xff, sizeof(byte_alphabet));
@@ -158,13 +159,29 @@ int setup(const unsigned char *symbols, size_t vocab_size, int total,
     free(pair);
   }
   if (failed) goto invalid;
+  /* Reserve ranks only for existing pairs. One word marks which of the
+   * 64 right-hand IDs exist in each block. */
+  for (int i = 0; i < count; ++i) {
+    unsigned left = items[i].left, right = items[i].right, ids = left | right;
+    if (ids >= 256 && ids < COMMON_LIMIT)
+      rank_block(left, right)->present |= UINT64_C(1) << (right & 63);
+  }
+  unsigned slots = 0;
+  for (unsigned i = 0; i < COMMON_LIMIT * BLOCKS_PER_ROW; ++i) {
+    tables.common_blocks[i].offset = slots;
+    slots += __builtin_popcountll(tables.common_blocks[i].present);
+  }
+  tables.common_ranks = calloc(slots ? slots : 1, sizeof(*tables.common_ranks));
+  if (!tables.common_ranks) goto invalid;
   for (int i = 0; i < total; ++i) tables.first_use[i] = INT_MAX;
   for (int i = 0; i < count; ++i) {
     int left = items[i].left, right = items[i].right;
     if (i < tables.first_use[left]) tables.first_use[left] = i;
     if (i < tables.first_use[right]) tables.first_use[right] = i;
-    if ((left | right) < 1024) {
-      int *rank = (left | right) < 256 ? &tables.low_pair_ranks[left][right] : &tables.common_pair_ranks[left][right];
+    if ((left | right) < COMMON_LIMIT) {
+      int *rank;
+      if ((left | right) < 256) rank = &tables.low_pair_ranks[left][right];
+      else rank = &tables.common_ranks[rank_slot(rank_block(left, right), UINT64_C(1) << (right & 63))];
       if (*rank) goto invalid;
       *rank = i + 1;
       continue;

@@ -91,9 +91,10 @@ static int rank_of(int a, int b) {
     int rank = tables.low_pair_ranks[a][b];
     return rank ? rank - 1 : INT_MAX;
   }
-  if ((a | b) < 1024) {
-    int rank = tables.common_pair_ranks[a][b];
-    return rank ? rank - 1 : INT_MAX;
+  if ((a | b) < COMMON_LIMIT) {
+    RankBlock *block = rank_block(a, b);
+    uint64_t bit = UINT64_C(1) << (b & 63);
+    return block->present & bit ? tables.common_ranks[rank_slot(block, bit)] - 1 : INT_MAX;
   }
   /* The complete pair and its rank fit in one word for this vocabulary.
    * Probing never needs a second random read to identify a collision. */
