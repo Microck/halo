@@ -125,30 +125,32 @@ class PackedGemma:
         if compiler is None or not hasattr(os, "sched_getaffinity"):
             return None
         # Tokenizer construction and Parquet decoding are independent. Each
-        # tokenizer owns its build; the first model consumer joins both workers.
-        pool = ThreadPoolExecutor(max_workers=3)
+        # tokenizer owns its build; the first model consumer waits for all three libraries.
+        pool = ThreadPoolExecutor(max_workers=4)
         compile_task = pool.submit(_compile_library, compiler, "gemma-model.c", "-Og")
+        parser = pool.submit(_compile_library, compiler, "gemma-json.c", "-O1")
         encoder = pool.submit(_compile_library, compiler, "gemma-native.c", "-O1")
-        model = pool.submit(_read_model, path, settings, config.eos_token, compile_task, encoder)
+        model = pool.submit(_read_model, path, settings, config.eos_token, compile_task, encoder, parser)
         pool.shutdown(wait=False)
         return cls(path, model, load_hf)
 
 
-def _read_model(path, settings, configured_eos, compile_task, encoder):
+def _read_model(path, settings, configured_eos, compile_task, encoder, parser):
     try:
-        return _read_supported_model(path, settings, configured_eos, compile_task, encoder)
+        return _read_supported_model(path, settings, configured_eos, compile_task, encoder, parser)
     finally:
         compile_task.result()
         encoder.result()
+        parser.result()
 
 
-def _read_supported_model(path, settings, configured_eos, compile_task, encoder):
+def _read_supported_model(path, settings, configured_eos, compile_task, encoder, parser):
     state = (path / "tokenizer.json").read_bytes()
-    lib = compile_task.result()
-    if lib is None or len(state) > np.iinfo(np.int32).max:
+    reader = parser.result()
+    if reader is None or len(state) > np.iinfo(np.int32).max:
         return None
     ptr = ct.c_void_p
-    lib.unpack.argtypes = [ptr, ct.c_int, ct.c_int, ptr, ptr, ptr]
+    reader.unpack.argtypes = [ptr, ct.c_int, ct.c_int, ptr, ptr, ptr]
     source = ct.cast(ct.c_char_p(state), ptr).value
     metadata = []
     position = 0
@@ -164,12 +166,15 @@ def _read_supported_model(path, settings, configured_eos, compile_task, encoder)
         raw = np.empty(length, dtype=np.uint8)
         ends = np.empty(length // 2 + 1, dtype=np.int32)
         used = ct.c_int()
-        count = lib.unpack(source + start, length, pairs, raw.ctypes.data, ends.ctypes.data, ct.byref(used))
+        count = reader.unpack(source + start, length, pairs, raw.ctypes.data, ends.ctypes.data, ct.byref(used))
         if count <= 0:
             return None
         tables.append((raw, ends, count))
         metadata.extend((state[position:start], b"null"))
         position = start + used.value
+    lib = compile_task.result()
+    if lib is None:
+        return None
     metadata.append(state[position:])
     try:
         spec = orjson.loads(b"".join(metadata))

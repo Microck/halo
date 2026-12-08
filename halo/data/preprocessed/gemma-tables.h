@@ -13,8 +13,8 @@ typedef struct {
   unsigned word_mask, rank_mask;
   Merge *merges;
   _Atomic unsigned char *verified;
-  unsigned char adjacent[256][256], *special;
-  int ascii[128], bytes[256], ascii_pair[128][128], longest_special;
+  unsigned char boundary[256][256], *special;
+  int space_after_letter, ascii[128], bytes[256], ascii_pair[128][128], longest_special;
 } GemmaModel;
 
 static inline unsigned hash_text(const unsigned char *p, int length) {

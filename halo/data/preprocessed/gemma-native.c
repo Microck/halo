@@ -1,5 +1,8 @@
 #include "gemma-tables.h"
 #include <stdlib.h>
+#ifdef __SSE2__
+#include <emmintrin.h>
+#endif
 
 typedef struct {
   uint64_t key;
@@ -270,36 +273,88 @@ static int emit(const GemmaModel *model, const unsigned char *s, int n,
   }
   return count;
 }
-static int encode(const GemmaModel *model, const unsigned char *s, int n,
-                  int *out) {
+/* Batch adjacent byte-pair lookups before emitting the spans in order. */
+static int ordinary(const GemmaModel *model, const unsigned char *s, int n,
+                    int *out) {
   int used = 0, start = 0;
-  for (int i = 0; i < n; i++) {
-    int special_end = i, id = -1;
-    if (s[i] == '<') {
-      for (int j = i + 1; j < n && j - i < model->longest_special; j++)
-        if (s[j] == '>') {
-          int v = lookup(model, s + i, j - i + 1);
-          if (v >= 0 && model->special[v]) {
-            id = v;
-            special_end = j + 1;
-          }
-        }
+  int i = 1;
+  for (; i <= n - 16; i += 16) {
+    unsigned cuts = 0;
+    unsigned check = 0xffffu;
+#ifdef __SSE2__
+    /* Skipping a possible cut leaves BPE to process a longer span. Limit
+     * those omissions to small spans and require proof for every cut made. */
+    if (model->space_after_letter && i - start <= 64) {
+      __m128i block = _mm_loadu_si128((const __m128i *)(s + i));
+      __m128i folded = _mm_or_si128(block, _mm_set1_epi8(32));
+      __m128i alpha = _mm_and_si128(_mm_cmpgt_epi8(folded, _mm_set1_epi8('a' - 1)),
+                                   _mm_cmpgt_epi8(_mm_set1_epi8('z' + 1), folded));
+      unsigned letters = (unsigned)_mm_movemask_epi8(alpha);
+      unsigned spaces = (unsigned)_mm_movemask_epi8(_mm_cmpeq_epi8(block, _mm_set1_epi8(' ')));
+      unsigned previous = s[i - 1];
+      unsigned prev_alpha = (letters << 1) | ((previous | 32u) - 'a' < 26u);
+      unsigned prev_space = (spaces << 1) | (previous == ' ');
+      cuts = spaces & prev_alpha;
+      check &= ~(cuts | (letters & (prev_alpha | prev_space)));
     }
-    if (id >= 0 || (i > start && (s[i] & 0xc0) != 0x80 &&
-                    !model->adjacent[s[i - 1]][s[i]])) {
+#endif
+    while (check) {
+      unsigned bit = __builtin_ctz(check);
+      if (model->boundary[s[i + bit - 1]][s[i + bit]])
+        cuts |= 1u << bit;
+      check &= check - 1;
+    }
+    while (cuts) {
+      int pos = i + __builtin_ctz(cuts);
+      int count = emit(model, s + start, pos - start, s + n, out + used);
+      if (count < 0)
+        return -1;
+      used += count;
+      start = pos;
+      cuts &= cuts - 1;
+    }
+  }
+  for (; i < n; i++) {
+    if (model->boundary[s[i - 1]][s[i]]) {
       int count = emit(model, s + start, i - start, s + n, out + used);
       if (count < 0)
         return -1;
       used += count;
       start = i;
-      if (id >= 0) {
-        out[used++] = id;
-        start = special_end;
-        i = start - 1;
-      }
     }
   }
   int count = emit(model, s + start, n - start, s + n, out + used);
+  return count < 0 ? -1 : used + count;
+}
+
+static int encode(const GemmaModel *model, const unsigned char *s, int n,
+                  int *out) {
+  int start = 0, used = 0;
+  for (int scan = 0; scan < n;) {
+    const unsigned char *hit = memchr(s + scan, '<', n - scan);
+    if (!hit)
+      break;
+    int i = (int)(hit - s), id = -1;
+    scan = i + 1;
+    for (int j = scan; j < n && j - i < model->longest_special; j++) {
+      if (s[j] == '>') {
+        int token = lookup(model, hit, j - i + 1);
+        if (token >= 0 && model->special[token]) {
+          id = token;
+          scan = j + 1;
+        }
+      }
+    }
+    if (id >= 0) {
+      int count = ordinary(model, s + start, i - start, out + used);
+      if (count < 0)
+        return -1;
+      used += count;
+      out[used++] = id;
+      start = scan;
+    }
+  }
+  int count = ordinary(model, s + start, n - start, out + used);
   return count < 0 ? -1 : used + count;
 }
 int encode_rows(const GemmaModel *model, const unsigned char *text,
