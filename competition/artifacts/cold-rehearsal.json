@@ -1,0 +1,16 @@
+{
+  "order": [
+    "abbe1966120607de7d928e6c3f0f40ef32f4c3bb",
+    "db5cca3f2f529557a50dc9c76d116469dfbbdb32",
+    "abbe1966120607de7d928e6c3f0f40ef32f4c3bb",
+    "db5cca3f2f529557a50dc9c76d116469dfbbdb32"
+  ],
+  "gpu": "NVIDIA H100 80GB HBM3",
+  "durations": [
+    65.99476247300001,
+    61.14600960700001,
+    28.097639195,
+    54.48232221400002
+  ],
+  "elapsed": 234.157577089
+}

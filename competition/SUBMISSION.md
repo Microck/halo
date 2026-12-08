@@ -1,42 +1,30 @@
-# Submission
+# Native Harmony tokenization for GPT-OSS
 
-<!-- One page at most. This file says in words what submission.yaml says in fields, so keep the two in step:
-update this file in the same commit as the manifest, and state no number here that the manifest does not hold. -->
+Track `opt-gpt-oss`. Team lead: @Microck. Branch `opt/gpt-oss-native-tokenization`. Model `openai/gpt-oss-20b`.
 
-## Track
+Five interleaved runs on 16 pinned CPUs raised throughput from 3,619,246.5 to 91,527,200.5 text-tokens/s (25.289×). The pinned 100,000 FineWeb-Edu documents produced 100,674,116 tokens. All input, batch digest, cold-launch and whole-launch checks passed. Measured commit `abbe1966120607de7d928e6c3f0f40ef32f4c3bb`. [Benchmark evidence](artifacts/)
 
-- Track: <!-- for example opt-gemma or ft-gpt-oss -->
-- Model: <!-- its Hub ID, for example openai/gpt-oss-20b: the same value as extra.model in submission.yaml -->
-- Category (optimization tracks): <!-- data-processing | tokenization | sft-step-time | async-rl | weight-sync | other -->
-- Reference row (optimization tracks): <!-- the row ID, the same value as extra.reference_row in submission.yaml -->
-- Best-use tracks: <!-- modal, baseten, nebius, openrouter, firecrawl, lovable, white-circle, or none -->
-- Team lead: <!-- @github-handle -->
-- Branch of the public fork that holds the final code: <!-- for example work -->
+The native encoder builds the vocabulary and merge ranks from the supplied tokenizer. It recognizes Harmony control tokens before splitting text, uses the installed tokenizer's Unicode character classes for contractions, and preserves token IDs, attention masks and row order. Unsupported layouts use the Hugging Face tokenizer.
 
-## What changed and why
+[Writeup and per-repeat results](https://huggingface.co/spaces/Microck/gpt-oss-harmony-tokenization)
 
-<!-- Three to six sentences: what you changed, where in Halo, and why it is better. -->
-
-## Result
-
-<!-- The headline number without and with your change, the unit, and the conditions that fix it: GPU type and
-count, model, sequence length, batch size, seed, repeats. Then one line per measured point, slowdowns included. -->
-
-## How to reproduce
+## Reproduce
 
 ```bash
-# the one command from run.command in submission.yaml
+python scripts/benchmarks/reference/compare.py run gpt-oss-20b-tokenization-cpu16 --base db5cca3f2f529557a50dc9c76d116469dfbbdb32 --repeats 5
 ```
-
-<!-- GPUs it needs, the GPU type you measured on, and how many minutes it takes. -->
 
 ## What it builds on
 
-<!-- Anyone else's published work you reused, with links, or "nothing". The same entries as builds_on. -->
+The team's Mistral Small 4 implementation supplied the Arrow encoding, packed-row filtering and Parquet reader. The team's Muse implementation supplied the shuffled byte-ID layout and contraction handling. Both source commits are listed in the manifest.
 
-## Limits
+## Timing breakdown
 
-<!-- Where it does not help, what it costs, what you did not test. -->
+A separate CPU diagnostic spent 0.210 s loading the input and tokenizer, then 0.105 s waiting for model setup. Encoding took 0.464 s wall time and 5.94 CPU seconds. Filtering took 0.010 s. Keeping those stages fixed and dividing encode CPU time evenly across 16 cores gives 0.696 s per sample. The 40× target on the scored host corresponds to 0.695 s. The diagnostic ran on a different host.
+
+## Platforms used
+
+Modal ran the comparison on an H100 node in the public Halo Hopper 1.3.0 image. Tokenization used the host CPUs.
 
 ## Acknowledgment
 
