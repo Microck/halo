@@ -1,5 +1,6 @@
 #pragma once
 #include <limits.h>
+#include <stdatomic.h>
 #include <stdint.h>
 #include <string.h>
 
@@ -11,6 +12,7 @@ typedef struct {
   int *offsets, *words, *ranks;
   unsigned word_mask, rank_mask;
   Merge *merges;
+  _Atomic unsigned char *verified;
   unsigned char adjacent[256][256], *special;
   int ascii[128], bytes[256], ascii_pair[128][128], longest_special;
 } GemmaModel;

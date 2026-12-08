@@ -112,33 +112,8 @@ static ShortEntry *short_slot(const unsigned char *s, int n, uint64_t *a,
                *b * UINT64_C(0xbf58476d1ce4e5b9);
   return &short_cache[(h ^ (h >> 32)) >> 49];
 }
-/* Merge the lowest-ranked pair, breaking equal ranks by leftmost
- * position. A hit in the vocabulary alone does not establish its BPE encoding.
- */
-static int emit(const GemmaModel *model, const unsigned char *s, int n,
-                int *out) {
-  if (!n)
-    return 0;
-  ShortEntry *brief = NULL;
-  LongEntry *large = NULL;
-  uint64_t first = 0, last = 0;
-  if (n <= 16) {
-    brief = short_slot(s, n, &first, &last);
-    if (brief->length == n && brief->first == first && brief->last == last) {
-      out[0] = brief->ids[0];
-      if (brief->count >= 2)
-        out[1] = brief->ids[1];
-      if (brief->count == 3)
-        out[2] = brief->ids[2];
-      return brief->count;
-    }
-  } else if (n <= 30) {
-    large = &long_cache[hash_text(s, n) & 2047];
-    if (large->length == n && !memcmp(large->bytes, s, n)) {
-      memcpy(out, large->ids, large->count * sizeof(int));
-      return large->count;
-    }
-  }
+static int merge_span(const GemmaModel *model, const unsigned char *s, int n,
+                      int *out) {
   int count = 0, rank[64];
   unsigned high = 0;
   if (n <= 64)
@@ -190,6 +165,52 @@ static int emit(const GemmaModel *model, const unsigned char *s, int n,
     }
     if (index)
       rank[index - 1] = rank_of(model, out[index - 1], out[index]);
+  }
+  return count;
+}
+
+/* Merge the lowest-ranked pair, breaking equal ranks by leftmost
+ * position. A hit in the vocabulary alone does not establish its BPE encoding.
+ */
+static int emit(const GemmaModel *model, const unsigned char *s, int n,
+                int *out) {
+  if (!n)
+    return 0;
+  ShortEntry *brief = NULL;
+  LongEntry *large = NULL;
+  uint64_t first = 0, last = 0;
+  if (n <= 16) {
+    brief = short_slot(s, n, &first, &last);
+    if (brief->length == n && brief->first == first && brief->last == last) {
+      out[0] = brief->ids[0];
+      if (brief->count >= 2)
+        out[1] = brief->ids[1];
+      if (brief->count == 3)
+        out[2] = brief->ids[2];
+      return brief->count;
+    }
+  } else if (n <= 30) {
+    large = &long_cache[hash_text(s, n) & 2047];
+    if (large->length == n && !memcmp(large->bytes, s, n)) {
+      memcpy(out, large->ids, large->count * sizeof(int));
+      return large->count;
+    }
+  }
+  /* A complete span may equal a vocabulary entry even when ignore_merges
+   * is false. Reuse that ID only after an actual BPE encoding of precisely
+   * these normalized bytes has produced it on this model. */
+  int word = n <= 64 ? lookup(model, s, n) : -1;
+  int count;
+  if (word >= 0 &&
+      atomic_load_explicit(&model->verified[word], memory_order_relaxed)) {
+    out[0] = word;
+    count = 1;
+  } else {
+    count = merge_span(model, s, n, out);
+    if (count < 0)
+      return -1;
+    if (count == 1 && word == out[0])
+      atomic_store_explicit(&model->verified[word], 1, memory_order_relaxed);
   }
   if (brief && count <= 3) {
     brief->first = first;

@@ -19,6 +19,7 @@ void release_tables(void) {
   free(storage.ranks);
   free(storage.merges);
   free(storage.special);
+  free(storage.verified);
 }
 /* Unpack the two large model tables directly to string buffers. Metadata stays
  * with the JSON library. Other serializers (including escaped surrogate pairs)
@@ -136,6 +137,24 @@ int unpack(const unsigned char *src, int size, int pairs, unsigned char *raw,
   } while (take_char(&r, ','));
   if (!take_char(&r, pairs ? ']' : '}'))
     return -1;
+  /* The normalizer maps both a literal marker and U+0020 to U+2581.
+   * Store that class as one byte so a raw document span can query the
+   * vocabulary directly. An actual space in a model symbol is ambiguous. */
+  int start = 0, write = 0;
+  for (int id = 0; id < r.count; id++) {
+    int stop = ends[id + 1];
+    for (int i = start; i < stop;) {
+      if (raw[i] == ' ')
+        return -1;
+      if (marker(raw + i, stop - i)) {
+        raw[write++] = ' ';
+        i += 3;
+      } else
+        raw[write++] = raw[i++];
+    }
+    start = stop;
+    ends[id + 1] = write;
+  }
   *consumed = r.pos;
   return r.count;
 }
@@ -156,8 +175,10 @@ int setup(const unsigned char *vocab, const int *ends, int nv,
   storage.symbols = malloc(ends[nv]);
   storage.merges = malloc((size_t)nm * sizeof(Merge));
   storage.special = calloc(nv, 1);
+  storage.verified = calloc(nv, sizeof(*storage.verified));
   if (!storage.words || !storage.ranks || !storage.offsets ||
-      !storage.symbols || !storage.merges || !storage.special)
+      !storage.symbols || !storage.merges || !storage.special ||
+      !storage.verified)
     return -1;
   memcpy(storage.offsets, ends, (size_t)(nv + 1) * sizeof(int));
   memcpy(storage.symbols, vocab, ends[nv]);
@@ -176,7 +197,7 @@ int setup(const unsigned char *vocab, const int *ends, int nv,
     if (storage.longest_special < ends[id + 1] - ends[id])
       storage.longest_special = ends[id + 1] - ends[id];
   }
-  int space_id = lookup(&storage, (const unsigned char *)"▁", 3);
+  int space_id = lookup(&storage, (const unsigned char *)" ", 1);
   if (space_id < 0)
     return -1;
   for (int i = 0; i < 128; i++) {
