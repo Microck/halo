@@ -121,7 +121,9 @@ class PackedHarmonyBPE:
         ):
             return None
         pool = ThreadPoolExecutor(max_workers=1)
-        model = pool.submit(_read_supported_model, path, settings, config.eos_token, max(1, config.num_proc or 1))
+        # The model is read while the dataset loads on the same CPUs. Eight
+        # threads finish it before the load does without crowding the load out.
+        model = pool.submit(_read_supported_model, path, settings, config.eos_token, min(8, max(1, config.num_proc or 1)))
         pool.shutdown(wait=False)
         return cls(path, model, load_hf)
 
