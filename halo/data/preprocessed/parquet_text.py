@@ -18,6 +18,9 @@ import pyarrow.parquet as pq
 from halo.data.preprocessed.native_cpu import load_cpu_extension
 
 _MIN_PARALLEL_BYTES = 32 * 1024 * 1024
+# Each page costs about 0.1 ms of Python under the interpreter lock. Below about half a MiB per page that
+# serial share outweighs the parallel decompression, and the Arrow reader is faster than any thread count.
+_MIN_PARALLEL_PAGE_BYTES = 512 * 1024
 _MAX_PAGE_BYTES = 64 * 1024 * 1024
 
 
@@ -231,7 +234,7 @@ def read_strings(path, parquet):
         raw = memoryview(source.read_buffer()).cast("B")
         try:
             prefix, spans = pages(raw, metadata)
-            if len(spans) < 2:
+            if len(spans) < 2 or metadata.total_uncompressed_size < _MIN_PARALLEL_PAGE_BYTES * len(spans):
                 return parquet.read()
             name = metadata.path_in_schema
             blocks = []
