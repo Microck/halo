@@ -118,11 +118,14 @@ def decode(page, raw, nullable, lib):
     out = pa.Codec("snappy").decompress(pa.py_buffer(raw[start : start + size]), unpacked)
     buf = memoryview(out).cast("B")
     i = 0
+    valid = None
     if nullable:
+        # Definition levels of width 1: RLE runs and bit-packed groups of eight, one bit per row.
         levels = struct.unpack_from("<I", buf)[0]
         if levels > len(buf) - 4:
             raise ValueError("definition level bounds")
         r = Header(buf, 4)
+        runs = []
         total = 0
         while total < n:
             h = r.var()
@@ -130,33 +133,47 @@ def decode(page, raw, nullable, lib):
             if not num:
                 raise ValueError("empty run")
             if h & 1:
-                for _ in range(num):
-                    bits = r.byte()
-                    used = min(8, n - total)
-                    if used <= 0 or (bits & ((1 << used) - 1)) != (1 << used) - 1:
-                        raise ValueError("null")
-                    total += used
+                if r.at + num > 4 + levels:
+                    raise ValueError("definition level bounds")
+                bits = np.unpackbits(np.frombuffer(buf, np.uint8, num, r.at), bitorder="little")
+                r.at += num
+                used = min(8 * num, n - total)
+                runs.append(bits[:used].astype(bool))
             else:
-                if r.byte() != 1:
-                    raise ValueError("null")
-                total += num
-        if total != n or r.at != 4 + levels:
+                level = r.byte()
+                if level > 1:
+                    raise ValueError("definition level")
+                used = min(num, n - total)
+                runs.append(np.full(used, bool(level)))
+            total += used
+        if r.at != 4 + levels:
             raise ValueError("definition levels")
         i = r.at
+        valid = np.concatenate(runs)
+        if valid.all():
+            valid = None
+    present = n if valid is None else int(np.count_nonzero(valid))
     # Even an empty non-null string needs its four-byte PLAIN length. Validate
     # the count before allocating offsets from an untrusted page header.
-    if n < 0 or n > (len(buf) - i) // 4:
+    if n < 0 or present > (len(buf) - i) // 4:
         raise ValueError("byte array row count")
-    offsets = np.empty(n + 1, dtype=np.int32)
+    offsets = np.empty(present + 1, dtype=np.int32)
     # Decompression can run while the tiny compactor is still compiling.
     if isinstance(lib, Future):
         lib = lib.result()
     if lib is None:
         raise ValueError("native compactor unavailable")
-    used = lib.compact(out.address, len(buf), i, n, offsets.ctypes.data)
+    used = lib.compact(out.address, len(buf), i, present, offsets.ctypes.data)
     if used < 0:
         raise ValueError("invalid byte array")
-    return pa.Array.from_buffers(pa.string(), n, [None, pa.py_buffer(offsets), out.slice(0, used)])
+    if valid is None:
+        return pa.Array.from_buffers(pa.string(), n, [None, pa.py_buffer(offsets), out.slice(0, used)])
+    # PLAIN pages hold only present values. A null row repeats the previous offset, as Arrow's reader writes it.
+    offsets = offsets[np.concatenate(([0], np.cumsum(valid)))]
+    bitmap = pa.py_buffer(np.packbits(valid, bitorder="little"))
+    return pa.Array.from_buffers(
+        pa.string(), n, [bitmap, pa.py_buffer(offsets), out.slice(0, used)], null_count=n - present
+    )
 
 
 def _load_compactor():
@@ -250,5 +267,5 @@ def read_strings(path, parquet):
             ValueError, IndexError, KeyError, OverflowError, StopIteration, struct.error,
             OSError, pa.ArrowInvalid, pa.ArrowNotImplementedError,
         ):
-            # Nulls, other encodings and unfamiliar page headers go through the ordinary Parquet reader.
+            # Other encodings and unfamiliar page headers go through the ordinary Parquet reader.
             return parquet.read()
