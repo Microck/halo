@@ -1,44 +1,42 @@
-# Native Tekken tokenization for Nemotron 3.5 Lightning
+# Native Tekken tokenization for Nemotron 3.5 Lightning on 16 CPUs
 
-Track `opt-nemotron`. Team lead @Microck. Model `nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16`.
+Track: opt-nemotron. Category: tokenization. Model: `nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16`. Team lead: @Microck. Submission branch: `opt/nemotron-native-tokenization`.
 
-Five interleaved runs on 16 pinned CPUs raised throughput from 4,333,881.8 to 255,948,429.9 text-tokens/s (59.058×) on 100,000 pinned FineWeb-Edu documents and 104,641,092 tokens. The median launch spent 0.409 s in the clock against 24.145 s for stock Hugging Face, and 22.4 s against 46.5 s from launch to exit. Measured commit `4ed7ff842538599713780079ec6b2dce8e9f357e`.
+On the 100,000 pinned FineWeb-Edu documents, throughput rose from 4,378,796.5 to 169,677,291.6 text-tokens/s (38.750×), the lower of two same-host pairs. The median launch spent 0.617 s in the clock against 23.897 s for stock, and 18.6 s against 41.7 s from launch to exit. In the same container, the previous release (951c2ebc) measured 33.794× and 35.162× against stock, so this release is 14.7% and 12.8% faster (38.750× and 39.653×). The previous release measured 59.058× on a Modal H100; head rates vary by host, and both sides of each pair ran in one container. Five interleaved repeats per side passed the input, batch digest, cold-launch and whole-launch checks. All 52 recorded launches, comparison and cold, had OMP_NUM_THREADS and RAYON_NUM_THREADS unset. [Official result](artifacts/result.json) · [Pairs](artifacts/paired-runs.json) · [Environments](artifacts/env-audit.json)
 
-## Implementation
+## What changed
 
-Nemotron 3.5 Lightning ships Tekken's byte-level BPE, with the same 269,443 merges as Mistral Small 4, inside a PreTrainedTokenizerFast envelope that adds ChatML, reasoning and tool markers. Six of its 1,000 added tokens are not special: <think>, </think>, <tool_call>, </tool_call>, <tool_response> and </tool_response>. They must split ordinary text exactly as Hugging Face does. The native path accepts the envelope only after it proves that added_tokens_decoder and special_tokens_map.json repeat tokenizer.json, so transformers adds or changes no token. Any other layout uses Hugging Face.
+The Tekken encoder of the previous release builds its tables from the supplied tokenizer at every launch, resolves pieces of up to 16 bytes in one probe of a short or medium table, and has a scalar path for ASCII text. This release adds two things.
 
-The split pattern needs Unicode letter, mark, number and space classes. scripts/build-tekken-unicode.py generates them from the regex engine of tokenizers 0.23.1 and compiles them into the library. The encoder uses that table only when the installed tokenizers is exactly 0.23.1, and otherwise classifies each Unicode page through Hugging Face as it meets it. Running the script with --check regenerates the table and compares it with the committed file.
+First, a new pre-tokenizer splits ASCII text 64 bytes at a time. SSE2 compares turn each window into bit masks of letters, lowercase letters, digits, spaces, newlines and the remaining bytes, and a few shifts and ANDs of those masks mark every byte where Tekken's split pattern starts a piece. Tekken's pattern has no contraction suffixes and takes each digit as its own piece, so every digit starts a piece. A window keeps only starts that later bytes cannot change: a run of spaces or punctuation that reaches the end of the window is cut at its first byte and finished in the next window. A window with a non-ASCII byte in its first 12 bytes goes to the existing scalar path. Pieces then go out in batches of 128. The encoder hashes each piece and prefetches its table slot, probes all of them, prefetches the worker-cache slots of the pieces that need merging, and only then writes token IDs in input order. Both follow the team's GPT-OSS release at 9c551417. On its own this cut encoding CPU time by 11%, but the launch was bound by loading, so the clock barely moved.
 
-Each launch builds its vocabulary and merge tables from the supplied tokenizer.json. Merge ranks sit inline in packed 8-byte pair slots, byte pairs use a direct 256×256 rank table, merges resolve on up to eight threads while the whole-token tables are built, and ASCII lowercase runs advance eight bytes at a time. The tables are ready before Parquet decoding ends, so encoding starts at once.
+Second, Parquet text pages are now decoded in C. The previous reader walked the pages in Python and held the interpreter lock while the large tokenizer.json was parsed beside it, so the two slowed each other down. One native call now parses the v1 page headers, decodes Snappy and compacts the pages on an OpenMP team without the lock. It takes a single row group whose largest column is flat, Snappy-compressed and at least 32 MiB; any other file goes to Arrow's own reader. The reader is the one the GPT-OSS release ships. In a CPU-only screen on 16 CPUs, the two changes together cut the median launch from 0.471 s to 0.416 s in the clock against the previous release.
 
-Sixteen workers take chunks in order, and each chunk takes a 1/16 share of the bytes still unassigned, so chunks shrink toward the end and no worker waits behind one large chunk. Each worker keeps an 8192-slot cache of recent pieces, sized to stay near its private L2. One Arrow check covers the attention masks of the whole chunked column before rows are kept.
+## Correctness and reproduction
 
-A null document becomes empty text, which the row map rejects exactly as it rejects an empty document under Hugging Face, and large_string columns narrow to 32-bit offsets when the text fits. The parallel Parquet reader decodes nullable PLAIN pages through their definition levels. Each page costs about 0.1 ms of Python under the interpreter lock, so files whose pages average under 512 KiB use Arrow's reader instead.
+Every token ID and attention mask matched Hugging Face on 220,000 generated rows made to stress the split rules, encoded by the shipped library with the Nemotron tokenizer: runs of letters, digits, spaces, newlines, punctuation, slashes and apostrophes that put class changes at every offset of a 64-byte window, long ASCII rows with one non-ASCII character, and added-token markers. An audit on 26 generated Parquet layouts (nulls, large_string, dictionary and v2 pages, delta encodings, zstd, many row groups, very large pages, logs, code, mixed scripts and long documents) found no mismatched row against stock through the kit's tokenize stage, every layout on the native path. On each of those layouts the release's validator also passed, and with them its 10,661 adversarial rows and 261 nullable large_string rows. The kit's batch digest check matched stock on every launch of the pinned sample.
 
-## Rebuild the shipped library
+Ten mutations of the split rules checked the fuzz on the same Tekken source. It caught every mutation that changes output, and five survived because they are equivalent on this vocabulary, whose ordinary tokens and merges are the same as Mistral Small 4's. Merging digit runs into one piece, or dropping the digit starts, cannot change output, because no ordinary token or merge contains an ASCII digit next to another byte. Removing the three-byte margin at the end of a window cannot change output, because that margin only holds back contraction and digit-group starts, which Tekken does not have. Moving the 12-byte non-ASCII threshold only changes which of two exact paths encodes a window. Dropping the length compare from the medium table cannot change output either: a 9 to 16 byte key is fully set by its first and last 8 bytes, and all 36,454 other-length keys that share them with a token probe to the same result with and without the compare.
 
-The checkout ships tekken-cpu-x86_64.so (75,672 bytes), SHA-256 850adcf2e6120d3510f5c34859fa35c5489b29cb294be2bc3e4f9bb4f5a96f3c. From the repository root, run the command below with GCC 11.4.0 and GNU ld.bfd 2.38 (Ubuntu binutils). The script sets -march=x86-64 and -mtune=generic. The rebuild from committed sources produced the same SHA-256. The binary holds executable code, compiler constants and the Unicode class table generated from tokenizers 0.23.1. Vocabulary, merge ranks and worker caches are allocated in memory at runtime. Loading the packaged encoder writes no files and starts no compiler. If it cannot load, the tokenizer compiles the same sources in a temporary directory. If native encoding is unavailable or the tokenizer layout is unsupported, Halo uses the installed Hugging Face tokenizer.
-
-```sh
-sh scripts/build-tekken-cpu.sh
-```
-
-## Verification
-
-Every token ID, mask and row boundary matched Hugging Face on the pinned corpus (100,000 rows, 104,641,092 tokens) and on 10,661 adversarial rows (59,199 tokens) and 261 nullable large_string rows (5,754 tokens) in the public image, and 23 focused tests passed. A stress set of 26 synthetic Parquet layouts, among them nulls, large_string, dictionary and v2 pages, delta encodings, zstd, many row groups and huge pages, matched stock Hugging Face row for row through the kit's tokenize stage, every layout on the native path. All 12 comparison recordings and 4 cold-rehearsal recordings had OMP_NUM_THREADS and RAYON_NUM_THREADS unset. A cold rehearsal of the declared command, head and base alternating, measured 0.437/26.079/0.419/23.421 s in the clock.
-
-[Official result](artifacts/result.json) · [Cold rehearsal](artifacts/cold-rehearsal.json) · [Thread settings](artifacts/thread-environment.json) · [Stage timings](artifacts/tokenization-diagnostic.json)
-
-## Reproduce
+Four cold launches of the literal manifest command, alternating this release and stock, each from an empty scratch directory and model cache, took 116, 137, 114 and 141 s including the model download and produced the same batch digest, `e99bb5cf221228326f0527ca462017846ec47e8267c6008ea42925fb0ae89ac5`. Measured commit `6de0bab8129dad2fa15a0428421d954001db2199`. [Cold rehearsal](artifacts/cold.json) · [Cold measurements](artifacts/cold-measurements.json)
 
 ```bash
-python scripts/benchmarks/reference/compare.py run nemotron-3.5-lightning-tokenization-cpu16 --base db5cca3f2f529557a50dc9c76d116469dfbbdb32 --repeats 5
+python scripts/benchmarks/reference/compare.py run nemotron-3.5-lightning-tokenization-cpu16 --base db5cca3f2f529557a50dc9c76d116469dfbbdb32 --repeats 5 --root /tmp/nemotron-comparison --out /tmp/nemotron-result
 ```
+
+The prebuilt library `halo/data/preprocessed/tekken-cpu-x86_64.so` (83,864 bytes, SHA-256 `8cd29684214d5371698087ad665e2b4c3aa787c2d3ffe08b7fdbccd238edddaa`) rebuilds byte for byte with `sh scripts/build-tekken-cpu.sh`, which requires GCC 11.4.0 and GNU ld.bfd 2.38, targets generic x86-64 (`-march=x86-64 -mtune=generic`) and links OpenMP for the page decoder. It holds code and the Unicode class table generated from tokenizers 0.23.1, no model data, and writes no files at runtime. If it cannot load, the tokenizer compiles the same sources with the image's C compiler and the page reader falls back to Arrow. Unsupported tokenizer layouts and inputs use Hugging Face.
+
+## Builds on
+
+The Tekken encoder, its tables, the added-token handling and the Unicode class table come from the team's previous Nemotron 3.5 release at 4ed7ff842538599713780079ec6b2dce8e9f357e. The 64-byte class-mask splitter, the batched vocabulary probes and the native Parquet page decoder follow the team's GPT-OSS release at 9c551417. The packed Arrow output and row filter come from the opt-mistral releases (f8999883, 02a4463e) and halo-tokenizer-engine PR #1 (6b033bce).
 
 ## Platforms used
 
-Modal ran the CPU16 comparison and the cold rehearsal in the public Halo Hopper 1.3.0 image. Both requested H100!, and nvidia-smi on each worker reported NVIDIA H100 80GB HBM3. Both sides of the comparison ran in one allocation. The tokenizer ran on host CPUs. CPU-only Modal containers checked Hugging Face parity and timed the stages of the clock. Single-thread encoder benchmarks screened variants.
+Modal ran both comparison pairs and the four-launch cold rehearsal in one H100 container with 16 pinned CPUs, in the official public.ecr.aws/whitecircle/halo:hopper-1.3.0 image. nvidia-smi in that container reported one NVIDIA H100 80GB HBM3; lscpu reported 16 CPUs, one thread per core, one socket and the model name as unknown. The CPU16 kit records gpu_name as null. Modal CPU-only containers ran the screens and the 26-layout audit. A Modal H100 measured the previous release.
+
+## Limits
+
+The measurement covers packed raw-text tokenization on the 16-CPU row: tokenizer construction, sample loading, encoding and filtering. Whole-launch timing also includes interpreter startup and digest verification. Training, other hardware and peak memory were not measured. The stock-relative ratio moves with the host's speed, which is why both pairs compare against the previous release in the same container.
 
 ## Acknowledgment
 

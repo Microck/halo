@@ -1,0 +1,78 @@
+{
+  "result.json": {
+    "invocations": 1,
+    "order": [
+      "warm-up-head",
+      "warm-up-base",
+      "base-1",
+      "head-1",
+      "head-2",
+      "base-2",
+      "base-3",
+      "head-3",
+      "head-4",
+      "base-4",
+      "base-5",
+      "head-5"
+    ],
+    "recordings": 12,
+    "result_sha256": "ee4d32023e0da28c6602e6805f5d2361be6f493e873c9e2759dd7c2c2f7a0393"
+  },
+  "same-host-preceding-encoder.json": {
+    "invocations": 1,
+    "order": [
+      "warm-up-head",
+      "warm-up-base",
+      "base-1",
+      "head-1",
+      "head-2",
+      "base-2",
+      "base-3",
+      "head-3",
+      "head-4",
+      "base-4",
+      "base-5",
+      "head-5"
+    ],
+    "recordings": 12,
+    "result_sha256": "c1ae2edd9312a472e2bdfeb7b3321fc76dd40357610dd02e5a7aec992fc01269"
+  },
+  "repeat-result.json": {
+    "invocations": 1,
+    "order": [
+      "warm-up-head",
+      "warm-up-base",
+      "base-1",
+      "head-1",
+      "head-2",
+      "base-2",
+      "base-3",
+      "head-3",
+      "head-4",
+      "base-4",
+      "base-5",
+      "head-5"
+    ],
+    "recordings": 12,
+    "result_sha256": "34c7ee541e55dd9272f2ede8ce70a498f6e7990c57d2a995b73718368ff02d00"
+  },
+  "repeat-preceding-encoder.json": {
+    "invocations": 1,
+    "order": [
+      "warm-up-head",
+      "warm-up-base",
+      "base-1",
+      "head-1",
+      "head-2",
+      "base-2",
+      "base-3",
+      "head-3",
+      "head-4",
+      "base-4",
+      "base-5",
+      "head-5"
+    ],
+    "recordings": 12,
+    "result_sha256": "934d8a25f921fa806c9e72dcf05bf4fcb2c183f693b18691780dd577e0bb4c5f"
+  }
+}
