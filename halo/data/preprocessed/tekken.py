@@ -14,6 +14,7 @@ from pathlib import Path
 import numpy as np
 import orjson
 import pyarrow as pa
+import pyarrow.compute as pc
 import tokenizers
 from datasets import Dataset
 from datasets.fingerprint import Hasher
@@ -380,8 +381,17 @@ def try_tekken(dataset, tokenizer, config):
     ):
         return None
     column = dataset.data.column(config.text_field)
-    if column.type != pa.string() or column.null_count:
+    # The HF row map rejects a null document exactly as it rejects an empty one, so nulls encode as empty text.
+    # 64-bit offsets narrow to 32 bits when the text fits; otherwise HF encodes the column.
+    if column.type == pa.large_string():
+        try:
+            column = column.cast(pa.string())
+        except pa.ArrowInvalid:
+            return None
+    if column.type != pa.string():
         return None
+    if column.null_count:
+        column = pc.fill_null(column, "")
     native = tokenizer.native
     if native is None:
         return None

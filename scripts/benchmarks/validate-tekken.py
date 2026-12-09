@@ -92,6 +92,9 @@ if __name__ == "__main__":
     else:
         raise AssertionError("Expected Arrow to reject an unpaired surrogate.")
     print("adversarial rows and tokens", verify(pa.table({"text": adversarial}), tokenizer, native, config))
+    # Null documents are rejected like empty ones, and 64-bit offsets narrow before encoding.
+    nullable = pa.array([None, "a b", None, "", "<think>x</think>"] + adversarial[:256], type=pa.large_string())
+    print("nullable rows and tokens", verify(pa.table({"text": nullable}), tokenizer, native, config))
     raw = read_strings(str(args.sample), pq.ParquetFile(args.sample))
     if not raw.equals(pq.read_table(args.sample), check_metadata=True):
         raise AssertionError("Parallel Parquet decode differs from the Arrow reference.")
