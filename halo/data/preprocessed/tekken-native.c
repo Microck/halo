@@ -10,11 +10,14 @@ typedef struct {
   int end;
   unsigned char flags, ascii;
 } Character;
-enum { UPPER = 1, LOWER = 2, SHARED = 4, LETTER = 8, NUMBER = 16, SPACE = 32 };
+enum { UPPER = 1, LOWER = 2, SHARED = 4, LETTER = 8, NUMBER = 16, SPACE = 32, HIGH = 64 };
 void set_page(TekkenTables *table, unsigned int page, const unsigned char *flags) {
   if (page >= 0x1100 || !flags)
     return;
   memcpy(table->pages + page * 256, flags, 256);
+  if (!page)
+    for (int b = 0; b < 256; b++)
+      table->classes[b] = b < 128 ? flags[b] : HIGH;
   table->ready[page] = true;
 }
 static int word_end(const Character *c, int i, bool require_lower) {
@@ -86,22 +89,11 @@ typedef struct {
   unsigned char length, count;
 } Cached;
 typedef struct {
-  Cached cache[8192];
-  unsigned char cached_bytes[8192][30];
-  int cached_ids[8192][12];
+  Cached cache[32768];
+  unsigned char cached_bytes[32768][30];
+  int cached_ids[32768][12];
 } WorkerCache;
 size_t worker_cache_size(void) { return sizeof(WorkerCache); }
-/* For one to eight bytes, the first and last words cover every byte.
- * Cache equality also checks length, including overlapping-word cases. */
-static uint64_t short_key(const unsigned char *p, int n) {
-  if (n >= 4) {
-    uint32_t first, last;
-    memcpy(&first, p, 4);
-    memcpy(&last, p + n - 4, 4);
-    return ((uint64_t)first << 32) | last;
-  }
-  return (unsigned)p[0] | ((unsigned)p[n / 2] << 8) | ((unsigned)p[n - 1] << 16);
-}
 /* Long pieces use the same rank order and leftmost tie break as the short
  * loop. Each merge only changes its two neighboring candidate pairs. */
 typedef struct {
@@ -210,8 +202,15 @@ static int merge_short(const TekkenTables *table, int *ids, int count) {
 }
 static int emit(const TekkenTables *table, WorkerCache *worker, const unsigned char *text, int n, int *output) {
   if (!n) return 0;
+  if (n <= 16) {
+    int id = tekken_find_short(table, text, n);
+    if (id >= 0) {
+      output[0] = id;
+      return 1;
+    }
+  }
   unsigned h = hash_bytes(text, n);
-  unsigned slot = h & 8191;
+  unsigned slot = h & 32767;
   Cached *entry = &worker->cache[slot];
   uint64_t key = n <= 8 ? short_key(text, n) : 0;
   if (entry->length == n && n <= 30 &&
@@ -220,7 +219,7 @@ static int emit(const TekkenTables *table, WorkerCache *worker, const unsigned c
     else memcpy(output, worker->cached_ids[slot], entry->count * sizeof(int));
     return entry->count;
   }
-  int word = tekken_lookup(table, text, n, h), count;
+  int word = n <= 16 ? -1 : tekken_lookup(table, text, n, h), count;
   if (word >= table->special_count) {
     output[0] = word;
     count = 1;
@@ -242,8 +241,8 @@ static int emit(const TekkenTables *table, WorkerCache *worker, const unsigned c
   }
   return count;
 }
-static int encode_span(const TekkenTables *table, WorkerCache *worker, const unsigned char *text, int size, int *out,
-                       Character *chars) {
+static int encode_unicode(const TekkenTables *table, WorkerCache *worker, const unsigned char *text, int size, int *out,
+                          Character *chars) {
   int count = 0;
   for (int i = 0; i < size;) {
     unsigned char first = text[i++];
@@ -285,11 +284,111 @@ static int encode_span(const TekkenTables *table, WorkerCache *worker, const uns
   }
   return used;
 }
+/* ASCII pieces decided entirely by ASCII bytes. Character classes come from
+ * page 0, which the HF regex classified. Returns the piece length, or 0 when
+ * a byte >= 0x80 could extend the piece or decide its lookahead; the caller
+ * then hands that stretch to encode_unicode. */
+static int ascii_end(const unsigned char *k, const unsigned char *s, int n) {
+  unsigned a = k[s[0]];
+  if (a & (HIGH | NUMBER))
+    return (a & NUMBER) != 0;
+  int i = 0;
+  if (!(a & LETTER) && s[0] != '\r' && s[0] != '\n' && n > 1) {
+    /* Optional prefix before a letter run. */
+    unsigned b = k[s[1]];
+    if (b & HIGH)
+      return 0;
+    i = (b & LETTER) != 0;
+  }
+  if (i || (a & LETTER)) {
+    while (i < n && (k[s[i]] & UPPER))
+      ++i;
+    /* Eight bytes at a time through ASCII lowercase runs: a byte is a-z when
+     * adding 0x1f sets its top bit and adding 0x05 does not, and ~w excludes
+     * bytes from 0x80. Only bytes from 0xe1 carry into the next byte, and they
+     * are not a-z themselves, so the first byte that is not a-z is exact. */
+    while (i + 8 <= n) {
+      uint64_t w = load64(s + i);
+      uint64_t lower = (w + 0x1f1f1f1f1f1f1f1full) & ~(w + 0x0505050505050505ull) & ~w & 0x8080808080808080ull;
+      if (lower != 0x8080808080808080ull) {
+        i += __builtin_ctzll(~lower & 0x8080808080808080ull) >> 3;
+        goto run_end;
+      }
+      i += 8;
+    }
+    while (i < n && (k[s[i]] & LOWER))
+      ++i;
+  run_end:
+    return i < n && (k[s[i]] & HIGH) ? 0 : i;
+  }
+  int at = s[0] == ' ';
+  if (at < n && !(k[s[at]] & (SPACE | LETTER | NUMBER))) {
+    if (k[s[at]] & HIGH)
+      return 0;
+    do
+      ++at;
+    while (at < n && !(k[s[at]] & (SPACE | LETTER | NUMBER | HIGH)));
+    if (at < n && (k[s[at]] & HIGH))
+      return 0;
+    while (at < n && (s[at] == '\r' || s[at] == '\n' || s[at] == '/'))
+      ++at;
+    return at;
+  }
+  int last_newline = 0;
+  i = 0;
+  while (i < n && (k[s[i]] & SPACE)) {
+    if (s[i] == '\r' || s[i] == '\n')
+      last_newline = i + 1;
+    ++i;
+  }
+  if (i < n && (k[s[i]] & HIGH))
+    return 0;
+  if (last_newline)
+    return last_newline;
+  return i < n && i > 1 ? i - 1 : i;
+}
+static bool ascii_alnum(const unsigned char *k, unsigned c) { return k[c] & (LETTER | NUMBER); }
+static bool ascii_alpha(const unsigned char *k, unsigned c) { return k[c] & LETTER; }
+static int encode_span(const TekkenTables *table, WorkerCache *worker, const unsigned char *text, int size, int *out,
+                       Character *chars) {
+  if (!table->ready[0])
+    return -2;
+  const unsigned char *f = table->classes;
+  int used = 0, pos = 0;
+  while (pos < size) {
+    int n = ascii_end(f, text + pos, size - pos), count;
+    if (n) {
+      count = emit(table, worker, text + pos, n, out + used);
+    } else {
+      /* A space after an ASCII letter or digit and before an ASCII letter
+       * always starts a new piece: no alternative crosses it. */
+      int end = pos + 1;
+      while (end < size) {
+        const unsigned char *space = memchr(text + end, ' ', size - end);
+        if (!space) {
+          end = size;
+          break;
+        }
+        end = space - text;
+        if (end + 1 < size && ascii_alpha(f, text[end + 1]) && ascii_alnum(f, text[end - 1]))
+          break;
+        ++end;
+      }
+      n = end - pos;
+      count = encode_unicode(table, worker, text + pos, n, out + used, chars);
+    }
+    if (count < 0)
+      return count;
+    used += count;
+    pos += n;
+  }
+  return used;
+}
 static int encode(const TekkenTables *table, WorkerCache *worker, const unsigned char *text, int size, int *out,
                   Character *chars) {
   int start = 0, used = 0;
   for (int i = 0; i < size; i++) {
-    if (text[i] != '<' && text[i] != '[')
+    if ((text[i] != '<' && text[i] != '[') || i + 1 == size || !table->opens[text[i] == '['][text[i + 1]])
       continue;
     int end = -1, id = -1;
     for (int j = i + 1; j < size && j - i < table->longest_special; j++) {
@@ -353,3 +452,4 @@ int encode_rows(const TekkenTables *table, WorkerCache *worker, const unsigned c
   free(scratch);
   return status;
 }
+#include "tekken-unicode.c"

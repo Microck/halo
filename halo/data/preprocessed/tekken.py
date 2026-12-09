@@ -14,6 +14,7 @@ from pathlib import Path
 import numpy as np
 import orjson
 import pyarrow as pa
+import tokenizers
 from datasets import Dataset
 from datasets.fingerprint import Hasher
 from tokenizers import Regex, pre_tokenizers
@@ -39,6 +40,7 @@ def _compile_library(compiler, source="tekken-native.c", optimization="-O2"):
                 [
                     compiler,
                     optimization,
+                    "-pthread",
                     "-pipe",
                     "-shared",
                     "-fPIC",
@@ -232,10 +234,12 @@ def _read_supported_model(path, settings, extra, configured_eos, compile_task, r
         reader.read_strings.argtypes = [ct.c_char_p, ct.c_int, ct.c_int, ct.c_int, ct.POINTER(_Strings)]
         reader.release_strings.argtypes = [ct.POINTER(_Strings)]
         a, b = vocab_start.start(1), merges_start.start(1)
-        if not reader.read_strings(state, len(state), a, 0, ct.byref(vocab)) or vocab.end > b:
-            return None
-        if not reader.read_strings(state, len(state), b, 1, ct.byref(merges)):
-            return None
+        # The two tables are independent; ctypes releases the GIL, so the merges parse beside the vocabulary.
+        with ThreadPoolExecutor(max_workers=1) as side:
+            merges_read = side.submit(reader.read_strings, state, len(state), b, 1, ct.byref(merges))
+            vocab_read = reader.read_strings(state, len(state), a, 0, ct.byref(vocab))
+            if not merges_read.result() or not vocab_read or vocab.end > b:
+                return None
         # Parse only the envelope in Python; the native reader verified the two
         # large tables, their IDs, closing delimiters and supported escapes.
         spec = parse_envelope(state, (("vocab", a, vocab.end), ("merges", b, merges.end)))
@@ -334,6 +338,13 @@ def _prepare_tables(spec, pending, vocab, merges, reader):
     lib.set_page.restype = None
     lib.worker_cache_size.restype = ct.c_size_t
     lib.encode_rows.argtypes = [ptr, ptr, ptr, ptr, ct.c_int, ptr, ptr, ptr, ct.c_int]
+    # tekken-unicode.c holds every page as the HF regex engine of one tokenizers release classifies it
+    # (scripts/build-tekken-unicode.py). Under that release it replaces the per-page classification below.
+    built_from = ct.string_at(ct.addressof(ct.c_char.in_dll(lib, "tekken_unicode_version"))).decode()
+    if built_from == tokenizers.__version__:
+        lib.load_unicode.argtypes = [ptr]
+        lib.load_unicode.restype = None
+        lib.load_unicode(tables)
     # Use the installed HF regex engine for Unicode properties, including codepoints whose class changed between releases.
     classes = [
         pre_tokenizers.Split(Regex("[^" + group + "]+"), "removed")

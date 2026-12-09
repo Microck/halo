@@ -1,6 +1,7 @@
 /* Read the two large tables directly into packed string buffers. Metadata
  * stays with the JSON parser. Unsupported spellings or table layouts use HF. */
 #include <limits.h>
+#include <pthread.h>
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
@@ -115,20 +116,116 @@ static int decode_symbols(const int16_t *byte_alphabet, const unsigned char *sym
   }
   return n;
 }
+static int tekken_rank_of_slots(const TekkenTables *table, int a, int b) {
+  uint64_t key = (uint64_t)a | (uint64_t)b << 21;
+  for (unsigned at = hash_pair(a, b) & table->pair_mask;; at = (at + 1) & table->pair_mask) {
+    uint64_t slot = table->pair_slots[at];
+    if (!slot)
+      return INT_MAX;
+    if ((slot & ((1ull << 42) - 1)) == key)
+      return (int)(slot >> 42) - 1;
+  }
+}
+enum { MERGE_THREADS = 8 };
+typedef struct {
+  TekkenTables *table;
+  const int16_t *byte_alphabet;
+  const unsigned char *parts;
+  const int32_t *part_offsets;
+  int32_t *merge_data;
+  int max_size, begin, end, status;
+} MergeJob;
+static void *resolve_merges(void *argument) {
+  MergeJob *job = argument;
+  TekkenTables *table = job->table;
+  int first = table->special_count;
+  unsigned char *pair = malloc(job->max_size ? job->max_size : 1);
+  if (!pair) {
+    job->status = -1;
+    return NULL;
+  }
+  int i = job->begin;
+  for (; i < job->end; i++) {
+    int p = 2 * i;
+    int a = decode_symbols(job->byte_alphabet, job->parts + job->part_offsets[p],
+                           job->part_offsets[p + 1] - job->part_offsets[p], pair);
+    int b = a < 0 ? -1 : decode_symbols(job->byte_alphabet, job->parts + job->part_offsets[p + 1],
+                                        job->part_offsets[p + 2] - job->part_offsets[p + 1], pair + a);
+    if (b < 0)
+      break;
+    int left = tekken_lookup(table, pair, a, hash_bytes(pair, a));
+    int right = tekken_lookup(table, pair + a, b, hash_bytes(pair + a, b));
+    int merged = tekken_lookup(table, pair, a + b, hash_bytes(pair, a + b));
+    if (left < first || right < first || merged < first)
+      break;
+    job->merge_data[3 * i] = left;
+    job->merge_data[3 * i + 1] = right;
+    job->merge_data[3 * i + 2] = merged;
+    uint64_t key = (uint64_t)left | (uint64_t)right << 21, seen = 0;
+    unsigned at = hash_pair(left, right) & table->pair_mask;
+    while (!__atomic_compare_exchange_n(&table->pair_slots[at], &seen, key | (uint64_t)(i + 1) << 42, 0,
+                                        __ATOMIC_RELAXED, __ATOMIC_RELAXED)) {
+      if ((seen & ((1ull << 42) - 1)) == key)
+        break;
+      seen = 0;
+      at = (at + 1) & table->pair_mask;
+    }
+    if (seen)
+      break;
+  }
+  job->status = i == job->end ? 0 : -1;
+  free(pair);
+  return NULL;
+}
 void release_tables(TekkenTables *table) {
+  free(table->short_slots);
+  free(table->medium_slots);
   free(table->words);
-  free(table->pair_index);
+  free(table->pair_slots);
+  free(table->byte_ranks);
   free((void *)table->pairs);
   free((void *)table->vocab_bytes);
   free((void *)table->vocab_offsets);
   free(table);
 }
+/* Ordinary tokens of up to 16 bytes, keyed by their bytes. */
+static int build_short_tables(TekkenTables *table, int first, int total) {
+  table->short_mask = (1u << 18) - 1;
+  table->medium_mask = (1u << 16) - 1;
+  table->short_slots = calloc(table->short_mask + 1, sizeof(ShortSlot));
+  table->medium_slots = calloc(table->medium_mask + 1, sizeof(MediumSlot));
+  if (!table->short_slots || !table->medium_slots)
+    return -1;
+  int shorts = 0, mediums = 0;
+  for (int id = first; id < total; id++) {
+    const unsigned char *s = table->vocab_bytes + table->vocab_offsets[id];
+    int n = table->vocab_offsets[id + 1] - table->vocab_offsets[id];
+    if (n <= 8) {
+      if (++shorts > (int)(table->short_mask / 2))
+        return -1;
+      uint64_t key = short_key(s, n);
+      unsigned at = short_hash(key, n) & table->short_mask;
+      while (table->short_slots[at].length)
+        at = (at + 1) & table->short_mask;
+      table->short_slots[at] = (ShortSlot){key, id, n};
+    } else if (n <= 16) {
+      if (++mediums > (int)(table->medium_mask / 2))
+        return -1;
+      uint64_t head = load64(s), tail = load64(s + n - 8);
+      unsigned at = medium_hash(head, tail, n) & table->medium_mask;
+      while (table->medium_slots[at].length)
+        at = (at + 1) & table->medium_mask;
+      table->medium_slots[at] = (MediumSlot){head, tail, id, n};
+    }
+  }
+  return 0;
+}
 static int setup(TekkenTables *table, const unsigned char *symbols, const int32_t *offsets, int total,
           int first, const unsigned char *parts, const int32_t *part_offsets,
           int num_merges) {
   if (!symbols || !offsets || first < 0 || total < 256 ||
-      first > total - 256 || total > 0x1000000 || num_merges < 0 ||
-      num_merges > 0x1000000)
+      first > total - 256 || total > 0x200000 || num_merges < 0 ||
+      num_merges > 0x3ffffe)
     return -1;
   if (offsets[0] != 0 || (num_merges && (!parts || !part_offsets)))
     return -1;
@@ -152,8 +249,9 @@ static int setup(TekkenTables *table, const unsigned char *symbols, const int32_
   table->word_mask = table_mask(total);
   table->pair_mask = table_mask(num_merges);
   table->words = calloc(table->word_mask + 1, sizeof(*table->words));
-  table->pair_index = calloc(table->pair_mask + 1, sizeof(*table->pair_index));
-  if (!table->words || !table->pair_index || !raw || !ends || !merge_data)
+  table->pair_slots = calloc(table->pair_mask + 1, sizeof(*table->pair_slots));
+  table->byte_ranks = malloc(65536 * sizeof(*table->byte_ranks));
+  if (!table->words || !table->pair_slots || !table->byte_ranks || !raw || !ends || !merge_data)
     return -1;
   int16_t byte_alphabet[512];
   int escaped = 256;
@@ -169,6 +267,8 @@ static int setup(TekkenTables *table, const unsigned char *symbols, const int32_
     const unsigned char *text = symbols + offsets[id];
     if (id < first) {
       memcpy(raw + held, text, length);
+      if (length > 1 && (text[0] == '<' || text[0] == '['))
+        table->opens[text[0] == '['][text[1]] = 1;
       if (length > table->longest_special)
         table->longest_special = length;
     } else {
@@ -191,51 +291,43 @@ static int setup(TekkenTables *table, const unsigned char *symbols, const int32_
     held += length;
     ends[id + 1] = held;
   }
+  /* Merges resolve in parallel: every lookup reads the finished vocabulary,
+   * each merge writes only its own row, and pair slots are claimed with a
+   * compare-and-swap, so a slot's final position may vary but its content
+   * cannot. A duplicate pair fails the build as in a serial pass. */
   int max_size = 0;
   for (int i = 0; i < num_merges; i++) {
     int size = part_offsets[2 * i + 2] - part_offsets[2 * i];
     if (size > max_size)
       max_size = size;
   }
-  unsigned char *pair = malloc(max_size ? max_size : 1);
-  if (!pair)
-    return -1;
-  for (int i = 0; i < num_merges; i++) {
-    int p = 2 * i;
-    int a = decode_symbols(byte_alphabet, parts + part_offsets[p],
-                           part_offsets[p + 1] - part_offsets[p], pair);
-    if (a < 0) {
-      free(pair);
-      return -1;
-    }
-    int b = decode_symbols(byte_alphabet, parts + part_offsets[p + 1],
-                           part_offsets[p + 2] - part_offsets[p + 1], pair + a);
-    if (b < 0) {
-      free(pair);
-      return -1;
-    }
-    int left = tekken_lookup(table, pair, a, hash_bytes(pair, a));
-    int right = tekken_lookup(table, pair + a, b, hash_bytes(pair + a, b));
-    int merged = tekken_lookup(table, pair, a + b, hash_bytes(pair, a + b));
-    if (left < first || right < first || merged < first) {
-      free(pair);
-      return -1;
-    }
-    merge_data[3 * i] = left;
-    merge_data[3 * i + 1] = right;
-    merge_data[3 * i + 2] = merged;
-    unsigned at = hash_pair(left, right) & table->pair_mask;
-    while (table->pair_index[at]) {
-      int old = 3 * (table->pair_index[at] - 1);
-      if (merge_data[old] == left && merge_data[old + 1] == right) {
-        free(pair);
-        return -1;
-      }
-      at = (at + 1) & table->pair_mask;
-    }
-    table->pair_index[at] = i + 1;
+  MergeJob jobs[MERGE_THREADS];
+  pthread_t threads[MERGE_THREADS];
+  int workers = num_merges / 8192 + 1, started = 0, failed = 0;
+  if (workers > MERGE_THREADS)
+    workers = MERGE_THREADS;
+  for (int w = 0; w < workers; w++)
+    jobs[w] = (MergeJob){table, byte_alphabet, parts, part_offsets, merge_data, max_size,
+                         (int)((long long)num_merges * w / workers), (int)((long long)num_merges * (w + 1) / workers), -1};
+  for (int w = 0; w < workers; w++)
+    if (pthread_create(&threads[w], NULL, resolve_merges, &jobs[w]) == 0)
+      started |= 1 << w;
+  /* The whole-token tables need only the vocabulary; build them meanwhile.
+   * A worker that could not start runs here afterwards. */
+  int shorts_failed = build_short_tables(table, first, total);
+  for (int w = 0; w < workers; w++)
+    if (!(started & (1 << w)))
+      resolve_merges(&jobs[w]);
+  for (int w = 0; w < workers; w++) {
+    if (started & (1 << w))
+      pthread_join(threads[w], NULL);
+    failed |= jobs[w].status;
   }
-  free(pair);
+  if (failed || shorts_failed)
+    return -1;
+  for (int x = 0; x < 256; x++)
+    for (int y = 0; y < 256; y++)
+      table->byte_ranks[x << 8 | y] = tekken_rank_of_slots(table, first + x, first + y);
   return 0;
 }
 
