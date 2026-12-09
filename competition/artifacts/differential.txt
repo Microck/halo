@@ -1,2 +1,28 @@
 adversarial rows and tokens (4130, 302699)
 corpus rows and tokens (100000, 100674116)
+audit web: pass
+audit code: pass
+audit math: pass
+audit chat: pass
+audit markers: pass
+audit logs: pass
+audit unicode: pass
+audit long: pass
+audit empty: pass
+audit all_empty: both-error-match
+audit nulls: pass
+audit late_null: pass
+audit dictionary: pass
+audit dict_plain: pass
+audit dict_null_prefix: pass
+audit multi_rg: pass
+audit v2: pass
+audit delta_length: pass
+audit delta_byte: pass
+audit large_pages: pass
+audit huge_page: pass
+audit required: pass
+audit large_string: pass
+audit zstd: pass
+audit uncompressed: pass
+audit companions: pass

@@ -27,9 +27,9 @@
   ],
   "warm_up": "run",
   "base_commit": "db5cca3f2f529557a50dc9c76d116469dfbbdb32",
-  "head_commit": "6c400c07fa221409c07bcbac35747dd870d9abaf",
+  "head_commit": "8640a6fbbc6e6a2a7547833a3fc1643899d4a33d",
   "head": {
-    "commit": "6c400c07fa221409c07bcbac35747dd870d9abaf",
+    "commit": "8640a6fbbc6e6a2a7547833a3fc1643899d4a33d",
     "modified": false,
     "changes_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
   },
@@ -368,115 +368,115 @@
       "fit_problems": [],
       "base_fits": true,
       "head_fits": true,
-      "base_rate": 3367133.52459565,
+      "base_rate": 4160207.1235653637,
       "base_repeats": [
-        3335828.205056757,
-        3467691.452986877,
-        3364142.6622888763,
-        3405930.2672024206,
-        3367133.52459565
+        4175633.035796736,
+        4091942.1518971664,
+        4194735.285866913,
+        4109628.0179196424,
+        4160207.1235653637
       ],
-      "base_launch_seconds": 46.3,
-      "base_cpu_share": 0.7708221846884511,
-      "base_cgroup_cpu_share": 0.7709016187832368,
+      "base_launch_seconds": 43.9,
+      "base_cpu_share": 0.7037997437910657,
+      "base_cgroup_cpu_share": null,
       "base_launches": [
         {
-          "tokens_per_second": 3335828.205056757,
-          "tokenize_s": 30.18,
-          "cpu_seconds": 366.856,
-          "launch_seconds": 46.8,
-          "cgroup_cpu_seconds": 366.895,
-          "dir": "/proof/kit/sample/base-1"
+          "tokens_per_second": 4175633.035796736,
+          "tokenize_s": 24.11,
+          "cpu_seconds": 273.01,
+          "launch_seconds": 43.9,
+          "cgroup_cpu_seconds": null,
+          "dir": "/tmp/tmpf4ut53_8/bank-stock-kit/sample/base-1"
         },
         {
-          "tokens_per_second": 3467691.452986877,
-          "tokenize_s": 29.032,
-          "cpu_seconds": 364.322,
-          "launch_seconds": 45.4,
-          "cgroup_cpu_seconds": 364.358,
-          "dir": "/proof/kit/sample/base-2"
+          "tokens_per_second": 4091942.1518971664,
+          "tokenize_s": 24.603,
+          "cpu_seconds": 272.34,
+          "launch_seconds": 44.2,
+          "cgroup_cpu_seconds": null,
+          "dir": "/tmp/tmpf4ut53_8/bank-stock-kit/sample/base-2"
         },
         {
-          "tokens_per_second": 3364142.6622888763,
-          "tokenize_s": 29.926,
-          "cpu_seconds": 366.719,
-          "launch_seconds": 46.3,
-          "cgroup_cpu_seconds": 366.758,
-          "dir": "/proof/kit/sample/base-3"
+          "tokens_per_second": 4194735.285866913,
+          "tokenize_s": 24.0,
+          "cpu_seconds": 271.34,
+          "launch_seconds": 43.6,
+          "cgroup_cpu_seconds": null,
+          "dir": "/tmp/tmpf4ut53_8/bank-stock-kit/sample/base-3"
         },
         {
-          "tokens_per_second": 3405930.2672024206,
-          "tokenize_s": 29.558,
-          "cpu_seconds": 364.979,
-          "launch_seconds": 46.0,
-          "cgroup_cpu_seconds": 365.017,
-          "dir": "/proof/kit/sample/base-4"
+          "tokens_per_second": 4109628.0179196424,
+          "tokenize_s": 24.497,
+          "cpu_seconds": 273.54,
+          "launch_seconds": 44.0,
+          "cgroup_cpu_seconds": null,
+          "dir": "/tmp/tmpf4ut53_8/bank-stock-kit/sample/base-4"
         },
         {
-          "tokens_per_second": 3367133.52459565,
-          "tokenize_s": 29.899,
-          "cpu_seconds": 368.749,
-          "launch_seconds": 46.3,
-          "cgroup_cpu_seconds": 368.787,
-          "dir": "/proof/kit/sample/base-5"
+          "tokens_per_second": 4160207.1235653637,
+          "tokenize_s": 24.199,
+          "cpu_seconds": 272.5,
+          "launch_seconds": 43.7,
+          "cgroup_cpu_seconds": null,
+          "dir": "/tmp/tmpf4ut53_8/bank-stock-kit/sample/base-5"
         }
       ],
-      "head_rate": 150419065.8182895,
+      "head_rate": 241333604.78957367,
       "head_repeats": [
-        147182021.3313573,
-        150419065.8182895,
-        152213150.33285797,
-        152916080.11683947,
-        147515437.75617346
+        243977609.73762923,
+        243127545.04756185,
+        241087489.58744416,
+        241333604.78957367,
+        240877824.06541166
       ],
-      "head_launch_seconds": 16.5,
-      "head_cpu_share": 0.7073991031390134,
-      "head_cgroup_cpu_share": 0.7074925261584455,
+      "head_launch_seconds": 19.7,
+      "head_cpu_share": 0.9299516908212561,
+      "head_cgroup_cpu_share": null,
       "head_launches": [
         {
-          "tokens_per_second": 147182021.3313573,
-          "tokenize_s": 0.684,
-          "cpu_seconds": 7.642,
-          "launch_seconds": 16.7,
-          "cgroup_cpu_seconds": 7.644,
-          "dir": "/proof/kit/sample/head-1"
+          "tokens_per_second": 243977609.73762923,
+          "tokenize_s": 0.413,
+          "cpu_seconds": 6.16,
+          "launch_seconds": 20.0,
+          "cgroup_cpu_seconds": null,
+          "dir": "/tmp/tmpf4ut53_8/bank-stock-kit/sample/head-1"
         },
         {
-          "tokens_per_second": 150419065.8182895,
-          "tokenize_s": 0.669,
-          "cpu_seconds": 7.572,
-          "launch_seconds": 16.5,
-          "cgroup_cpu_seconds": 7.573,
-          "dir": "/proof/kit/sample/head-2"
+          "tokens_per_second": 243127545.04756185,
+          "tokenize_s": 0.414,
+          "cpu_seconds": 6.16,
+          "launch_seconds": 19.7,
+          "cgroup_cpu_seconds": null,
+          "dir": "/tmp/tmpf4ut53_8/bank-stock-kit/sample/head-2"
         },
         {
-          "tokens_per_second": 152213150.33285797,
-          "tokenize_s": 0.661,
-          "cpu_seconds": 7.681,
-          "launch_seconds": 16.7,
-          "cgroup_cpu_seconds": 7.683,
-          "dir": "/proof/kit/sample/head-3"
+          "tokens_per_second": 241087489.58744416,
+          "tokenize_s": 0.418,
+          "cpu_seconds": 6.05,
+          "launch_seconds": 19.9,
+          "cgroup_cpu_seconds": null,
+          "dir": "/tmp/tmpf4ut53_8/bank-stock-kit/sample/head-3"
         },
         {
-          "tokens_per_second": 152916080.11683947,
-          "tokenize_s": 0.658,
-          "cpu_seconds": 7.586,
-          "launch_seconds": 16.5,
-          "cgroup_cpu_seconds": 7.588,
-          "dir": "/proof/kit/sample/head-4"
+          "tokens_per_second": 241333604.78957367,
+          "tokenize_s": 0.417,
+          "cpu_seconds": 6.24,
+          "launch_seconds": 19.7,
+          "cgroup_cpu_seconds": null,
+          "dir": "/tmp/tmpf4ut53_8/bank-stock-kit/sample/head-4"
         },
         {
-          "tokens_per_second": 147515437.75617346,
-          "tokenize_s": 0.682,
-          "cpu_seconds": 7.6,
-          "launch_seconds": 16.5,
-          "cgroup_cpu_seconds": 7.602,
-          "dir": "/proof/kit/sample/head-5"
+          "tokens_per_second": 240877824.06541166,
+          "tokenize_s": 0.418,
+          "cpu_seconds": 6.17,
+          "launch_seconds": 19.7,
+          "cgroup_cpu_seconds": null,
+          "dir": "/tmp/tmpf4ut53_8/bank-stock-kit/sample/head-5"
         }
       ],
-      "noise_margin": 0.05705525147061114,
+      "noise_margin": 0.031466143056981095,
       "within_noise": false,
-      "speedup": 44.67273564280553,
+      "speedup": 58.00999748847767,
       "checks": {
         "inputs": {
           "pass": true,
@@ -515,25 +515,25 @@
         "cold_launches": {
           "limit": 4.0,
           "base": {
-            "warm_up_s": 29.352,
-            "measured_median_s": 29.899,
-            "ratio": 0.982,
-            "warm_up_launch_s": 45.7
+            "warm_up_s": 24.423,
+            "measured_median_s": 24.199,
+            "ratio": 1.009,
+            "warm_up_launch_s": 43.5
           },
           "head": {
-            "warm_up_s": 0.656,
-            "measured_median_s": 0.669,
-            "ratio": 0.981,
-            "warm_up_launch_s": 16.5
+            "warm_up_s": 0.422,
+            "measured_median_s": 0.417,
+            "ratio": 1.012,
+            "warm_up_launch_s": 19.8
           },
           "problems": [],
           "pass": true
         },
         "whole_launch": {
-          "clock_saved_s": 29.23,
-          "launch_saved_s": 29.8,
-          "needed_s": 11.92,
-          "margin_s": 17.88,
+          "clock_saved_s": 23.78,
+          "launch_saved_s": 24.2,
+          "needed_s": 7.84,
+          "margin_s": 16.36,
           "problems": [],
           "pass": true
         }
@@ -541,14 +541,14 @@
     }
   ],
   "verdict": {
-    "gain": 44.67273564280553,
+    "gain": 58.00999748847767,
     "points_measured": 1,
     "points_outside_noise": 1,
     "points_fit_on_head_only": [],
     "failed": [],
     "pass": true
   },
-  "wall_seconds": 434.6,
-  "launch_seconds": 375.9,
+  "wall_seconds": 505.6,
+  "launch_seconds": 381.7,
   "launches": 12
 }
