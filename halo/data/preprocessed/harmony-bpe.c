@@ -1,4 +1,5 @@
 #include "harmony-tables.h"
+#include "harmony-unicode.h"
 
 
 
@@ -8,6 +9,26 @@ typedef struct {
 } Character;
 enum { UPPER = 1, LOWER = 2, SHARED = 4, LETTER = 8, NUMBER = 16, SPACE = 32 };
 
+/* Install every compiled page when the caller's tokenizers version produced them.
+ * Returns 1 on success and 0 when the versions differ, leaving pages to set_page. */
+int install_unicode(HarmonyTables *tables, const char *source) {
+  if (strcmp(source, HARMONY_UNICODE_SOURCE))
+    return 0;
+  for (unsigned page = 0; page < 0x1100; ++page) {
+    unsigned index = harmony_unicode_index[page];
+    if (index == 0xffff)
+      continue;
+    memcpy(tables->pages + page * 256, harmony_unicode_pages[index], 256);
+    memcpy(tables->folds + page * 256, harmony_unicode_pages[index] + 256, 256);
+    tables->ready[page] = true;
+  }
+  return 1;
+}
+/* Whether an installed page equals one derived by the caller. */
+int page_matches(const HarmonyTables *tables, unsigned int page, const unsigned char *flags, const unsigned char *fold) {
+  return tables->ready[page] && !memcmp(tables->pages + page * 256, flags, 256) &&
+         !memcmp(tables->folds + page * 256, fold, 256);
+}
 void set_page(HarmonyTables *tables, unsigned int page, const unsigned char *flags, const unsigned char *fold) {
   memcpy(tables->pages + page * 256, flags, 256);
   memcpy(tables->folds + page * 256, fold, 256);
@@ -143,6 +164,7 @@ typedef struct {
   CachedTail tails[16384];
 } WorkerCache;
 size_t worker_cache_size(void) { return sizeof(WorkerCache); }
+static int emit_rest(const HarmonyTables *tables, WorkerCache *worker, const unsigned char *text, int n, int *output);
 static int emit(const HarmonyTables *tables, WorkerCache *worker, const unsigned char *text, int n, int *output) {
   if (n == 1) {
     output[0] = tables->byte_ids[text[0]];
@@ -159,6 +181,17 @@ static int emit(const HarmonyTables *tables, WorkerCache *worker, const unsigned
     return 2;
   }
 
+  if (n <= 16) {
+    int id = probe_piece(tables, text, n);
+    if (id >= 0) {
+      output[0] = id;
+      return 1;
+    }
+  }
+  return emit_rest(tables, worker, text, n, output);
+}
+/* A piece of three or more bytes that is not a whole 3-16 byte vocabulary entry. */
+static int emit_rest(const HarmonyTables *tables, WorkerCache *worker, const unsigned char *text, int n, int *output) {
   uint64_t key = word_key(text, n);
   unsigned h = word_hash(key, n);
   unsigned slot = h & 16383;
@@ -169,7 +202,7 @@ static int emit(const HarmonyTables *tables, WorkerCache *worker, const unsigned
     else memcpy(output, tail->ids, entry->count * sizeof(int));
     return entry->count;
   }
-  int word = lookup_key(tables, text, n, key, h), count;
+  int word = n > 16 ? lookup_key(tables, text, n, key, h) : -1, count;
   if (word >= 0) {
     output[0] = word;
     count = 1;
@@ -314,14 +347,84 @@ static int ascii_end(const unsigned char *s, int n) {
   return last_newline ? last_newline : i - (i < n && i > 1);
 }
 
+/* Scan up to BATCH complete ASCII pieces, prefetching each one's vocabulary slot,
+ * then resolve them in order. Table reads overlap the scan instead of stalling it. */
+enum { BATCH = 64 };
+static int resolve(const HarmonyTables *tables, WorkerCache *worker, const unsigned char *text, const int *starts,
+                   const int *sizes, const unsigned *slots, int count, int *out) {
+  int used = 0;
+  for (int i = 0; i < count; ++i) {
+    const unsigned char *p = text + starts[i];
+    int n = sizes[i];
+    if (n == 1) {
+      out[used++] = tables->byte_ids[p[0]];
+      continue;
+    }
+    if (n == 2) {
+      int word = tables->two_byte_ids[((unsigned)p[0] << 8) | p[1]];
+      if (word) out[used++] = word - 1;
+      else {
+        out[used++] = tables->byte_ids[p[0]];
+        out[used++] = tables->byte_ids[p[1]];
+      }
+      continue;
+    }
+    if (n <= 8) {
+      uint64_t key = load_short(p, n);
+      for (unsigned at = slots[i];; at = (at + 1) & tables->short_mask) {
+        const ShortSlot *slot = &tables->shorts[at];
+        if (!slot->entry) break;
+        if (slot->key == key && slot->size == n) {
+          out[used++] = slot->entry - 1;
+          goto next;
+        }
+      }
+    } else if (n <= 16) {
+      uint64_t head, tail;
+      memcpy(&head, p, 8);
+      memcpy(&tail, p + n - 8, 8);
+      for (unsigned at = slots[i];; at = (at + 1) & tables->medium_mask) {
+        const MediumSlot *slot = &tables->mediums[at];
+        if (!slot->entry) break;
+        if (slot->head == head && slot->tail == tail && slot->size == n) {
+          out[used++] = slot->entry - 1;
+          goto next;
+        }
+      }
+    }
+    used += emit_rest(tables, worker, p, n, out + used);
+  next:;
+  }
+  return used;
+}
 static int encode_span(const HarmonyTables *tables, WorkerCache *worker, const unsigned char *text, int size, int *out, Character *chars) {
   int used = 0, pos = 0;
+  int starts[BATCH], sizes[BATCH];
+  unsigned slots[BATCH];
   while (pos < size) {
-    int n = ascii_end(text + pos, size - pos);
+    int batch = 0, n;
+    while (batch < BATCH && pos < size && (n = ascii_end(text + pos, size - pos))) {
+      const unsigned char *p = text + pos;
+      if (n >= 3 && n <= 8) {
+        slots[batch] = short_hash(load_short(p, n), n) & tables->short_mask;
+        __builtin_prefetch(&tables->shorts[slots[batch]]);
+      } else if (n > 8 && n <= 16) {
+        uint64_t head, tail;
+        memcpy(&head, p, 8);
+        memcpy(&tail, p + n - 8, 8);
+        slots[batch] = medium_hash(head, tail, n) & tables->medium_mask;
+        __builtin_prefetch(&tables->mediums[slots[batch]]);
+      }
+      starts[batch] = pos;
+      sizes[batch++] = n;
+      pos += n;
+    }
+    if (batch) {
+      used += resolve(tables, worker, text, starts, sizes, slots, batch, out + used);
+      continue;
+    }
     int count;
-    if (n) {
-      count = emit(tables, worker, text + pos, n, out + used);
-    } else {
+    {
       /* A space between an ASCII alphanumeric and an ASCII letter starts
        * a new regex piece, including after a run of non-ASCII input. */
       int end = pos + 1;
@@ -398,4 +501,58 @@ int encode_rows(const HarmonyTables *tables, WorkerCache *worker, const unsigned
   }
   free(scratch);
   return status;
+}
+
+/* One unit of parallel work: consecutive rows of one Arrow string chunk.
+ * text is the chunk's data buffer and starts its absolute row offsets from the
+ * block's first row. output is the block's private token region, which holds
+ * at most one token per byte plus one per row, so regions never overlap.
+ * boundaries receives rows + 1 offsets relative to output. */
+typedef struct {
+  const unsigned char *text;
+  const int32_t *starts;
+  int32_t *boundaries, *output;
+  int32_t rows, cursor, status, pad;
+} Block;
+
+/* Encode the listed blocks on `workers` threads, largest first as `order` lists them.
+ * A block resumes at row cursor, whose offset the caller has set (zero when fresh).
+ * status is zero for a finished block. Otherwise cursor is the row that stopped it
+ * and status the encode_rows code; the caller handles that row and resumes. */
+void encode_blocks(const HarmonyTables *tables, Block *blocks, const int32_t *order, int count, int workers, int eos) {
+  #pragma omp parallel num_threads(workers)
+  {
+    WorkerCache *worker = calloc(1, sizeof(WorkerCache));
+    #pragma omp for schedule(dynamic, 1)
+    for (int k = 0; k < count; ++k) {
+      Block *b = &blocks[order[k]];
+      b->status = worker ? encode_rows(tables, worker, b->text, b->starts, b->rows, &b->cursor, b->boundaries,
+                                       b->output, eos)
+                         : -1;
+    }
+    free(worker);
+  }
+}
+
+/* Make each chunk's tokens contiguous after its first block and write its row offsets.
+ * Chunk c owns blocks [first[c], first[c + 1]). Within a chunk every block moves down
+ * in order, so a move only overwrites tokens already moved or a gap. offsets[c] points
+ * at room for the chunk's rows + 1 offsets. Returns nothing; counts follow from offsets. */
+void compact_chunks(const Block *blocks, const int32_t *first, int chunks, int32_t **offsets, int workers) {
+  #pragma omp parallel for num_threads(workers) schedule(dynamic, 1)
+  for (int c = 0; c < chunks; ++c) {
+    int32_t *dest = blocks[first[c]].output, *rows = offsets[c];
+    int32_t used = 0, row = 0;
+    rows[0] = 0;
+    for (int k = first[c]; k < first[c + 1]; ++k) {
+      const Block *b = &blocks[k];
+      int32_t count = b->boundaries[b->rows];
+      if (b->output != dest + used)
+        memmove(dest + used, b->output, (size_t)count * sizeof(*dest));
+      for (int i = 1; i <= b->rows; ++i)
+        rows[row + i] = used + b->boundaries[i];
+      row += b->rows;
+      used += count;
+    }
+  }
 }
