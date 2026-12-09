@@ -1,18 +1,18 @@
 {
-  "tokenize_s": 0.671,
-  "load_s": 0.101,
+  "tokenize_s": 0.46,
+  "load_s": 0.128,
   "content_sha256": "ea1f4b362cba9fb02f5bdd1b1b4f13241bd0a8a33cf168711b65f74480ceb70c",
   "total_tokens": 100674116,
   "stages": {
-    "load_tokenizer": 0.00570866299995032,
-    "_load_library": 0.0011290109999890774,
-    "load_input_dataset": 0.09730564699998467,
-    "_prepare_tables": 0.2252290029998676,
-    "_read_supported_model": 0.26145152499998403,
-    "try_harmony_bpe": 0.48927586299998893,
-    "model_join": 0.05888254399997095,
-    "encode_wall": 0.489434463000066,
-    "encode_cpu": 5.789999999999999,
-    "_drop_rejected_rows": 0.021116302999985237
+    "load_tokenizer": 0.007823507999944468,
+    "_load_library": 0.001019206000023587,
+    "_prepare_tables": 0.09192711099996131,
+    "_read_supported_model": 0.12951375200003667,
+    "load_input_dataset": 0.12225776500002894,
+    "try_harmony_bpe": 0.3117646679999666,
+    "model_join": 8.465999997042672e-06,
+    "encode_wall": 0.31196467600000233,
+    "encode_cpu": 4.809999999999995,
+    "_drop_rejected_rows": 0.019288904000006823
   }
 }
