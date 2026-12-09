@@ -16,6 +16,9 @@ typedef struct {
   _Atomic unsigned char *verified;
   unsigned char boundary[256][256], *special;
   int space_after_letter, ascii[128], bytes[256], ascii_pair[128][128], longest_special;
+  /* Distinguishes this model from every earlier one in the process, so a
+   * worker's span cache never serves results from another model. */
+  unsigned long long generation;
 } GemmaModel;
 
 /* Counts are limited to 2^24. The low 25 bits hold id + 1 (zero

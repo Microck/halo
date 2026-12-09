@@ -25,6 +25,7 @@ typedef struct {
   LongEntry large[2048];
 } SpanCache;
 static _Thread_local SpanCache cache;
+static _Thread_local unsigned long long cache_generation;
 
 /* On long unbroken spans, keep active symbols in a linked list and take
  * candidates in (rank, original position) order. Adjacent merges can
@@ -364,6 +365,11 @@ static int encode(const GemmaModel *model, SpanCache *spans, const unsigned char
 int encode_rows(const GemmaModel *model, const unsigned char *text,
                 const int *starts, int rows, int *cursor, int *boundaries,
                 int *out, int eos) {
+  /* A worker's cache only holds spans encoded by the current model. */
+  if (cache_generation != model->generation) {
+    memset(&cache, 0, sizeof(cache));
+    cache_generation = model->generation;
+  }
   for (; *cursor < rows; (*cursor)++) {
     int i = *cursor, n = starts[i + 1] - starts[i], used = boundaries[i];
     const unsigned char *row = text + starts[i];

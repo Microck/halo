@@ -17,25 +17,30 @@ import pyarrow as pa
 from datasets import Dataset
 from datasets.fingerprint import Hasher
 
+from halo.data.preprocessed.native_cpu import load_cpu_extension
 
-def _compile_library(compiler, source, optimization):
+_SOURCES = ("gemma-json.c", "gemma-model.c", "gemma-native.c", "parquet-text.c")
+
+
+def _compile_library(compiler):
+    """Build the same library as scripts/build-gemma-cpu.sh from source, for hosts without the prebuilt one."""
+    here = Path(__file__).parent
     with tempfile.TemporaryDirectory() as folder:
         shared = Path(folder) / "gemma.so"
         built = subprocess.run(
-            [
-                compiler,
-                optimization,
-                *(["-fopenmp"] if source == "gemma-model.c" else []),
-                "-pipe",
-                "-shared",
-                "-fPIC",
-                str(Path(__file__).with_name(source)),
-                "-o",
-                str(shared),
-            ],
+            [compiler, "-O2", "-fopenmp", "-pipe", "-shared", "-fPIC", *(str(here / name) for name in _SOURCES)]
+            + ["-o", str(shared)],
             capture_output=True,
         )
         return ct.CDLL(str(shared)) if built.returncode == 0 else None
+
+
+def _load_library():
+    library = load_cpu_extension()
+    if library is not None:
+        return library
+    compiler = shutil.which("cc")
+    return _compile_library(compiler) if compiler is not None else None
 
 
 class PackedGemma:
@@ -53,7 +58,8 @@ class PackedGemma:
     def _release(future):
         model = future.result()
         if model is not None:
-            model[0][0].release_tables()
+            lib, _, address = model[0]
+            lib.release_model(address)
 
     @property
     def native(self):
@@ -121,32 +127,19 @@ class PackedGemma:
             return None
         if any((path / name).exists() for name in ("added_tokens.json", "special_tokens_map.json")):
             return None
-        compiler = shutil.which("cc")
-        if compiler is None or not hasattr(os, "sched_getaffinity"):
+        if not hasattr(os, "sched_getaffinity"):
             return None
-        # Tokenizer construction and Parquet decoding are independent. Each
-        # tokenizer owns its build; the first model consumer waits for all three libraries.
-        pool = ThreadPoolExecutor(max_workers=4)
-        compile_task = pool.submit(_compile_library, compiler, "gemma-model.c", "-Og")
-        parser = pool.submit(_compile_library, compiler, "gemma-json.c", "-O1")
-        encoder = pool.submit(_compile_library, compiler, "gemma-native.c", "-O1")
-        model = pool.submit(_read_model, path, settings, config.eos_token, compile_task, encoder, parser)
+        # Tokenizer construction and Parquet decoding are independent: the
+        # table build runs in the background until the first model consumer.
+        pool = ThreadPoolExecutor(max_workers=1)
+        model = pool.submit(_read_model, path, settings, config.eos_token)
         pool.shutdown(wait=False)
         return cls(path, model, load_hf)
 
 
-def _read_model(path, settings, configured_eos, compile_task, encoder, parser):
-    try:
-        return _read_supported_model(path, settings, configured_eos, compile_task, encoder, parser)
-    finally:
-        compile_task.result()
-        encoder.result()
-        parser.result()
-
-
-def _read_supported_model(path, settings, configured_eos, compile_task, encoder, parser):
+def _read_model(path, settings, configured_eos):
     state = (path / "tokenizer.json").read_bytes()
-    reader = parser.result()
+    reader = _load_library()
     if reader is None or len(state) > np.iinfo(np.int32).max:
         return None
     ptr = ct.c_void_p
@@ -176,9 +169,7 @@ def _read_supported_model(path, settings, configured_eos, compile_task, encoder,
     if min(parts, total) <= 0:
         return None
     metadata = (state[:vocab_start], b"null", state[vocab_end:merge_start], b"null", state[merge_end:])
-    lib = compile_task.result()
-    if lib is None:
-        return None
+    lib = reader
     try:
         spec = orjson.loads(b"".join(metadata))
     except orjson.JSONDecodeError:
@@ -223,8 +214,11 @@ def _read_supported_model(path, settings, configured_eos, compile_task, encoder,
     if eos not in known:
         return None
     ids = np.asarray(list(known.values()), dtype=np.int32)
-    lib.setup.argtypes = [ptr, ptr, ct.c_int, ptr, ptr, ct.c_int, ptr, ct.c_int, ct.c_int]
-    if lib.setup(
+    lib.create_model.argtypes = [ptr, ptr, ct.c_int, ptr, ptr, ct.c_int, ptr, ct.c_int, ct.c_int]
+    lib.create_model.restype = ptr
+    lib.release_model.argtypes = [ptr]
+    lib.release_model.restype = None
+    address = lib.create_model(
         symbols.ctypes.data,
         offsets.ctypes.data,
         total,
@@ -234,22 +228,17 @@ def _read_supported_model(path, settings, configured_eos, compile_task, encoder,
         ids.ctypes.data,
         len(ids),
         min(4, len(os.sched_getaffinity(0))),
-    ):
-        lib.release_tables()
+    )
+    if not address:
         return None
-    lib.token_id.argtypes = [ct.c_char_p, ct.c_int]
+    lib.model_token_id.argtypes = [ptr, ct.c_char_p, ct.c_int]
     for token, expected in known.items():
         raw = token.encode()
-        if lib.token_id(raw, len(raw)) != expected:
-            lib.release_tables()
+        if lib.model_token_id(address, raw, len(raw)) != expected:
+            lib.release_model(address)
             return None
-    engine = encoder.result()
-    if engine is None:
-        lib.release_tables()
-        return None
-    lib.model_address.restype = ptr
-    engine.encode_rows.argtypes = [ptr, ptr, ptr, ct.c_int, ptr, ptr, ptr, ct.c_int]
-    return (lib, engine, lib.model_address()), Hasher.hash(state), total, known[eos]
+    lib.encode_rows.argtypes = [ptr, ptr, ptr, ct.c_int, ptr, ptr, ptr, ct.c_int]
+    return (lib, lib, address), Hasher.hash(state), total, known[eos]
 
 
 def try_gemma(dataset, tokenizer, config):

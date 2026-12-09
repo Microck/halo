@@ -14,6 +14,8 @@ import numpy as np
 import pyarrow as pa
 import pyarrow.parquet as pq
 
+from halo.data.preprocessed.native_cpu import load_cpu_extension
+
 _MIN_PARALLEL_BYTES = 32 * 1024 * 1024
 _MAX_PAGE_BYTES = 64 * 1024 * 1024
 
@@ -145,6 +147,7 @@ def decode(page, raw, nullable, lib):
     if n < 0 or n > (len(buf) - i) // 4:
         raise ValueError("byte array row count")
     offsets = np.empty(n + 1, dtype=np.int32)
+    # Decompression can run while the tiny compactor is still compiling.
     if isinstance(lib, Future):
         lib = lib.result()
     if lib is None:
@@ -153,6 +156,18 @@ def decode(page, raw, nullable, lib):
     if used < 0:
         raise ValueError("invalid byte array")
     return pa.Array.from_buffers(pa.string(), n, [None, pa.py_buffer(offsets), out.slice(0, used)])
+
+
+def _load_compactor():
+    lib = load_cpu_extension()
+    if lib is None:
+        compiler = shutil.which("cc")
+        if compiler is None:
+            return None
+        lib = _compile_compactor(compiler)
+    if lib is not None:
+        lib.compact.argtypes = [ct.c_void_p, ct.c_int, ct.c_int, ct.c_int, ct.c_void_p]
+    return lib
 
 
 def _compile_compactor(compiler):
@@ -164,9 +179,7 @@ def _compile_compactor(compiler):
         )
         if compiled.returncode:
             return None
-        lib = ct.CDLL(str(shared))
-    lib.compact.argtypes = [ct.c_void_p, ct.c_int, ct.c_int, ct.c_int, ct.c_void_p]
-    return lib
+        return ct.CDLL(str(shared))
 
 
 def _read_prefix(raw, name, prefix):
@@ -196,9 +209,6 @@ def read_strings(path, parquet):
         or parquet.schema.column(column).max_definition_level > 1
     ):
         return parquet.read()
-    compiler = shutil.which("cc")
-    if not compiler:
-        return parquet.read()
     with pa.memory_map(os.fspath(path)) as source:
         raw = memoryview(source.read_buffer()).cast("B")
         try:
@@ -207,18 +217,27 @@ def read_strings(path, parquet):
                 return parquet.read()
             name = metadata.path_in_schema
             blocks = []
-            workers = min(len(spans) + 1, len(os.sched_getaffinity(0)), 17)
+            workers = max(1, min(len(spans), len(os.sched_getaffinity(0)), 16))
             nullable = bool(parquet.schema.column(column).max_definition_level)
             other_names = [field.name for i, field in enumerate(parquet.schema_arrow) if i != column]
-            with ThreadPoolExecutor(max_workers=workers) as pool:
-                compactor = pool.submit(_compile_compactor, compiler)
-                first = pool.submit(_read_prefix, raw, name, prefix) if prefix else None
-                remaining = pool.submit(parquet.read, columns=other_names) if other_names else None
-                decoded = pool.map(lambda page: decode(page, raw, nullable, compactor), spans)
-                if first is not None:
-                    blocks.append(first.result())
-                blocks.extend(decoded)
-                other_columns = remaining.result() if remaining is not None else None
+            if workers == 1:
+                lib = _load_compactor()
+                if lib is None:
+                    return parquet.read()
+                if prefix:
+                    blocks.append(_read_prefix(raw, name, prefix))
+                blocks.extend(decode(page, raw, nullable, lib) for page in spans)
+                other_columns = parquet.read(columns=other_names) if other_names else None
+            else:
+                with ThreadPoolExecutor(max_workers=workers + 1) as pool:
+                    lib = pool.submit(_load_compactor)
+                    first = pool.submit(_read_prefix, raw, name, prefix) if prefix else None
+                    remaining = pool.submit(parquet.read, columns=other_names) if other_names else None
+                    decoded = pool.map(lambda page: decode(page, raw, nullable, lib), spans)
+                    if first is not None:
+                        blocks.append(first.result())
+                    blocks.extend(decoded)
+                    other_columns = remaining.result() if remaining is not None else None
             arrays = []
             for i, field in enumerate(parquet.schema_arrow):
                 arrays.append(pa.chunked_array(blocks) if i == column else other_columns.column(field.name))
