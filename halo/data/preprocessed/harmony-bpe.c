@@ -1,6 +1,8 @@
 #include "harmony-tables.h"
 #include "harmony-unicode.h"
 
+#include <emmintrin.h>
+
 
 
 typedef struct {
@@ -114,7 +116,7 @@ static int rank_of(const HarmonyTables *tables, int a, int b) {
   if ((a | b) < COMMON_LIMIT) {
     RankBlock *block = rank_block(tables, a, b);
     uint64_t bit = UINT64_C(1) << (b & 63);
-    return block->present & bit ? tables->common_ranks[rank_slot(block, bit)] - 1 : INT_MAX;
+    return block->present & bit ? tables->common_ranks[rank_slot(tables, block, bit)] - 1 : INT_MAX;
   }
   /* The complete pair and its rank fit in one word for this vocabulary.
    * Probing never needs a second random read to identify a collision. */
@@ -130,8 +132,15 @@ static int rank_of(const HarmonyTables *tables, int a, int b) {
 }
 /* Merging one pair changes at most two neighboring ranks. Most BPE
  * pieces fit in a small stack buffer, including words absent from the vocab. */
+/* Start loading the table line that holds a pair's rank. */
+static void prefetch_rank(const HarmonyTables *tables, int a, int b) {
+  if ((a | b) < 256) return;
+  if ((a | b) < COMMON_LIMIT) __builtin_prefetch(rank_block(tables, a, b));
+  else __builtin_prefetch(&tables->pair_index[hash_pair(a, b) & tables->pair_mask]);
+}
 static int merge_short(const HarmonyTables *tables, int *ids, int count) {
   int ranks[256];
+  for (int i = 1; i < count; ++i) prefetch_rank(tables, ids[i-1], ids[i]);
   for (int i = 1; i < count; ++i) ranks[i-1] = rank_of(tables, ids[i-1], ids[i]);
   while (count > 1) {
     int best = INT_MAX, at = 0;
@@ -144,6 +153,8 @@ static int merge_short(const HarmonyTables *tables, int *ids, int count) {
     size_t tail = (size_t)(count-at-1) * sizeof(int);
     memmove(ids+at+1, ids+at+2, tail);
     memmove(ranks+at, ranks+at+1, tail);
+    if (at) prefetch_rank(tables, ids[at-1], ids[at]);
+    if (at+1 < count) prefetch_rank(tables, ids[at], ids[at+1]);
     if (at) ranks[at-1] = rank_of(tables, ids[at-1], ids[at]);
     if (at+1 < count) ranks[at] = rank_of(tables, ids[at], ids[at+1]);
   }
@@ -300,6 +311,32 @@ static bool ascii_letter(unsigned c) { return ((c | 32u) - 'a') < 26; }
 static bool ascii_digit(unsigned c) { return c - '0' < 10; }
 static bool ascii_space(unsigned c) { return c == ' ' || c - 9 < 5; }
 
+/* The end of an ASCII uppercase run starting at i followed by a lowercase run,
+ * within n bytes. One 16-byte SSE2 load classifies a window when the load stays
+ * inside the span or inside one page; a run that fills the window continues byte
+ * by byte. Equivalent to the two scalar loops it replaces. */
+static inline int letters_end(const unsigned char *s, int i, int n) {
+  int avail = n - i;
+  if (avail >= 16 || ((uintptr_t)(s + i) & 4095) <= 4096 - 16) {
+    __m128i x = _mm_loadu_si128((const __m128i *)(s + i));
+    unsigned valid = avail >= 16 ? 0xffffu : (1u << avail) - 1;
+    unsigned upper = valid & (unsigned)_mm_movemask_epi8(
+                                 _mm_cmplt_epi8(_mm_add_epi8(x, _mm_set1_epi8(0x80 - 'A')), _mm_set1_epi8(-128 + 26)));
+    unsigned lower = valid & (unsigned)_mm_movemask_epi8(
+                                 _mm_cmplt_epi8(_mm_add_epi8(x, _mm_set1_epi8(0x80 - 'a')), _mm_set1_epi8(-128 + 26)));
+    int u = __builtin_ctz(~upper);
+    int l = __builtin_ctz(~(lower >> u));
+    if (u + l < 16) return i + u + l;
+    i += 16;
+    if (!l)
+      while (i < n && (unsigned)(s[i] - 'A') < 26) ++i;
+  } else {
+    while (i < n && (unsigned)(s[i] - 'A') < 26) ++i;
+  }
+  while (i < n && (unsigned)(s[i] - 'a') < 26) ++i;
+  return i;
+}
+
 /* At a known regex boundary, consume one complete ASCII piece. Defer a
  * possible Unicode continuation to the same splitter used by the base. */
 static int ascii_end(const unsigned char *s, int n) {
@@ -312,9 +349,7 @@ static int ascii_end(const unsigned char *s, int n) {
   }
 
   int word = !ascii_letter(c) && c != '\r' && c != '\n';
-  int i = word;
-  while (i < n && (unsigned)(s[i] - 'A') < 26) ++i;
-  while (i < n && (unsigned)(s[i] - 'a') < 26) ++i;
+  int i = letters_end(s, word, n);
   if (i > word) {
     if (i < n && s[i] >= 128) return 0;
     if (i + 1 < n && s[i] == 39) {
@@ -522,7 +557,7 @@ typedef struct {
 void encode_blocks(const HarmonyTables *tables, Block *blocks, const int32_t *order, int count, int workers, int eos) {
   #pragma omp parallel num_threads(workers)
   {
-    WorkerCache *worker = calloc(1, sizeof(WorkerCache));
+    WorkerCache *worker = big_zalloc(sizeof(WorkerCache));
     #pragma omp for schedule(dynamic, 1)
     for (int k = 0; k < count; ++k) {
       Block *b = &blocks[order[k]];
@@ -530,7 +565,7 @@ void encode_blocks(const HarmonyTables *tables, Block *blocks, const int32_t *or
                                        b->output, eos)
                          : -1;
     }
-    free(worker);
+    big_free(worker);
   }
 }
 

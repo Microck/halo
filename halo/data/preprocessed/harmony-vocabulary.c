@@ -61,17 +61,17 @@ static bool read_number(Cursor *c, unsigned limit, unsigned *value) {
   return true;
 }
 void release_tables(HarmonyTables *tables) {
-  free(tables->common_blocks);
-  free(tables->common_ranks);
-  free(tables->words);
-  free(tables->shorts);
-  free(tables->mediums);
-  free(tables->pair_index);
-  free(tables->first_use);
-  free(tables->merge_outputs);
+  big_free(tables->common_blocks);
+  big_free(tables->common_ranks);
+  big_free(tables->words);
+  big_free(tables->shorts);
+  big_free(tables->mediums);
+  big_free(tables->pair_index);
+  big_free(tables->first_use);
+  big_free(tables->merge_outputs);
   free((void *)tables->vocab_bytes);
   free((void *)tables->vocab_offsets);
-  free(tables);
+  big_free(tables);
 }
 
 /* Both JSON collections are read in up to `workers` contiguous byte ranges at
@@ -296,19 +296,20 @@ static int setup(HarmonyTables *tables, const unsigned char *symbols, size_t voc
     alphabet[direct ? b : escaped++] = b;
   }
   memset(tables->byte_ids, -1, sizeof(tables->byte_ids));
+  tables->popcnt = __builtin_cpu_supports("popcnt");
   tables->symbol_bits = 32u - __builtin_clz((unsigned)total - 1);
   tables->short_mask = table_mask(total);
   tables->medium_mask = table_mask(total / 2);
   tables->word_mask = table_mask(total / 16);
-  tables->shorts = calloc(tables->short_mask + 1, sizeof(*tables->shorts));
-  tables->mediums = calloc(tables->medium_mask + 1, sizeof(*tables->mediums));
-  tables->words = calloc(tables->word_mask + 1, sizeof(*tables->words));
+  tables->shorts = big_zalloc((tables->short_mask + 1) * sizeof(*tables->shorts));
+  tables->mediums = big_zalloc((tables->medium_mask + 1) * sizeof(*tables->mediums));
+  tables->words = big_zalloc((tables->word_mask + 1) * sizeof(*tables->words));
   unsigned char *raw = malloc(vocab_size + 8);
   int32_t *ends = malloc((size_t)(total + 1) * sizeof(*ends));
   tables->vocab_bytes = raw;
   tables->vocab_offsets = ends;
-  tables->common_blocks = calloc(COMMON_LIMIT * BLOCKS_PER_ROW, sizeof(*tables->common_blocks));
-  tables->first_use = malloc((size_t)total * sizeof(*tables->first_use));
+  tables->common_blocks = big_zalloc(COMMON_LIMIT * BLOCKS_PER_ROW * sizeof(*tables->common_blocks));
+  tables->first_use = big_zalloc((size_t)total * sizeof(*tables->first_use));
   Range *ranges = calloc((size_t)workers, sizeof(*ranges));
   int count, status = -1;
   if (!tables->shorts || !tables->mediums || !tables->words || !raw || !ends || !tables->common_blocks ||
@@ -369,8 +370,8 @@ static int setup(HarmonyTables *tables, const unsigned char *symbols, size_t voc
   if (2 * tables->symbol_bits + tables->rank_bits > 64) goto done;
   tables->rank_mask = (UINT64_C(1) << tables->rank_bits) - 1;
   tables->pair_mask = table_mask(num_merges);
-  tables->pair_index = calloc(tables->pair_mask + 1, sizeof(*tables->pair_index));
-  tables->merge_outputs = malloc((size_t)num_merges * sizeof(*tables->merge_outputs));
+  tables->pair_index = big_zalloc(((size_t)tables->pair_mask + 1) * sizeof(*tables->pair_index));
+  tables->merge_outputs = big_zalloc((size_t)num_merges * sizeof(*tables->merge_outputs));
   if (!tables->pair_index || !tables->merge_outputs) goto done;
 
   /* Reserve ranks only for existing pairs. One word marks which of the
@@ -395,7 +396,7 @@ static int setup(HarmonyTables *tables, const unsigned char *symbols, size_t voc
     tables->common_blocks[i].offset = slots;
     slots += __builtin_popcountll(tables->common_blocks[i].present);
   }
-  tables->common_ranks = calloc(slots ? slots : 1, sizeof(*tables->common_ranks));
+  tables->common_ranks = big_zalloc((slots ? slots : 1) * sizeof(*tables->common_ranks));
   if (!tables->common_ranks) goto done;
   /* A pair that appears twice is rejected like the serial reader did; the
    * CAS that loses sees the other's entry. */
@@ -410,7 +411,7 @@ static int setup(HarmonyTables *tables, const unsigned char *symbols, size_t voc
       if ((left | right) < COMMON_LIMIT) {
         int *rank = (left | right) < 256
                         ? &tables->low_pair_ranks[left][right]
-                        : &tables->common_ranks[rank_slot(rank_block(tables, left, right), UINT64_C(1) << (right & 63))];
+                        : &tables->common_ranks[rank_slot(tables, rank_block(tables, left, right), UINT64_C(1) << (right & 63))];
         int empty = 0;
         if (!__atomic_compare_exchange_n(rank, &empty, i + 1, false, __ATOMIC_RELAXED, __ATOMIC_RELAXED))
           unique = false;
@@ -439,7 +440,7 @@ done:
 
 HarmonyTables *create_tables(const unsigned char *symbols, size_t vocab_size, int total,
                              const unsigned char *merges, size_t length, int workers) {
-  HarmonyTables *tables = calloc(1, sizeof(*tables));
+  HarmonyTables *tables = big_zalloc(sizeof(*tables));
   if (tables && setup(tables, symbols, vocab_size, total, merges, length, workers)) {
     release_tables(tables);
     return NULL;

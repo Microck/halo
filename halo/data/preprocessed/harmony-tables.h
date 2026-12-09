@@ -1,9 +1,32 @@
+#define _DEFAULT_SOURCE
 #include <limits.h>
 #include <stdatomic.h>
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/mman.h>
+
+/* Zeroed memory for a large, randomly probed table. The mapping is aligned to
+ * 2 MiB and advised for transparent huge pages, so on hosts whose THP mode is
+ * "madvise" each probe does not also miss the TLB. Without THP it behaves like
+ * calloc. A 64-byte header records the mapping for big_free. */
+static inline void *big_zalloc(size_t bytes) {
+  const size_t huge = (size_t)2 << 20;
+  size_t size = bytes + 64 + huge;
+  unsigned char *map = mmap(NULL, size, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+  if (map == MAP_FAILED) return NULL;
+  unsigned char *base = (unsigned char *)(((uintptr_t)map + huge - 1) & ~(uintptr_t)(huge - 1));
+  madvise(base, size - (size_t)(base - map), MADV_HUGEPAGE);
+  ((size_t *)base)[0] = (size_t)(uintptr_t)map;
+  ((size_t *)base)[1] = size;
+  return base + 64;
+}
+static inline void big_free(void *p) {
+  if (!p) return;
+  size_t *header = (size_t *)((unsigned char *)p - 64);
+  munmap((void *)(uintptr_t)header[0], header[1]);
+}
 
 enum { COMMON_LIMIT = 2048, BLOCKS_PER_ROW = COMMON_LIMIT / 64 };
 typedef struct { uint64_t present; unsigned offset; } RankBlock;
@@ -35,6 +58,7 @@ typedef struct {
   unsigned word_mask, pair_mask;
   RankBlock *common_blocks;
   int *common_ranks;
+  bool popcnt;
   int byte_ids[256], two_byte_ids[65536], low_pair_ranks[256][256];
 } HarmonyTables;
 
@@ -42,8 +66,18 @@ typedef struct {
 static RankBlock *rank_block(const HarmonyTables *tables, unsigned left, unsigned right) {
   return &tables->common_blocks[left * BLOCKS_PER_ROW + (right >> 6)];
 }
-static unsigned rank_slot(const RankBlock *block, uint64_t bit) {
-  return block->offset + __builtin_popcountll(block->present & (bit - 1));
+/* Baseline x86-64 has no POPCNT instruction, so __builtin_popcountll calls a
+ * libgcc routine. Hosts that report POPCNT run the instruction instead. */
+static inline unsigned count_bits(const HarmonyTables *tables, uint64_t x) {
+  if (tables->popcnt) {
+    uint64_t n;
+    __asm__("popcnt %1, %0" : "=r"(n) : "r"(x) : "cc");
+    return (unsigned)n;
+  }
+  return (unsigned)__builtin_popcountll(x);
+}
+static unsigned rank_slot(const HarmonyTables *tables, const RankBlock *block, uint64_t bit) {
+  return block->offset + count_bits(tables, block->present & (bit - 1));
 }
 /* The first and last four bytes identify any piece up to eight bytes
  * exactly once its size is known. Longer equal-key pieces are compared. */
