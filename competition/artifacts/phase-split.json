@@ -1,0 +1,78 @@
+{
+  "method": "scripts from the kit's measure path with timers around load_tokenizer, the Parquet read, the native model join, the native encode and the row filter. Times are seconds from the clock start.",
+  "host": "NVIDIA H100 PCIe, 16 pinned CPUs",
+  "preceding": {
+    "commit": "fa3366a861ae5bb47aebb15142b64d8e9eaea6c7",
+    "launches": [
+      {
+        "in_clock_s": 0.379,
+        "parquet_read_done_s": 0.13079,
+        "model_ready_s": 0.18289,
+        "encode_after_ready_s": 0.18778,
+        "filter_s": 0.00786,
+        "cpu_seconds": 4.084
+      },
+      {
+        "in_clock_s": 0.368,
+        "parquet_read_done_s": 0.12616,
+        "model_ready_s": 0.16995,
+        "encode_after_ready_s": 0.18967,
+        "filter_s": 0.00811,
+        "cpu_seconds": 4.103
+      },
+      {
+        "in_clock_s": 0.371,
+        "parquet_read_done_s": 0.12527,
+        "model_ready_s": 0.17824,
+        "encode_after_ready_s": 0.18395,
+        "filter_s": 0.00834,
+        "cpu_seconds": 4.101
+      }
+    ],
+    "median": {
+      "in_clock_s": 0.371,
+      "parquet_read_done_s": 0.126,
+      "model_ready_s": 0.178,
+      "encode_after_ready_s": 0.188,
+      "filter_s": 0.008,
+      "cpu_seconds": 4.101
+    }
+  },
+  "head": {
+    "commit": "55c2e35a07de3eb28ff3041da79761805131c311",
+    "launches": [
+      {
+        "in_clock_s": 0.389,
+        "parquet_read_done_s": 0.14475,
+        "model_ready_s": 0.14957,
+        "encode_after_ready_s": 0.23156,
+        "filter_s": 0.00751,
+        "cpu_seconds": 4.812
+      },
+      {
+        "in_clock_s": 0.362,
+        "parquet_read_done_s": 0.09994,
+        "model_ready_s": 0.12968,
+        "encode_after_ready_s": 0.22439,
+        "filter_s": 0.00752,
+        "cpu_seconds": 4.779
+      },
+      {
+        "in_clock_s": 0.356,
+        "parquet_read_done_s": 0.12517,
+        "model_ready_s": 0.12547,
+        "encode_after_ready_s": 0.22208,
+        "filter_s": 0.00864,
+        "cpu_seconds": 4.612
+      }
+    ],
+    "median": {
+      "in_clock_s": 0.362,
+      "parquet_read_done_s": 0.125,
+      "model_ready_s": 0.13,
+      "encode_after_ready_s": 0.224,
+      "filter_s": 0.008,
+      "cpu_seconds": 4.779
+    }
+  }
+}

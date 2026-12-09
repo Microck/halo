@@ -1,50 +1,106 @@
 {
-  "hardware": "NVIDIA H100 80GB HBM3",
-  "allocation": "One H100 container, 16 pinned CPUs. Each invocation used its own comparison output, scratch and model download directories.",
-  "execution_order": [
+  "hardware": "NVIDIA H100 PCIe",
+  "allocation": "One Brev H100 VM. Each pair ran the preceding encoder against stock, then this encoder against stock, in one container pinned to 16 CPUs, with its own comparison output, scratch and model download directories.",
+  "pairs": [
     {
-      "commit": "e9b5d588fcc95ebe24db1869ec2463f334e3b52e",
-      "stock_commit": "db5cca3f2f529557a50dc9c76d116469dfbbdb32",
-      "launches": [
-        "warm-up-head",
-        "warm-up-base",
-        "base-1",
-        "head-1",
-        "head-2",
-        "base-2",
-        "base-3",
-        "head-3",
-        "head-4",
-        "base-4",
-        "base-5",
-        "head-5"
-      ],
-      "result_sha256": "44bb252051f42af8a2a2483aa5f88f98ddae5f1fc405c5e133c8192484ad0401",
-      "stock_tokens_per_second": 3263179.8478493495,
-      "head_tokens_per_second": 194294907.90688136,
-      "gain": 59.54158733694511
+      "pair": 1,
+      "preceding": {
+        "comparison": "same-host-preceding-encoder.json",
+        "commit": "fa3366a861ae5bb47aebb15142b64d8e9eaea6c7",
+        "stock_commit": "db5cca3f2f529557a50dc9c76d116469dfbbdb32",
+        "launches": [
+          "warm-up-head",
+          "warm-up-base",
+          "base-1",
+          "head-1",
+          "head-2",
+          "base-2",
+          "base-3",
+          "head-3",
+          "head-4",
+          "base-4",
+          "base-5",
+          "head-5"
+        ],
+        "result_sha256": "3d016d552d284885ebdb12275f0d2f18bd6da97c3d02851899b59869835328c0",
+        "stock_tokens_per_second": 3854561.181495921,
+        "head_tokens_per_second": 281662690.88296354,
+        "gain": 73.07256977398728
+      },
+      "head": {
+        "comparison": "result.json",
+        "commit": "55c2e35a07de3eb28ff3041da79761805131c311",
+        "stock_commit": "db5cca3f2f529557a50dc9c76d116469dfbbdb32",
+        "launches": [
+          "warm-up-head",
+          "warm-up-base",
+          "base-1",
+          "head-1",
+          "head-2",
+          "base-2",
+          "base-3",
+          "head-3",
+          "head-4",
+          "base-4",
+          "base-5",
+          "head-5"
+        ],
+        "result_sha256": "404e9380632c2ce6f1298deaceca13b95382c3885a7a8a5d13597b84c0445bee",
+        "stock_tokens_per_second": 3856623.9267148203,
+        "head_tokens_per_second": 290159774.8932758,
+        "gain": 75.23673046867236
+      },
+      "head_over_preceding": 1.02961659486424
     },
     {
-      "commit": "b658892edd1aae7dc0d442b63cf383c5d91727a1",
-      "stock_commit": "db5cca3f2f529557a50dc9c76d116469dfbbdb32",
-      "launches": [
-        "warm-up-head",
-        "warm-up-base",
-        "base-1",
-        "head-1",
-        "head-2",
-        "base-2",
-        "base-3",
-        "head-3",
-        "head-4",
-        "base-4",
-        "base-5",
-        "head-5"
-      ],
-      "result_sha256": "674c5ddac385c7befc64e7fa53595896e5a0af6176035fe0a9d9cf3a8df6d295",
-      "stock_tokens_per_second": 3304765.4832240827,
-      "head_tokens_per_second": 211187816.8705635,
-      "gain": 63.90402524554681
+      "pair": 2,
+      "preceding": {
+        "comparison": "repeat-preceding-encoder.json",
+        "commit": "fa3366a861ae5bb47aebb15142b64d8e9eaea6c7",
+        "stock_commit": "db5cca3f2f529557a50dc9c76d116469dfbbdb32",
+        "launches": [
+          "warm-up-head",
+          "warm-up-base",
+          "base-1",
+          "head-1",
+          "head-2",
+          "base-2",
+          "base-3",
+          "head-3",
+          "head-4",
+          "base-4",
+          "base-5",
+          "head-5"
+        ],
+        "result_sha256": "252ec71be1488d37f3d8a13edc40da7ae62997db30706cba7d1f3ec66e68cb98",
+        "stock_tokens_per_second": 3883679.9408074575,
+        "head_tokens_per_second": 282054514.08968455,
+        "gain": 72.62558150737893
+      },
+      "head": {
+        "comparison": "repeat-result.json",
+        "commit": "55c2e35a07de3eb28ff3041da79761805131c311",
+        "stock_commit": "db5cca3f2f529557a50dc9c76d116469dfbbdb32",
+        "launches": [
+          "warm-up-head",
+          "warm-up-base",
+          "base-1",
+          "head-1",
+          "head-2",
+          "base-2",
+          "base-3",
+          "head-3",
+          "head-4",
+          "base-4",
+          "base-5",
+          "head-5"
+        ],
+        "result_sha256": "a3042e37a5365f4e0ed3db98e39f6e32df54bffe1534313b050e0fc8b7cbfd06",
+        "stock_tokens_per_second": 3857821.014180983,
+        "head_tokens_per_second": 290079379.60532236,
+        "gain": 75.19254484306508
+      },
+      "head_over_preceding": 1.0353451673970464
     }
   ]
 }
