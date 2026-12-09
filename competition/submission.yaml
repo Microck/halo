@@ -72,20 +72,20 @@ result:
   unit: text-tokens/s
   repeats: 5
   seed: null
-  baseline: 4312866.0
-  value: 220572093.8
+  baseline: 4333881.8
+  value: 255948429.9
   conditions: 'reference row nemotron-3.5-lightning-tokenization-cpu16 (scripts/benchmarks/reference/rows.yaml), CPU only,
     16 map workers on CPUs 0-15, a cold run of the whole sample per launch, one discarded warm-up launch per side, 5 interleaved
-    repeats per side, base db5cca3f2f529557a50dc9c76d116469dfbbdb32, gain 51.1428 (+5014.28%): the geometric mean of the speedups
+    repeats per side, base db5cca3f2f529557a50dc9c76d116469dfbbdb32, gain 59.0575 (+5805.75%): the geometric mean of the speedups
     of the 1 points both sides fit, a point within noise counted as 1.0 (none). Not measured: none. Checks passed on every
     repeat: inputs, batch_digests, cold_launches, whole_launch. Seconds from launch to exit, the median base/head and the
-    head''s warm-up launch: whole sample 46.5/22.6, 23.6. Seconds the head''s median saves in the clock and from launch to
-    exit: whole sample 23.8/23.9. The head''s warm-up launch in the clock over its measured median: whole sample 1.02. CPU
-    seconds in the clock per pinned CPU and second, the median base/head: whole sample 0.73/0.74 by process tree, -/- by cgroup.'
+    head''s warm-up launch: whole sample 46.5/22.4, 25.9. Seconds the head''s median saves in the clock and from launch to
+    exit: whole sample 23.7/24.1. The head''s warm-up launch in the clock over its measured median: whole sample 1.05. CPU
+    seconds in the clock per pinned CPU and second, the median base/head: whole sample 0.74/0.83 by process tree, -/- by cgroup.'
   points:
   - label: whole sample
-    baseline: 4312866.0
-    value: 220572093.8
+    baseline: 4333881.8
+    value: 255948429.9
 
 # ------------------------------------------------------------------------------------------------------------
 # 4. Optimization tracks                                                                         (opt-* only)
@@ -168,4 +168,4 @@ limitations: "Packed raw text only. The compiled Unicode classes apply only unde
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.
 # Every value under `extra` is a quoted string.
-extra: {model: "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16", reference_row: "nemotron-3.5-lightning-tokenization-cpu16", measured_commit: "12c40c903097d7ee8942f56f2e3fb255a0012dcc", gain: "51.143x"}
+extra: {model: "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16", reference_row: "nemotron-3.5-lightning-tokenization-cpu16", measured_commit: "4ed7ff842538599713780079ec6b2dce8e9f357e", gain: "59.058x"}

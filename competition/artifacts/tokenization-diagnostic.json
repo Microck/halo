@@ -1,17 +1,17 @@
 {
   "host": "CPU-only Modal container, kit preparation stages timed on CPUs 0-15, median of 3 cold launches",
-  "tokenize_s": 0.524,
-  "load_s": 0.108,
+  "tokenize_s": 0.464,
+  "load_s": 0.109,
   "total_tokens": 104641092,
   "stages": {
-    "load_tokenizer": 0.0049,
-    "load_input_dataset": 0.1034,
-    "parquet_read_strings": 0.0971,
-    "model_build": 0.1035,
-    "model_join": 0.0,
-    "encode_wall": 0.392,
-    "encode_cpu": 4.93,
+    "load_tokenizer": 0.0053,
+    "load_input_dataset": 0.1035,
+    "parquet_read_strings": 0.0986,
+    "model_build": 0.1081,
+    "model_join": 0.004,
+    "encode_wall": 0.3408,
+    "encode_cpu": 4.9,
     "unicode_page_loads": 0,
-    "_drop_rejected_rows": 0.0182
+    "_drop_rejected_rows": 0.004
   }
 }

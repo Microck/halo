@@ -2,7 +2,7 @@
   "mode": "default",
   "sweep": {
     "warm-up-head": {
-      "sha": "12c40c903097d7ee8942f56f2e3fb255a0012dcc",
+      "sha": "4ed7ff842538599713780079ec6b2dce8e9f357e",
       "env": {
         "OMP_NUM_THREADS": null,
         "RAYON_NUM_THREADS": null
@@ -23,14 +23,14 @@
       }
     },
     "head-1": {
-      "sha": "12c40c903097d7ee8942f56f2e3fb255a0012dcc",
+      "sha": "4ed7ff842538599713780079ec6b2dce8e9f357e",
       "env": {
         "OMP_NUM_THREADS": null,
         "RAYON_NUM_THREADS": null
       }
     },
     "head-2": {
-      "sha": "12c40c903097d7ee8942f56f2e3fb255a0012dcc",
+      "sha": "4ed7ff842538599713780079ec6b2dce8e9f357e",
       "env": {
         "OMP_NUM_THREADS": null,
         "RAYON_NUM_THREADS": null
@@ -51,14 +51,14 @@
       }
     },
     "head-3": {
-      "sha": "12c40c903097d7ee8942f56f2e3fb255a0012dcc",
+      "sha": "4ed7ff842538599713780079ec6b2dce8e9f357e",
       "env": {
         "OMP_NUM_THREADS": null,
         "RAYON_NUM_THREADS": null
       }
     },
     "head-4": {
-      "sha": "12c40c903097d7ee8942f56f2e3fb255a0012dcc",
+      "sha": "4ed7ff842538599713780079ec6b2dce8e9f357e",
       "env": {
         "OMP_NUM_THREADS": null,
         "RAYON_NUM_THREADS": null
@@ -79,7 +79,7 @@
       }
     },
     "head-5": {
-      "sha": "12c40c903097d7ee8942f56f2e3fb255a0012dcc",
+      "sha": "4ed7ff842538599713780079ec6b2dce8e9f357e",
       "env": {
         "OMP_NUM_THREADS": null,
         "RAYON_NUM_THREADS": null
@@ -88,7 +88,7 @@
   },
   "cold_rehearsal": {
     "cold-0": {
-      "sha": "12c40c903097d7ee8942f56f2e3fb255a0012dcc",
+      "sha": "4ed7ff842538599713780079ec6b2dce8e9f357e",
       "env": {
         "OMP_NUM_THREADS": null,
         "RAYON_NUM_THREADS": null
@@ -102,7 +102,7 @@
       }
     },
     "cold-2": {
-      "sha": "12c40c903097d7ee8942f56f2e3fb255a0012dcc",
+      "sha": "4ed7ff842538599713780079ec6b2dce8e9f357e",
       "env": {
         "OMP_NUM_THREADS": null,
         "RAYON_NUM_THREADS": null
