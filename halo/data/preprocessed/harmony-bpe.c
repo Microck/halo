@@ -281,15 +281,43 @@ static int emit_rest(const HarmonyTables *tables, WorkerCache *worker, const uns
     else memcpy(output, tail->ids, entry->count * sizeof(int));
     return entry->count;
   }
-  int word = n > 16 ? lookup_key(tables, text, n, key, h) : -1, count;
+  int word = n > 16 ? lookup_key(tables, text, n, key, h) : -1, count = -1;
+  SharedPiece *claimed = NULL;
   if (word >= 0) {
     output[0] = word;
     count = 1;
-  } else {
-    count = n;
+  } else if (n <= SHARED_BYTES) {
+    /* Probe a few slots. A claimed but unpublished slot is skipped, never waited on;
+     * missing a result only repeats the exact merge below. */
+    unsigned mask = (1u << SHARED_BITS) - 1, at = (h >> 11) & mask;
+    for (int probe = 0; probe < SHARED_PROBES; ++probe, at = (at + 1) & mask) {
+      SharedPiece *slot = &tables->shared[at];
+      uint32_t seen = atomic_load_explicit(&slot->state, memory_order_acquire);
+      if (seen == 2) {
+        if (slot->length == n && !memcmp(slot->bytes, text, n)) {
+          count = slot->count;
+          memcpy(output, slot->ids, count * sizeof(int));
+          break;
+        }
+      } else if (seen == 0) {
+        uint32_t empty = 0;
+        if (atomic_compare_exchange_strong_explicit(&slot->state, &empty, 1, memory_order_relaxed, memory_order_relaxed))
+          claimed = slot;
+        break;
+      }
+    }
+  }
+  if (count < 0) {
     for (int i = 0; i < n; i++)
       output[i] = tables->byte_ids[text[i]];
-    count = n <= 64 ? merge_short(tables, output, count) : merge_long(tables, output, count);
+    count = n <= 64 ? merge_short(tables, output, n) : merge_long(tables, output, n);
+    if (claimed) {
+      claimed->length = n;
+      claimed->count = count;
+      memcpy(claimed->bytes, text, n);
+      if (count <= SHARED_IDS) memcpy(claimed->ids, output, count * sizeof(int));
+      atomic_store_explicit(&claimed->state, count <= SHARED_IDS ? 2 : 3, memory_order_release);
+    }
   }
   if (n <= 22 && count <= 8) {
     entry->key = key;
@@ -419,87 +447,291 @@ static int ascii_end(const unsigned char *s, int n) {
   return last_newline ? last_newline : i - (i < n && i > 1);
 }
 
-/* Scan up to BATCH complete ASCII pieces, prefetching each one's vocabulary slot,
- * then resolve them in order. Table reads overlap the scan instead of stalling it. */
-enum { BATCH = 64 };
-static int resolve(const HarmonyTables *tables, WorkerCache *worker, const unsigned char *text, const int *starts,
-                   const int *sizes, const unsigned *slots, int count, int *out) {
+/* Regex piece starts of a 64-byte ASCII window, computed from byte-class masks
+ * (bit k describes s[k]) instead of one piece at a time. The window starts at a
+ * piece boundary, so the regex sees nothing before s[0]. On ASCII text the
+ * Harmony pattern reduces to these rules:
+ *   - letters: a piece starts at each letter run and at each lowercase-to-uppercase
+ *     step inside one; it takes one space or tab, or one lone punctuation byte that
+ *     no space joins, from just before the run; an apostrophe contraction
+ *     ('s 't 'm 'd 're 've 'll, any case) right after the run belongs to it;
+ *   - digits: groups of three from the start of each run;
+ *   - punctuation: a run starts a piece, joined by one space before it, and keeps
+ *     the newlines and slashes that directly follow it;
+ *   - whitespace: a run starts a piece, which ends after its last newline; a
+ *     trailing run of blanks before other text leaves its last blank to the next
+ *     piece.
+ * ascii_end is the scalar statement of the same rules and stays as the fallback. */
+static inline unsigned movemask(__m128i v) { return (unsigned)_mm_movemask_epi8(v); }
+static inline __m128i below(__m128i x, char first, char count) {
+  return _mm_cmplt_epi8(_mm_add_epi8(x, _mm_set1_epi8((char)(0x80 - first))), _mm_set1_epi8((char)(-128 + count)));
+}
+/* Positions in run reachable from seeds by moving up through run. */
+static inline uint64_t reach(uint64_t seeds, uint64_t run) {
+  uint64_t starts = run & ~(run << 1) & ~seeds, gaps = run & ~seeds;
+  return run & ~(((gaps + starts) ^ gaps) & gaps);
+}
+/* The final piece starts of the text s[0, span), span <= 64, with 64 readable
+ * bytes at s; `last` when the span ends there. Classification stops at the first
+ * non-ASCII byte. Bit 0 is always set. *stop receives where the last final piece
+ * ends: the span end when nothing is left undecided, otherwise the last returned
+ * start, which may be 0 when no piece in the window is final. */
+static uint64_t piece_starts(const unsigned char *s, int span, int last, int *stop) {
+  uint64_t letter = 0, lower = 0, digit = 0, space = 0, newline = 0, blank = 0, high = 0;
+  for (int k = 0; k < 4; ++k) {
+    __m128i x = _mm_loadu_si128((const __m128i *)(s + 16 * k));
+    __m128i b = _mm_cmpeq_epi8(x, _mm_set1_epi8(' '));
+    int at = 16 * k;
+    letter |= (uint64_t)movemask(below(_mm_or_si128(x, _mm_set1_epi8(0x20)), 'a', 26)) << at;
+    lower |= (uint64_t)movemask(_mm_slli_epi16(x, 2)) << at;
+    digit |= (uint64_t)movemask(below(x, '0', 10)) << at;
+    blank |= (uint64_t)movemask(b) << at;
+    space |= (uint64_t)movemask(_mm_or_si128(b, below(x, 9, 5))) << at;
+    newline |= (uint64_t)movemask(_mm_or_si128(_mm_cmpeq_epi8(x, _mm_set1_epi8('\n')), _mm_cmpeq_epi8(x, _mm_set1_epi8('\r')))) << at;
+    high |= (uint64_t)movemask(x) << at;
+  }
+  high &= span == 64 ? ~UINT64_C(0) : (UINT64_C(1) << span) - 1;
+  int n = high ? __builtin_ctzll(high) : span, final = last && !high;
+  uint64_t valid = n == 64 ? ~UINT64_C(0) : (UINT64_C(1) << n) - 1;
+  letter &= valid, digit &= valid, space &= valid, newline &= valid, blank &= valid;
+  lower &= letter;
+  uint64_t upper = letter & ~lower, punct = valid & ~(letter | digit | space), blanks = space & ~newline;
+  /* Newlines and slashes right after a punctuation run belong to its piece. */
+  uint64_t kept = 0, seeds = newline & (punct << 1);
+  if (seeds) {
+    uint64_t slash = 0;
+    for (int k = 0; k < 4; ++k)
+      slash |= (uint64_t)movemask(_mm_cmpeq_epi8(_mm_loadu_si128((const __m128i *)(s + 16 * k)), _mm_set1_epi8('/'))) << 16 * k;
+    kept = reach(seeds, newline | (slash & valid));
+  }
+  uint64_t marks = punct & ~kept, white = space & ~kept;
+  uint64_t starts = 1;
+  /* A punctuation run starts a piece unless a space before it joins it. Such a
+   * one-byte run before letters is their prefix, as is a blank. */
+  uint64_t lone = marks & ~(marks << 1) & ~(blank << 1);
+  uint64_t core = letter & ~(letter << 1);
+  uint64_t prefix = (core >> 1) & (blanks | lone);
+  starts |= lone | prefix | (core & ~(prefix << 1)) | (upper & (lower << 1));
+  for (uint64_t group = digit & ~(digit << 1), three = digit & (digit << 1) & (digit << 2); group;
+       group = (group << 3) & three)
+    starts |= group;
+  /* Whitespace: each run starts a piece; so does the blank run after its last
+   * newline, and the last blank before other text. */
+  starts |= white & ~(white << 1);
+  starts |= blanks & ((valid & ~space) >> 1) & (blanks << 1);
+  for (uint64_t after = blanks & ((newline & white) << 1); after; after &= after - 1) {
+    int t = __builtin_ctzll(after);
+    uint64_t rest = ~blanks >> t;
+    int end = rest ? t + __builtin_ctzll(rest) : 64;
+    if (end >= 64 || !(newline >> end & 1))
+      starts |= UINT64_C(1) << t;
+  }
+  /* An apostrophe right after a contraction follows no word, so it starts the
+   * next piece instead: contractions are taken in order. */
+  for (uint64_t apostrophe = punct & (letter << 1) & (letter >> 1), after = 64; apostrophe; apostrophe &= apostrophe - 1) {
+    int e = __builtin_ctzll(apostrophe), f = 0;
+    if (s[e] == '\'' && e != (int)after) {
+      unsigned a = s[e + 1] | 32u;
+      if (a == 's' || a == 't' || a == 'm' || a == 'd')
+        f = e + 2;
+      else if (e + 2 < n && letter >> (e + 2) & 1) {
+        unsigned b = s[e + 2] | 32u;
+        if (((a == 'r' || a == 'v') && b == 'e') || (a == 'l' && b == 'l'))
+          f = e + 3;
+      }
+    }
+    if (f) {
+      starts &= ~(((UINT64_C(1) << (f - e)) - 1) << e);
+      if (f < 64)
+        starts |= UINT64_C(1) << f;
+      after = f;
+    }
+  }
+  starts = (starts & valid) | 1;
+  if (final) {
+    *stop = n;
+    return starts;
+  }
+  /* Past n the text is unknown. A start at or below n - 3 cannot change, except
+   * inside the whitespace or punctuation piece that reaches n. */
+  int top = n - 1, cut = n - 3;
+  if (top >= 0) {
+    uint64_t upto = top == 63 ? ~UINT64_C(0) : (UINT64_C(2) << top) - 1;
+    if (white >> top & 1) {
+      uint64_t gap = ~white & upto;
+      int run = gap ? 64 - __builtin_clzll(gap) : 0;
+      if (run < cut)
+        cut = run;
+    } else if ((marks | kept) >> top & 1) {
+      int run = 63 - __builtin_clzll(starts & upto);
+      if (run < cut)
+        cut = run;
+    }
+  }
+  starts &= cut <= 0 ? 1 : cut >= 63 ? ~UINT64_C(0) : (UINT64_C(2) << cut) - 1;
+  *stop = 63 - __builtin_clzll(starts);
+  return starts;
+}
+
+/* Complete ASCII pieces wait in a batch so that their table reads overlap the
+ * scan: queue_piece settles one- and two-byte pieces at once and starts the probe
+ * of longer ones, and resolve finishes the probes and writes tokens in order. */
+enum { BATCH = 128 };
+/* ids[i] is the token of a one-token piece or one of these markers. */
+enum { REST = -1, SHORT_PROBE = -2, MEDIUM_PROBE = -3, TWO_BYTES = -4 };
+typedef struct {
+  int starts[BATCH], sizes[BATCH], ids[BATCH], probes[BATCH], count, waiting;
+  unsigned slots[BATCH];
+  uint64_t keys[BATCH];
+} Batch;
+/* Table fields the hot loop reads, copied once so that stores into the batch
+ * cannot force reloads. */
+typedef struct {
+  const ShortSlot *shorts;
+  const MediumSlot *mediums;
+  const int *byte_ids, *two_byte_ids;
+  unsigned short_mask, medium_mask;
+} Tables;
+/* Queue the n-byte piece at text + pos. first8 holds its first eight bytes, or
+ * all of them followed by anything when it is shorter. */
+static inline void queue_piece(const Tables *t, const unsigned char *text, int pos, int n, uint64_t first8, Batch *batch) {
+  int i = batch->count++;
+  batch->starts[i] = pos;
+  batch->sizes[i] = n;
+  if (n == 1) {
+    batch->ids[i] = t->byte_ids[first8 & 255];
+    return;
+  }
+  if (n == 2) {
+    int word = t->two_byte_ids[((first8 & 255) << 8) | (first8 >> 8 & 255)];
+    batch->ids[i] = word ? word - 1 : TWO_BYTES;
+    return;
+  }
+  batch->probes[batch->waiting++] = i;
+  if (n <= 8) {
+    uint64_t key = first8 & (~UINT64_C(0) >> (64 - 8 * n));
+    batch->keys[i] = key;
+    batch->slots[i] = short_hash(key, n) & t->short_mask;
+    batch->ids[i] = SHORT_PROBE;
+    __builtin_prefetch(&t->shorts[batch->slots[i]]);
+  } else if (n <= 16) {
+    uint64_t tail;
+    memcpy(&tail, text + pos + n - 8, 8);
+    batch->slots[i] = medium_hash(first8, tail, n) & t->medium_mask;
+    batch->ids[i] = MEDIUM_PROBE;
+    __builtin_prefetch(&t->mediums[batch->slots[i]]);
+  } else {
+    batch->ids[i] = REST;
+  }
+}
+/* The single vocabulary token of a queued 3-16 byte piece, or REST. */
+static inline int probe(const Tables *tables, const unsigned char *text, const Batch *batch, int i) {
+  int n = batch->sizes[i];
+  unsigned at = batch->slots[i];
+  if (batch->ids[i] == SHORT_PROBE) {
+    uint64_t key = batch->keys[i];
+    for (;; at = (at + 1) & tables->short_mask) {
+      const ShortSlot *slot = &tables->shorts[at];
+      if (!slot->entry) return REST;
+      if (slot->key == key && slot->size == n) return slot->entry - 1;
+    }
+  }
+  const unsigned char *p = text + batch->starts[i];
+  uint64_t head, tail;
+  memcpy(&head, p, 8);
+  memcpy(&tail, p + n - 8, 8);
+  for (;; at = (at + 1) & tables->medium_mask) {
+    const MediumSlot *slot = &tables->mediums[at];
+    if (!slot->entry) return REST;
+    if (slot->head == head && slot->tail == tail && slot->size == n) return slot->entry - 1;
+  }
+}
+/* Finish the probes, prefetching the result caches of pieces that are not one
+ * token, then write the batch in order. */
+static int resolve(const HarmonyTables *tables, const Tables *t, WorkerCache *worker, const unsigned char *text, Batch *batch,
+                   int *out) {
+  for (int k = 0; k < batch->waiting; ++k) {
+    int i = batch->probes[k];
+    if (batch->ids[i] != REST)
+      batch->ids[i] = probe(t, text, batch, i);
+    if (batch->ids[i] == REST) {
+      const unsigned char *p = text + batch->starts[i];
+      int n = batch->sizes[i];
+      unsigned h = word_hash(word_key(p, n), n);
+      __builtin_prefetch(&worker->cache[h & 16383]);
+      if (n > 8) __builtin_prefetch(&worker->tails[h & 16383]);
+      __builtin_prefetch(&tables->shared[(h >> 11) & ((1u << SHARED_BITS) - 1)]);
+    }
+  }
   int used = 0;
-  for (int i = 0; i < count; ++i) {
-    const unsigned char *p = text + starts[i];
-    int n = sizes[i];
-    if (n == 1) {
-      out[used++] = tables->byte_ids[p[0]];
+  for (int i = 0; i < batch->count; ++i) {
+    int id = batch->ids[i];
+    if (id >= 0) {
+      out[used++] = id;
       continue;
     }
-    if (n == 2) {
-      int word = tables->two_byte_ids[((unsigned)p[0] << 8) | p[1]];
-      if (word) out[used++] = word - 1;
-      else {
-        out[used++] = tables->byte_ids[p[0]];
-        out[used++] = tables->byte_ids[p[1]];
-      }
+    const unsigned char *p = text + batch->starts[i];
+    if (id == TWO_BYTES) {
+      out[used++] = t->byte_ids[p[0]];
+      out[used++] = t->byte_ids[p[1]];
       continue;
     }
-    if (n <= 8) {
-      uint64_t key = load_short(p, n);
-      for (unsigned at = slots[i];; at = (at + 1) & tables->short_mask) {
-        const ShortSlot *slot = &tables->shorts[at];
-        if (!slot->entry) break;
-        if (slot->key == key && slot->size == n) {
-          out[used++] = slot->entry - 1;
-          goto next;
-        }
-      }
-    } else if (n <= 16) {
-      uint64_t head, tail;
-      memcpy(&head, p, 8);
-      memcpy(&tail, p + n - 8, 8);
-      for (unsigned at = slots[i];; at = (at + 1) & tables->medium_mask) {
-        const MediumSlot *slot = &tables->mediums[at];
-        if (!slot->entry) break;
-        if (slot->head == head && slot->tail == tail && slot->size == n) {
-          out[used++] = slot->entry - 1;
-          goto next;
-        }
-      }
-    }
-    int tokens = emit_rest(tables, worker, p, n, out + used);
+    int tokens = emit_rest(tables, worker, p, batch->sizes[i], out + used);
     if (tokens < 0) return tokens;
     used += tokens;
-  next:;
   }
+  batch->count = batch->waiting = 0;
   return used;
 }
 static int encode_span(const HarmonyTables *tables, WorkerCache *worker, const unsigned char *text, int size, int *out, Character *chars) {
   int used = 0, pos = 0;
-  int starts[BATCH], sizes[BATCH];
-  unsigned slots[BATCH];
+  const Tables t = {tables->shorts, tables->mediums, tables->byte_ids, tables->two_byte_ids, tables->short_mask, tables->medium_mask};
+  Batch batch;
+  batch.count = batch.waiting = 0;
   while (pos < size) {
-    int batch = 0, n;
-    while (batch < BATCH && pos < size && (n = ascii_end(text + pos, size - pos))) {
-      const unsigned char *p = text + pos;
-      if (n >= 3 && n <= 8) {
-        slots[batch] = short_hash(load_short(p, n), n) & tables->short_mask;
-        __builtin_prefetch(&tables->shorts[slots[batch]]);
-      } else if (n > 8 && n <= 16) {
-        uint64_t head, tail;
-        memcpy(&head, p, 8);
-        memcpy(&tail, p + n - 8, 8);
-        slots[batch] = medium_hash(head, tail, n) & tables->medium_mask;
-        __builtin_prefetch(&tables->mediums[slots[batch]]);
+    while (batch.count <= BATCH - 64 && pos < size) {
+      /* Final pieces of the next 64 bytes from their class masks; a window that
+       * decides nothing falls back to one scalar piece. Keys of pieces that end
+       * in the window load eight bytes from it, so 72 bytes must be readable. */
+      unsigned char copy[80];
+      const unsigned char *s = text + pos;
+      int left = size - pos, stop;
+      if (left < 72 && ((uintptr_t)s & 4095) > 4096 - 72) {
+        memset(copy, 0, sizeof copy);
+        memcpy(copy, s, left);
+        s = copy;
       }
-      starts[batch] = pos;
-      sizes[batch++] = n;
+      uint64_t found = s[0] < 128 ? piece_starts(s, left < 64 ? left : 64, left <= 64, &stop) : (stop = 0);
+      if (stop) {
+        int at = 0;
+        for (uint64_t rest = found & (found - 1); rest; rest &= rest - 1) {
+          int next = __builtin_ctzll(rest);
+          uint64_t first8;
+          memcpy(&first8, s + at, 8);
+          queue_piece(&t, text, pos + at, next - at, first8, &batch);
+          at = next;
+        }
+        if (stop > at) {
+          uint64_t first8;
+          memcpy(&first8, s + at, 8);
+          queue_piece(&t, text, pos + at, stop - at, first8, &batch);
+        }
+        pos += stop;
+        continue;
+      }
+      int n = ascii_end(text + pos, left);
+      if (!n)
+        break;
+      queue_piece(&t, text, pos, n, load_short(text + pos, n < 8 ? n : 8), &batch);
       pos += n;
     }
-    if (batch) {
-      int tokens = resolve(tables, worker, text, starts, sizes, slots, batch, out + used);
+    if (batch.count) {
+      int tokens = resolve(tables, &t, worker, text, &batch, out + used);
       if (tokens < 0) return tokens;
       used += tokens;
       continue;
     }
-    int count;
+    int count, n;
     {
       /* A space between an ASCII alphanumeric and an ASCII letter starts
        * a new regex piece, including after a run of non-ASCII input. */

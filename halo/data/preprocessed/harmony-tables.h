@@ -39,6 +39,15 @@ typedef struct {
   const unsigned char *text;
   int size, id;
 } Marker;
+/* One write-once BPE result shared by every worker of a launch. A worker claims an
+ * empty slot (state 0 to 1), fills it and publishes it with release order (state 2);
+ * state 3 marks a claimed slot whose result does not fit. */
+enum { SHARED_BITS = 21, SHARED_BYTES = 22, SHARED_IDS = 8, SHARED_PROBES = 4 };
+typedef struct {
+  _Atomic uint32_t state;
+  unsigned char length, count, bytes[SHARED_BYTES];
+  int32_t ids[SHARED_IDS];
+} __attribute__((aligned(64))) SharedPiece;
 typedef struct {
   const Marker *markers;
   int num_markers;
@@ -57,6 +66,7 @@ typedef struct {
   unsigned word_mask, pair_mask;
   RankBlock *common_blocks;
   int *common_ranks;
+  SharedPiece *shared;
   bool popcnt;
   int byte_ids[256], two_byte_ids[65536], low_pair_ranks[256][256];
 } HarmonyTables;

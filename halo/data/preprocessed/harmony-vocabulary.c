@@ -61,6 +61,7 @@ static bool read_number(Cursor *c, unsigned limit, unsigned *value) {
   return true;
 }
 void release_tables(HarmonyTables *tables) {
+  big_free(tables->shared);
   big_free(tables->common_blocks);
   big_free(tables->common_ranks);
   big_free(tables->words);
@@ -425,6 +426,10 @@ done:
 HarmonyTables *create_tables(const unsigned char *symbols, size_t vocab_size, int total,
                              const unsigned char *merges, size_t length, int workers) {
   HarmonyTables *tables = big_zalloc(sizeof(*tables));
+  if (tables && !(tables->shared = big_zalloc(((size_t)1 << SHARED_BITS) * sizeof(SharedPiece)))) {
+    big_free(tables);
+    return NULL;
+  }
   if (tables && setup(tables, symbols, vocab_size, total, merges, length, workers)) {
     release_tables(tables);
     return NULL;
