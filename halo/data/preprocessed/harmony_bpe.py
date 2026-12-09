@@ -129,12 +129,30 @@ class PackedHarmonyBPE:
         return cls(path, model, load_hf)
 
 
+_MERGES = re.compile(rb'"merges"\s*:\s*(\[)')
+
+
+def _merges_section(state):
+    """The leftmost match of _MERGES in state, as _MERGES.search(state) finds it.
+
+    Every match starts with the literal key, and bytes.find reaches each
+    candidate several times faster than the regex scanner. Both hold the GIL,
+    which the dataset read on the main thread is waiting for."""
+    at = state.find(b'"merges"')
+    while at >= 0:
+        match = _MERGES.match(state, at)
+        if match:
+            return match
+        at = state.find(b'"merges"', at + 1)
+    return None
+
+
 def _read_supported_model(path, settings, configured_eos, workers):
     state = (path / "tokenizer.json").read_bytes()
     # The fast-tokenizer serializer writes the merge pairs as its final array.
     # Only metadata needs Python objects. The native reader consumes both
     # complete collections and verifies the vocabulary IDs and merge order.
-    section = re.search(rb'"merges"\s*:\s*(\[)', state)
+    section = _merges_section(state)
     if section is None:
         return None
     start, stop = section.start(1), state.rfind(b"]") + 1
