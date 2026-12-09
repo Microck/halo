@@ -227,7 +227,7 @@ def _read_model(path, settings, configured_eos):
         parts // 2,
         ids.ctypes.data,
         len(ids),
-        min(4, len(os.sched_getaffinity(0))),
+        min(16, len(os.sched_getaffinity(0))),
     )
     if not address:
         return None

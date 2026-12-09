@@ -105,26 +105,45 @@ static int merge_long(const GemmaModel *model, int *ids, int n) {
   return write;
 }
 
-/* Two overlapping loads cover every byte of a short span. Length plus the
- * two words are an exact key, including for embedded NULs. */
 static ShortEntry *short_slot(SpanCache *spans, const unsigned char *s, int n, uint64_t *a,
                               uint64_t *b) {
-  *a = *b = 0;
-  if (n >= 8) {
-    memcpy(a, s, 8);
-    memcpy(b, s + n - 8, 8);
-  } else if (n >= 4) {
-    memcpy(a, s, 4);
-    memcpy(b, s + n - 4, 4);
-  } else {
-    *a = s[0];
-    *b = s[n - 1];
-    if (n == 3)
-      *a |= (unsigned)s[1] << 8;
+  span_words(s, n, a, b);
+  return &spans->brief[span_hash(*a, *b, n) >> 49];
+}
+/* Shared multi-token results, keyed exactly like short spans. */
+static int find_multi(const GemmaModel *model, uint64_t a, uint64_t b, int n, int *out) {
+  uint64_t slot = span_hash(a, b, n);
+  for (int probe = 0; probe < MULTI_PROBES; probe++, slot++) {
+    MultiEntry *e = &model->multi[slot & model->multi_mask];
+    uint32_t meta = atomic_load_explicit(&e->meta, memory_order_acquire);
+    if (!meta)
+      return 0;
+    if (meta != MULTI_BUSY && (int)(meta >> 8) == n && e->first == a && e->last == b) {
+      int count = meta & 255;
+      memcpy(out, e->ids, count * sizeof(int));
+      return count;
+    }
   }
-  uint64_t h = (*a ^ ((uint64_t)n << 56)) * UINT64_C(0x9e3779b97f4a7c15) +
-               *b * UINT64_C(0xbf58476d1ce4e5b9);
-  return &spans->brief[(h ^ (h >> 32)) >> 49];
+  return 0;
+}
+static void store_multi(const GemmaModel *model, uint64_t a, uint64_t b, int n, const int *ids,
+                        int count) {
+  uint64_t slot = span_hash(a, b, n);
+  for (int probe = 0; probe < MULTI_PROBES; probe++, slot++) {
+    MultiEntry *e = &model->multi[slot & model->multi_mask];
+    uint32_t empty = 0;
+    if (atomic_compare_exchange_strong_explicit(&e->meta, &empty, MULTI_BUSY,
+                                                memory_order_acquire, memory_order_relaxed)) {
+      e->first = a;
+      e->last = b;
+      memcpy(e->ids, ids, count * sizeof(int));
+      atomic_store_explicit(&e->meta, ((uint32_t)n << 8) | (uint32_t)count, memory_order_release);
+      return;
+    }
+    /* Another worker may have published this span already. */
+    if (empty != MULTI_BUSY && (int)(empty >> 8) == n && e->first == a && e->last == b)
+      return;
+  }
 }
 static int merge_span(const GemmaModel *model, const unsigned char *s, int n,
                       int *out) {
@@ -244,18 +263,26 @@ static int emit(const GemmaModel *model, SpanCache *spans, const unsigned char *
   /* A complete span may equal a vocabulary entry even when ignore_merges
    * is false. Reuse that ID only after an actual BPE encoding of precisely
    * these normalized bytes has produced it on this model. */
-  int word = n <= 64 ? lookup(model, s, n) : -1;
-  int count;
-  if (word >= 0 &&
-      atomic_load_explicit(&model->verified[word], memory_order_relaxed)) {
-    out[0] = word;
+  PieceEntry *word = n <= 64 ? find_piece(model, s, n) : NULL;
+  int count = 0;
+  if (word && atomic_load_explicit(&word->verified, memory_order_relaxed)) {
+    out[0] = word->id;
     count = 1;
   } else {
-    count = merge_span(model, s, n, out);
-    if (count < 0)
-      return -1;
-    if (count == 1 && word == out[0])
-      atomic_store_explicit(&model->verified[word], 1, memory_order_relaxed);
+    if (n <= 16) {
+      if (!brief)
+        span_words(s, n, &first, &last);
+      count = find_multi(model, first, last, n, out);
+    }
+    if (!count) {
+      count = merge_span(model, s, n, out);
+      if (count < 0)
+        return -1;
+      if (count == 1 && word && (int)word->id == out[0])
+        atomic_store_explicit(&word->verified, 1, memory_order_relaxed);
+      else if (count > 1 && count <= 3 && n <= 16)
+        store_multi(model, first, last, n, out, count);
+    }
   }
   if (tiny && count <= 2) {
     tiny->key = key;
