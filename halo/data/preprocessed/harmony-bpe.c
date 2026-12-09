@@ -160,6 +160,74 @@ static int merge_short(const HarmonyTables *tables, int *ids, int count) {
   }
   return count;
 }
+/* Exact BPE for long pieces in O(n log n), as Hugging Face merges a word: a
+ * min-heap of candidate pairs ordered by rank, then position, so equal ranks
+ * merge left to right. An entry is stale once either side changed. Symbols
+ * form a linked list; a merged right side is marked removed. Returns the
+ * token count, or -1 without scratch memory, which sends the row to Hugging Face. */
+typedef struct { int rank, pos, left, right; } Candidate;
+static bool before(Candidate a, Candidate b) { return a.rank < b.rank || (a.rank == b.rank && a.pos < b.pos); }
+static void push(Candidate *heap, int *size, Candidate item) {
+  int at = (*size)++;
+  while (at && before(item, heap[(at - 1) / 2])) {
+    heap[at] = heap[(at - 1) / 2];
+    at = (at - 1) / 2;
+  }
+  heap[at] = item;
+}
+static Candidate pop(Candidate *heap, int *size) {
+  Candidate top = heap[0], last = heap[--*size];
+  int at = 0;
+  for (;;) {
+    int child = 2 * at + 1;
+    if (child >= *size) break;
+    if (child + 1 < *size && before(heap[child + 1], heap[child])) ++child;
+    if (!before(heap[child], last)) break;
+    heap[at] = heap[child];
+    at = child;
+  }
+  if (*size) heap[at] = last;
+  return top;
+}
+static void offer(const HarmonyTables *tables, Candidate *heap, int *size, const int *ids, int pos, int next) {
+  int rank = rank_of(tables, ids[pos], ids[next]);
+  if (rank != INT_MAX) push(heap, size, (Candidate){rank, pos, ids[pos], ids[next]});
+}
+static int merge_long(const HarmonyTables *tables, int *ids, int count) {
+  /* Each merge adds at most two candidates, so 3 * count bounds the heap. */
+  int *next = malloc((size_t)count * sizeof(int));
+  int *prev = malloc((size_t)count * sizeof(int));
+  Candidate *heap = malloc((size_t)3 * count * sizeof(Candidate));
+  if (!next || !prev || !heap) {
+    free(next);
+    free(prev);
+    free(heap);
+    return -1;
+  }
+  int size = 0;
+  for (int i = 0; i < count; ++i) {
+    prev[i] = i - 1;
+    next[i] = i + 1 < count ? i + 1 : -1;
+  }
+  for (int i = 0; i + 1 < count; ++i) offer(tables, heap, &size, ids, i, i + 1);
+  while (size) {
+    Candidate c = pop(heap, &size);
+    int right = next[c.pos];
+    if (ids[c.pos] != c.left || right < 0 || ids[right] != c.right) continue;
+    ids[c.pos] = tables->merge_outputs[c.rank];
+    ids[right] = -1;
+    next[c.pos] = next[right];
+    if (next[right] >= 0) prev[next[right]] = c.pos;
+    if (prev[c.pos] >= 0) offer(tables, heap, &size, ids, prev[c.pos], c.pos);
+    if (next[c.pos] >= 0) offer(tables, heap, &size, ids, c.pos, next[c.pos]);
+  }
+  int used = 0;
+  for (int i = 0; i >= 0; i = next[i]) ids[used++] = ids[i];
+  free(next);
+  free(prev);
+  free(heap);
+  return used;
+}
 /* Each thread has a bounded cache; hash collisions evict entries, never stand
  * in for byte equality. */
 typedef struct {
@@ -221,38 +289,7 @@ static int emit_rest(const HarmonyTables *tables, WorkerCache *worker, const uns
     count = n;
     for (int i = 0; i < n; i++)
       output[i] = tables->byte_ids[text[i]];
-    if (n <= 256) count = merge_short(tables, output, count);
-    while (n > 256 && count > 1) {
-      int best = INT_MAX, index = -1;
-      for (int i = 1; i < count; i++) {
-        int rank = rank_of(tables, output[i - 1], output[i]);
-        if (rank < best) {
-          best = rank;
-          index = i;
-        }
-      }
-      if (index < 0)
-        break;
-      int merged = tables->merge_outputs[best];
-      if (tables->first_use[merged] > best) {
-        /* The first rank consuming the new token makes newly formed pairs
-         * strictly later than this rank. Merge equal-ranked pairs left to right. */
-        int left = output[index - 1], right = output[index];
-        int write = index - 1;
-        for (int read = write; read < count;) {
-          if (read + 1 < count && output[read] == left && output[read + 1] == right) {
-            output[write++] = merged;
-            read += 2;
-          } else {
-            output[write++] = output[read++];
-          }
-        }
-        count = write;
-      } else {
-        output[index - 1] = merged;
-        memmove(output + index, output + index + 1, (--count - index) * sizeof(int));
-      }
-    }
+    count = n <= 64 ? merge_short(tables, output, count) : merge_long(tables, output, count);
   }
   if (n <= 22 && count <= 8) {
     entry->key = key;
@@ -427,7 +464,9 @@ static int resolve(const HarmonyTables *tables, WorkerCache *worker, const unsig
         }
       }
     }
-    used += emit_rest(tables, worker, p, n, out + used);
+    int tokens = emit_rest(tables, worker, p, n, out + used);
+    if (tokens < 0) return tokens;
+    used += tokens;
   next:;
   }
   return used;
@@ -455,7 +494,9 @@ static int encode_span(const HarmonyTables *tables, WorkerCache *worker, const u
       pos += n;
     }
     if (batch) {
-      used += resolve(tables, worker, text, starts, sizes, slots, batch, out + used);
+      int tokens = resolve(tables, worker, text, starts, sizes, slots, batch, out + used);
+      if (tokens < 0) return tokens;
+      used += tokens;
       continue;
     }
     int count;

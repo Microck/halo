@@ -67,7 +67,6 @@ void release_tables(HarmonyTables *tables) {
   big_free(tables->shorts);
   big_free(tables->mediums);
   big_free(tables->pair_index);
-  big_free(tables->first_use);
   big_free(tables->merge_outputs);
   free((void *)tables->vocab_bytes);
   free((void *)tables->vocab_offsets);
@@ -247,13 +246,6 @@ static void insert_vocab(HarmonyTables *tables, const unsigned char *s, int leng
   }
 }
 
-static void atomic_min(int32_t *slot, int32_t value) {
-  int32_t seen = __atomic_load_n(slot, __ATOMIC_RELAXED);
-  while (value < seen &&
-         !__atomic_compare_exchange_n(slot, &seen, value, false, __ATOMIC_RELAXED, __ATOMIC_RELAXED)) {
-  }
-}
-
 /* Read one collection in parallel ranges, or serially when they do not stitch.
  * Vocabulary ranges hold decoded bytes; merge ranges hold one pair buffer. */
 static int read_collection(const HarmonyTables *tables, const int16_t *alphabet, Range *ranges, int workers,
@@ -309,11 +301,10 @@ static int setup(HarmonyTables *tables, const unsigned char *symbols, size_t voc
   tables->vocab_bytes = raw;
   tables->vocab_offsets = ends;
   tables->common_blocks = big_zalloc(COMMON_LIMIT * BLOCKS_PER_ROW * sizeof(*tables->common_blocks));
-  tables->first_use = big_zalloc((size_t)total * sizeof(*tables->first_use));
   Range *ranges = calloc((size_t)workers, sizeof(*ranges));
   int count, status = -1;
   if (!tables->shorts || !tables->mediums || !tables->words || !raw || !ends || !tables->common_blocks ||
-      !tables->first_use || !ranges)
+      !ranges)
     goto done;
 
   /* Vocabulary: every ID below `total` appears once, in order, and nothing follows the object. */
@@ -376,19 +367,14 @@ static int setup(HarmonyTables *tables, const unsigned char *symbols, size_t voc
 
   /* Reserve ranks only for existing pairs. One word marks which of the
    * 64 right-hand IDs exist in each block. */
-  #pragma omp parallel num_threads(count)
-  {
-    #pragma omp for schedule(static)
-    for (int i = 0; i < total; ++i) tables->first_use[i] = INT_MAX;
-    #pragma omp for schedule(static, 1)
-    for (int t = 0; t < count; ++t) {
-      const Range *r = &ranges[t];
-      for (int k = 0; k < r->count; ++k) {
-        unsigned left = (unsigned)r->items[3 * k], right = (unsigned)r->items[3 * k + 1], ids = left | right;
-        tables->merge_outputs[r->first + k] = r->items[3 * k + 2];
-        if (ids >= 256 && ids < COMMON_LIMIT)
-          __atomic_fetch_or(&rank_block(tables, left, right)->present, UINT64_C(1) << (right & 63), __ATOMIC_RELAXED);
-      }
+  #pragma omp parallel for num_threads(count) schedule(static, 1)
+  for (int t = 0; t < count; ++t) {
+    const Range *r = &ranges[t];
+    for (int k = 0; k < r->count; ++k) {
+      unsigned left = (unsigned)r->items[3 * k], right = (unsigned)r->items[3 * k + 1], ids = left | right;
+      tables->merge_outputs[r->first + k] = r->items[3 * k + 2];
+      if (ids >= 256 && ids < COMMON_LIMIT)
+        __atomic_fetch_or(&rank_block(tables, left, right)->present, UINT64_C(1) << (right & 63), __ATOMIC_RELAXED);
     }
   }
   unsigned slots = 0;
@@ -406,8 +392,6 @@ static int setup(HarmonyTables *tables, const unsigned char *symbols, size_t voc
     const Range *r = &ranges[t];
     for (int k = 0; k < r->count; ++k) {
       int left = r->items[3 * k], right = r->items[3 * k + 1], i = (int)r->first + k;
-      atomic_min(&tables->first_use[left], i);
-      atomic_min(&tables->first_use[right], i);
       if ((left | right) < COMMON_LIMIT) {
         int *rank = (left | right) < 256
                         ? &tables->low_pair_ranks[left][right]

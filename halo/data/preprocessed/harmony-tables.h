@@ -54,7 +54,6 @@ typedef struct {
   ShortSlot *shorts;
   MediumSlot *mediums;
   unsigned short_mask, medium_mask;
-  int32_t *first_use;
   unsigned word_mask, pair_mask;
   RankBlock *common_blocks;
   int *common_ranks;
