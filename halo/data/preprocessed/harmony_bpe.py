@@ -14,6 +14,7 @@ from pathlib import Path
 import numpy as np
 import orjson
 import pyarrow as pa
+import pyarrow.compute as pc
 from datasets import Dataset
 from datasets.fingerprint import Hasher
 import tokenizers
@@ -300,8 +301,18 @@ def try_harmony_bpe(dataset, tokenizer, config):
     ):
         return None
     column = dataset.data.column(config.text_field)
-    if column.type != pa.string() or column.null_count:
+    if column.type == pa.large_string():
+        # 32-bit offsets cover any chunk under 2 GiB; larger chunks stay with Hugging Face.
+        try:
+            column = column.cast(pa.string())
+        except (pa.ArrowInvalid, OverflowError):
+            return None
+    if column.type != pa.string():
         return None
+    if column.null_count:
+        # The Hugging Face row processor rejects null and empty text alike, so a null row
+        # encodes exactly as an empty one.
+        column = pc.fill_null(column, "")
     native = tokenizer.native
     if native is None:
         return None
