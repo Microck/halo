@@ -88,10 +88,13 @@ typedef struct {
   int id;
   unsigned char length, count;
 } Cached;
+/* 8192 slots keep a worker's cache near its private L2; a larger cache hits
+ * more often but costs more in misses than it saves in merges. */
+enum { CACHE_SLOTS = 8192 };
 typedef struct {
-  Cached cache[32768];
-  unsigned char cached_bytes[32768][30];
-  int cached_ids[32768][12];
+  Cached cache[CACHE_SLOTS];
+  unsigned char cached_bytes[CACHE_SLOTS][30];
+  int cached_ids[CACHE_SLOTS][12];
 } WorkerCache;
 size_t worker_cache_size(void) { return sizeof(WorkerCache); }
 /* Long pieces use the same rank order and leftmost tie break as the short
@@ -210,7 +213,7 @@ static int emit(const TekkenTables *table, WorkerCache *worker, const unsigned c
     }
   }
   unsigned h = hash_bytes(text, n);
-  unsigned slot = h & 32767;
+  unsigned slot = h & (CACHE_SLOTS - 1);
   Cached *entry = &worker->cache[slot];
   uint64_t key = n <= 8 ? short_key(text, n) : 0;
   if (entry->length == n && n <= 30 &&

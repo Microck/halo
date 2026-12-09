@@ -428,15 +428,21 @@ def try_tekken(dataset, tokenizer, config):
         return ids, boundaries[:-1][starts[1:] == starts[:-1]]
 
     workers = max(1, config.num_proc or 1)
-    target = max(1, min(64 * 1024 * 1024, column.nbytes // (4 * workers)))
+    # Guided sizes: each chunk takes a 1/workers share of the bytes still unassigned, so chunks shrink toward the
+    # end and the last round leaves no worker idle behind one large chunk. Workers take chunks in list order.
+    pages = [
+        (chunk, np.frombuffer(chunk.buffers()[1], dtype=np.int32, count=len(chunk) + 1, offset=4 * chunk.offset))
+        for chunk in column.chunks
+        if len(chunk)
+    ]
+    remaining = sum(int(starts[-1]) - int(starts[0]) for _, starts in pages)
     chunks = []
-    for chunk in column.chunks:
-        if not len(chunk):
-            continue
-        starts = np.frombuffer(chunk.buffers()[1], dtype=np.int32, count=len(chunk) + 1, offset=4 * chunk.offset)
+    for chunk, starts in pages:
         lo = 0
         while lo < len(chunk):
+            target = min(64 * 1024 * 1024, max(1024 * 1024, remaining // workers))
             hi = min(len(chunk), max(lo + 1, int(starts.searchsorted(int(starts[lo]) + target))))
+            remaining -= int(starts[hi]) - int(starts[lo])
             if int(starts[hi]) - int(starts[lo]) + hi - lo > np.iinfo(np.int32).max:
                 return None
             chunks.append(chunk.slice(lo, hi - lo))
