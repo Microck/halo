@@ -576,6 +576,10 @@ static uint64_t piece_starts(const unsigned char *s, int span, int last, int *st
 /* Complete ASCII pieces wait in a batch so that their table reads overlap the
  * scan: queue_piece settles one- and two-byte pieces at once and starts the probe
  * of longer ones, and resolve finishes the probes and writes tokens in order. */
+/* A window whose first NEAR bytes hold a non-ASCII byte goes to the scalar
+ * splitter: the piece that reaches that byte cannot be final, so the window would
+ * decide little or nothing. 2.6M of 11.2M windows on the benchmark corpus did. */
+enum { NEAR = 12 };
 enum { BATCH = 128 };
 /* ids[i] is the token of a one-token piece or one of these markers. */
 enum { REST = -1, SHORT_PROBE = -2, MEDIUM_PROBE = -3, TWO_BYTES = -4 };
@@ -701,7 +705,8 @@ static int encode_span(const HarmonyTables *tables, WorkerCache *worker, const u
         memcpy(copy, s, left);
         s = copy;
       }
-      uint64_t found = s[0] < 128 ? piece_starts(s, left < 64 ? left : 64, left <= 64, &stop) : (stop = 0);
+      unsigned near = movemask(_mm_loadu_si128((const __m128i *)s)) & ((1u << (left < NEAR ? left : NEAR)) - 1);
+      uint64_t found = near ? (stop = 0) : piece_starts(s, left < 64 ? left : 64, left <= 64, &stop);
       if (stop) {
         int at = 0;
         for (uint64_t rest = found & (found - 1); rest; rest &= rest - 1) {
