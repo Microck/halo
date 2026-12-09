@@ -1,0 +1,119 @@
+{
+  "mode": "default",
+  "sweep": {
+    "warm-up-head": {
+      "sha": "12c40c903097d7ee8942f56f2e3fb255a0012dcc",
+      "env": {
+        "OMP_NUM_THREADS": null,
+        "RAYON_NUM_THREADS": null
+      }
+    },
+    "warm-up-base": {
+      "sha": null,
+      "env": {
+        "OMP_NUM_THREADS": null,
+        "RAYON_NUM_THREADS": null
+      }
+    },
+    "base-1": {
+      "sha": null,
+      "env": {
+        "OMP_NUM_THREADS": null,
+        "RAYON_NUM_THREADS": null
+      }
+    },
+    "head-1": {
+      "sha": "12c40c903097d7ee8942f56f2e3fb255a0012dcc",
+      "env": {
+        "OMP_NUM_THREADS": null,
+        "RAYON_NUM_THREADS": null
+      }
+    },
+    "head-2": {
+      "sha": "12c40c903097d7ee8942f56f2e3fb255a0012dcc",
+      "env": {
+        "OMP_NUM_THREADS": null,
+        "RAYON_NUM_THREADS": null
+      }
+    },
+    "base-2": {
+      "sha": null,
+      "env": {
+        "OMP_NUM_THREADS": null,
+        "RAYON_NUM_THREADS": null
+      }
+    },
+    "base-3": {
+      "sha": null,
+      "env": {
+        "OMP_NUM_THREADS": null,
+        "RAYON_NUM_THREADS": null
+      }
+    },
+    "head-3": {
+      "sha": "12c40c903097d7ee8942f56f2e3fb255a0012dcc",
+      "env": {
+        "OMP_NUM_THREADS": null,
+        "RAYON_NUM_THREADS": null
+      }
+    },
+    "head-4": {
+      "sha": "12c40c903097d7ee8942f56f2e3fb255a0012dcc",
+      "env": {
+        "OMP_NUM_THREADS": null,
+        "RAYON_NUM_THREADS": null
+      }
+    },
+    "base-4": {
+      "sha": null,
+      "env": {
+        "OMP_NUM_THREADS": null,
+        "RAYON_NUM_THREADS": null
+      }
+    },
+    "base-5": {
+      "sha": null,
+      "env": {
+        "OMP_NUM_THREADS": null,
+        "RAYON_NUM_THREADS": null
+      }
+    },
+    "head-5": {
+      "sha": "12c40c903097d7ee8942f56f2e3fb255a0012dcc",
+      "env": {
+        "OMP_NUM_THREADS": null,
+        "RAYON_NUM_THREADS": null
+      }
+    }
+  },
+  "cold_rehearsal": {
+    "cold-0": {
+      "sha": "12c40c903097d7ee8942f56f2e3fb255a0012dcc",
+      "env": {
+        "OMP_NUM_THREADS": null,
+        "RAYON_NUM_THREADS": null
+      }
+    },
+    "cold-1": {
+      "sha": "db5cca3f2f529557a50dc9c76d116469dfbbdb32",
+      "env": {
+        "OMP_NUM_THREADS": null,
+        "RAYON_NUM_THREADS": null
+      }
+    },
+    "cold-2": {
+      "sha": "12c40c903097d7ee8942f56f2e3fb255a0012dcc",
+      "env": {
+        "OMP_NUM_THREADS": null,
+        "RAYON_NUM_THREADS": null
+      }
+    },
+    "cold-3": {
+      "sha": "db5cca3f2f529557a50dc9c76d116469dfbbdb32",
+      "env": {
+        "OMP_NUM_THREADS": null,
+        "RAYON_NUM_THREADS": null
+      }
+    }
+  }
+}
