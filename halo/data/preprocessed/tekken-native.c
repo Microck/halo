@@ -1,4 +1,5 @@
 #include "tekken-bpe.h"
+#include <emmintrin.h>
 #include <limits.h>
 #include <stdatomic.h>
 #include <stdbool.h>
@@ -203,16 +204,10 @@ static int merge_short(const TekkenTables *table, int *ids, int count) {
   }
   return count;
 }
-static int emit(const TekkenTables *table, WorkerCache *worker, const unsigned char *text, int n, int *output) {
-  if (!n) return 0;
-  if (n <= 16) {
-    int id = tekken_find_short(table, text, n);
-    if (id >= 0) {
-      output[0] = id;
-      return 1;
-    }
-  }
-  unsigned h = hash_bytes(text, n);
+/* A piece that is not a short vocabulary token (or longer than 16 bytes), with
+ * h = hash_bytes(text, n): the worker cache, then the long-token table, then BPE. */
+static int emit_rest(const TekkenTables *table, WorkerCache *worker, const unsigned char *text, int n, unsigned h,
+                     int *output) {
   unsigned slot = h & (CACHE_SLOTS - 1);
   Cached *entry = &worker->cache[slot];
   uint64_t key = n <= 8 ? short_key(text, n) : 0;
@@ -243,6 +238,17 @@ static int emit(const TekkenTables *table, WorkerCache *worker, const unsigned c
     if (count > 1) memcpy(worker->cached_ids[slot], output, count * sizeof(int));
   }
   return count;
+}
+static int emit(const TekkenTables *table, WorkerCache *worker, const unsigned char *text, int n, int *output) {
+  if (!n) return 0;
+  if (n <= 16) {
+    int id = tekken_find_short(table, text, n);
+    if (id >= 0) {
+      output[0] = id;
+      return 1;
+    }
+  }
+  return emit_rest(table, worker, text, n, hash_bytes(text, n), output);
 }
 static int encode_unicode(const TekkenTables *table, WorkerCache *worker, const unsigned char *text, int size, int *out,
                           Character *chars) {
@@ -352,38 +358,264 @@ static int ascii_end(const unsigned char *k, const unsigned char *s, int n) {
 }
 static bool ascii_alnum(const unsigned char *k, unsigned c) { return k[c] & (LETTER | NUMBER); }
 static bool ascii_alpha(const unsigned char *k, unsigned c) { return k[c] & LETTER; }
+
+/* Regex piece starts of a 64-byte ASCII window, computed from byte-class masks
+ * (bit k describes s[k]) instead of one piece at a time. The window starts at a
+ * piece boundary, so the regex sees nothing before s[0]. On ASCII text the
+ * Tekken pattern reduces to these rules:
+ *   - letters: a piece starts at each letter run and at each lowercase-to-uppercase
+ *     step inside one; it takes one space or tab, or one lone punctuation byte that
+ *     no space joins, from just before the run (an apostrophe is punctuation: the
+ *     pattern has no contraction suffix);
+ *   - digits: every digit is a piece;
+ *   - punctuation: a run starts a piece, joined by one space before it, and keeps
+ *     the newlines and slashes that directly follow it;
+ *   - whitespace: a run starts a piece, which ends after its last newline; a
+ *     trailing run of blanks before other text leaves its last blank to the next
+ *     piece.
+ * ascii_end is the scalar statement of the same rules and stays as the fallback.
+ * These are the rules of the gpt-oss release's splitter without its contraction
+ * pass and with single digits. */
+static inline unsigned movemask(__m128i v) { return (unsigned)_mm_movemask_epi8(v); }
+static inline __m128i below(__m128i x, char first, char count) {
+  return _mm_cmplt_epi8(_mm_add_epi8(x, _mm_set1_epi8((char)(0x80 - first))), _mm_set1_epi8((char)(-128 + count)));
+}
+/* Positions in run reachable from seeds by moving up through run. */
+static inline uint64_t reach(uint64_t seeds, uint64_t run) {
+  uint64_t starts = run & ~(run << 1) & ~seeds, gaps = run & ~seeds;
+  return run & ~(((gaps + starts) ^ gaps) & gaps);
+}
+/* The final piece starts of the text s[0, span), span <= 64, with 64 readable
+ * bytes at s; `last` when the span ends there. Classification stops at the first
+ * non-ASCII byte. Bit 0 is always set. *stop receives where the last final piece
+ * ends: the span end when nothing is left undecided, otherwise the last returned
+ * start, which may be 0 when no piece in the window is final. */
+static uint64_t piece_starts(const unsigned char *s, int span, int last, int *stop) {
+  uint64_t letter = 0, lower = 0, digit = 0, space = 0, newline = 0, blank = 0, high = 0;
+  for (int k = 0; k < 4; ++k) {
+    __m128i x = _mm_loadu_si128((const __m128i *)(s + 16 * k));
+    __m128i b = _mm_cmpeq_epi8(x, _mm_set1_epi8(' '));
+    int at = 16 * k;
+    letter |= (uint64_t)movemask(below(_mm_or_si128(x, _mm_set1_epi8(0x20)), 'a', 26)) << at;
+    lower |= (uint64_t)movemask(_mm_slli_epi16(x, 2)) << at;
+    digit |= (uint64_t)movemask(below(x, '0', 10)) << at;
+    blank |= (uint64_t)movemask(b) << at;
+    space |= (uint64_t)movemask(_mm_or_si128(b, below(x, 9, 5))) << at;
+    newline |= (uint64_t)movemask(_mm_or_si128(_mm_cmpeq_epi8(x, _mm_set1_epi8('\n')), _mm_cmpeq_epi8(x, _mm_set1_epi8('\r')))) << at;
+    high |= (uint64_t)movemask(x) << at;
+  }
+  high &= span == 64 ? ~UINT64_C(0) : (UINT64_C(1) << span) - 1;
+  int n = high ? __builtin_ctzll(high) : span, final = last && !high;
+  uint64_t valid = n == 64 ? ~UINT64_C(0) : (UINT64_C(1) << n) - 1;
+  letter &= valid, digit &= valid, space &= valid, newline &= valid, blank &= valid;
+  lower &= letter;
+  uint64_t upper = letter & ~lower, punct = valid & ~(letter | digit | space), blanks = space & ~newline;
+  /* Newlines and slashes right after a punctuation run belong to its piece. */
+  uint64_t kept = 0, seeds = newline & (punct << 1);
+  if (seeds) {
+    uint64_t slash = 0;
+    for (int k = 0; k < 4; ++k)
+      slash |= (uint64_t)movemask(_mm_cmpeq_epi8(_mm_loadu_si128((const __m128i *)(s + 16 * k)), _mm_set1_epi8('/'))) << 16 * k;
+    kept = reach(seeds, newline | (slash & valid));
+  }
+  uint64_t marks = punct & ~kept, white = space & ~kept;
+  uint64_t starts = 1;
+  /* A punctuation run starts a piece unless a space before it joins it. Such a
+   * one-byte run before letters is their prefix, as is a blank. */
+  uint64_t lone = marks & ~(marks << 1) & ~(blank << 1);
+  uint64_t core = letter & ~(letter << 1);
+  uint64_t prefix = (core >> 1) & (blanks | lone);
+  starts |= lone | prefix | (core & ~(prefix << 1)) | (upper & (lower << 1));
+  starts |= digit;
+  /* Whitespace: each run starts a piece; so does the blank run after its last
+   * newline, and the last blank before other text. */
+  starts |= white & ~(white << 1);
+  starts |= blanks & ((valid & ~space) >> 1) & (blanks << 1);
+  for (uint64_t after = blanks & ((newline & white) << 1); after; after &= after - 1) {
+    int t = __builtin_ctzll(after);
+    uint64_t rest = ~blanks >> t;
+    int end = rest ? t + __builtin_ctzll(rest) : 64;
+    if (end >= 64 || !(newline >> end & 1))
+      starts |= UINT64_C(1) << t;
+  }
+  starts = (starts & valid) | 1;
+  if (final) {
+    *stop = n;
+    return starts;
+  }
+  /* Past n the text is unknown. A start at or below n - 3 cannot change, except
+   * inside the whitespace or punctuation piece that reaches n. */
+  int top = n - 1, cut = n - 3;
+  if (top >= 0) {
+    uint64_t upto = top == 63 ? ~UINT64_C(0) : (UINT64_C(2) << top) - 1;
+    if (white >> top & 1) {
+      uint64_t gap = ~white & upto;
+      int run = gap ? 64 - __builtin_clzll(gap) : 0;
+      if (run < cut)
+        cut = run;
+    } else if ((marks | kept) >> top & 1) {
+      int run = 63 - __builtin_clzll(starts & upto);
+      if (run < cut)
+        cut = run;
+    }
+  }
+  starts &= cut <= 0 ? 1 : cut >= 63 ? ~UINT64_C(0) : (UINT64_C(2) << cut) - 1;
+  *stop = 63 - __builtin_clzll(starts);
+  return starts;
+}
+
+/* Complete ASCII pieces wait in a batch so that their table reads overlap the
+ * scan: queue_piece settles one- and two-byte pieces at once and starts the probe
+ * of longer ones, and resolve finishes the probes and writes tokens in order. */
+/* A window whose first NEAR bytes hold a non-ASCII byte goes to the scalar
+ * splitter: the piece that reaches that byte cannot be final, so the window would
+ * decide little or nothing. 2.6M of 11.2M windows on the benchmark corpus did. */
+enum { NEAR = 12 };
+
+/* Complete ASCII pieces wait in a batch so that their table reads overlap the
+ * scan: queue_piece starts the probe of each piece of up to 16 bytes, and
+ * resolve finishes the probes and writes tokens in order. */
+enum { BATCH = 128 };
+/* ids[i] is the token of a one-token piece or one of these markers. */
+enum { REST = -1, SHORT_PROBE = -2, MEDIUM_PROBE = -3 };
+typedef struct {
+  int starts[BATCH], sizes[BATCH], ids[BATCH], count;
+  unsigned slots[BATCH];
+  uint64_t keys[BATCH];
+} Batch;
+static inline void queue_piece(const TekkenTables *t, const unsigned char *text, int pos, int n, Batch *batch) {
+  int i = batch->count++;
+  const unsigned char *p = text + pos;
+  batch->starts[i] = pos;
+  batch->sizes[i] = n;
+  if (n <= 8) {
+    uint64_t key = short_key(p, n);
+    batch->keys[i] = key;
+    batch->slots[i] = short_hash(key, n) & t->short_mask;
+    batch->ids[i] = SHORT_PROBE;
+    __builtin_prefetch(&t->short_slots[batch->slots[i]]);
+  } else if (n <= 16) {
+    batch->slots[i] = medium_hash(load64(p), load64(p + n - 8), n) & t->medium_mask;
+    batch->ids[i] = MEDIUM_PROBE;
+    __builtin_prefetch(&t->medium_slots[batch->slots[i]]);
+  } else {
+    batch->ids[i] = REST;
+  }
+}
+/* The probe sequences of tekken_find_short, from the slot queue_piece hashed. */
+static inline int probe(const TekkenTables *t, const unsigned char *text, const Batch *batch, int i) {
+  int n = batch->sizes[i];
+  unsigned at = batch->slots[i];
+  if (batch->ids[i] == SHORT_PROBE) {
+    uint64_t key = batch->keys[i];
+    for (;; at = (at + 1) & t->short_mask) {
+      const ShortSlot *slot = &t->short_slots[at];
+      if (slot->key == key && slot->length == n) return slot->id;
+      if (!slot->length) return REST;
+    }
+  }
+  const unsigned char *p = text + batch->starts[i];
+  uint64_t head = load64(p), tail = load64(p + n - 8);
+  for (;; at = (at + 1) & t->medium_mask) {
+    const MediumSlot *slot = &t->medium_slots[at];
+    if (slot->head == head && slot->tail == tail && slot->length == n) return slot->id;
+    if (!slot->length) return REST;
+  }
+}
+/* Finish the probes, prefetching the cache slots of pieces that are not one
+ * short token, then write the batch in order. */
+static int resolve(const TekkenTables *t, WorkerCache *worker, const unsigned char *text, Batch *batch, int *out) {
+  for (int i = 0; i < batch->count; ++i) {
+    if (batch->ids[i] != REST)
+      batch->ids[i] = probe(t, text, batch, i);
+    if (batch->ids[i] == REST) {
+      int n = batch->sizes[i];
+      unsigned h = hash_bytes(text + batch->starts[i], n);
+      batch->slots[i] = h;
+      __builtin_prefetch(&worker->cache[h & (CACHE_SLOTS - 1)]);
+      if (n > 8) __builtin_prefetch(worker->cached_bytes[h & (CACHE_SLOTS - 1)]);
+    }
+  }
+  int used = 0;
+  for (int i = 0; i < batch->count; ++i) {
+    int id = batch->ids[i];
+    if (id >= 0) {
+      out[used++] = id;
+      continue;
+    }
+    int tokens = emit_rest(t, worker, text + batch->starts[i], batch->sizes[i], batch->slots[i], out + used);
+    if (tokens < 0) return tokens;
+    used += tokens;
+  }
+  batch->count = 0;
+  return used;
+}
 static int encode_span(const TekkenTables *table, WorkerCache *worker, const unsigned char *text, int size, int *out,
                        Character *chars) {
   if (!table->ready[0])
     return -2;
   const unsigned char *f = table->classes;
   int used = 0, pos = 0;
+  Batch batch;
+  batch.count = 0;
   while (pos < size) {
-    int n = ascii_end(f, text + pos, size - pos), count;
-    if (n) {
-      count = emit(table, worker, text + pos, n, out + used);
-    } else {
-      /* A space after an ASCII letter or digit and before an ASCII letter
-       * always starts a new piece: no alternative crosses it. */
-      int end = pos + 1;
-      while (end < size) {
-        const unsigned char *space = memchr(text + end, ' ', size - end);
-        if (!space) {
-          end = size;
-          break;
-        }
-        end = space - text;
-        if (end + 1 < size && ascii_alpha(f, text[end + 1]) && ascii_alnum(f, text[end - 1]))
-          break;
-        ++end;
+    while (batch.count <= BATCH - 64 && pos < size) {
+      /* Final pieces of the next 64 bytes from their class masks; a window that
+       * decides nothing falls back to one scalar piece. piece_starts reads 64
+       * bytes at s, so a span ending near a page end is copied first. */
+      unsigned char copy[80];
+      const unsigned char *s = text + pos;
+      int left = size - pos, stop;
+      if (left < 72 && ((uintptr_t)s & 4095) > 4096 - 72) {
+        memset(copy, 0, sizeof copy);
+        memcpy(copy, s, left);
+        s = copy;
       }
-      n = end - pos;
-      count = encode_unicode(table, worker, text + pos, n, out + used, chars);
+      unsigned near = movemask(_mm_loadu_si128((const __m128i *)s)) & ((1u << (left < NEAR ? left : NEAR)) - 1);
+      uint64_t found = near ? (stop = 0) : piece_starts(s, left < 64 ? left : 64, left <= 64, &stop);
+      if (stop) {
+        int at = 0;
+        for (uint64_t rest = found & (found - 1); rest; rest &= rest - 1) {
+          int next = __builtin_ctzll(rest);
+          queue_piece(table, text, pos + at, next - at, &batch);
+          at = next;
+        }
+        if (stop > at)
+          queue_piece(table, text, pos + at, stop - at, &batch);
+        pos += stop;
+        continue;
+      }
+      int n = ascii_end(f, text + pos, left);
+      if (!n)
+        break;
+      queue_piece(table, text, pos, n, &batch);
+      pos += n;
     }
+    if (batch.count) {
+      int tokens = resolve(table, worker, text, &batch, out + used);
+      if (tokens < 0) return tokens;
+      used += tokens;
+      continue;
+    }
+    /* A space after an ASCII letter or digit and before an ASCII letter
+     * always starts a new piece: no alternative crosses it. */
+    int end = pos + 1;
+    while (end < size) {
+      const unsigned char *space = memchr(text + end, ' ', size - end);
+      if (!space) {
+        end = size;
+        break;
+      }
+      end = space - text;
+      if (end + 1 < size && ascii_alpha(f, text[end + 1]) && ascii_alnum(f, text[end - 1]))
+        break;
+      ++end;
+    }
+    int count = encode_unicode(table, worker, text + pos, end - pos, out + used, chars);
     if (count < 0)
       return count;
     used += count;
-    pos += n;
+    pos = end;
   }
   return used;
 }
