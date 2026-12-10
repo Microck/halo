@@ -2,77 +2,77 @@
   "result.json": {
     "invocations": 1,
     "order": [
-      "warm-up-head",
-      "warm-up-base",
-      "base-1",
-      "head-1",
-      "head-2",
       "base-2",
-      "base-3",
-      "head-3",
-      "head-4",
+      "base-1",
       "base-4",
       "base-5",
-      "head-5"
+      "head-2",
+      "base-3",
+      "head-1",
+      "head-5",
+      "head-4",
+      "head-3",
+      "warm-up-head",
+      "warm-up-base"
     ],
     "recordings": 12,
-    "result_sha256": "ee4d32023e0da28c6602e6805f5d2361be6f493e873c9e2759dd7c2c2f7a0393"
+    "result_sha256": "11a4cd64a424723d586311dec2ebe9cafc5c0c0c2b271d2f4c5e16c00bea70cb"
   },
   "same-host-preceding-encoder.json": {
     "invocations": 1,
     "order": [
-      "warm-up-head",
-      "warm-up-base",
-      "base-1",
-      "head-1",
-      "head-2",
       "base-2",
-      "base-3",
-      "head-3",
-      "head-4",
+      "base-1",
       "base-4",
       "base-5",
-      "head-5"
+      "head-2",
+      "base-3",
+      "head-1",
+      "head-5",
+      "head-4",
+      "head-3",
+      "warm-up-base",
+      "warm-up-head"
     ],
     "recordings": 12,
-    "result_sha256": "c1ae2edd9312a472e2bdfeb7b3321fc76dd40357610dd02e5a7aec992fc01269"
+    "result_sha256": "193ddf4dca64cb5a879286afbc23c6e3023f99029d79a1d495026bbeaef79984"
   },
   "repeat-result.json": {
     "invocations": 1,
     "order": [
-      "warm-up-head",
-      "warm-up-base",
       "base-1",
-      "head-1",
-      "head-2",
-      "base-2",
-      "base-3",
-      "head-3",
-      "head-4",
       "base-4",
+      "base-2",
       "base-5",
-      "head-5"
+      "base-3",
+      "head-5",
+      "head-2",
+      "head-1",
+      "head-4",
+      "head-3",
+      "warm-up-head",
+      "warm-up-base"
     ],
     "recordings": 12,
-    "result_sha256": "34c7ee541e55dd9272f2ede8ce70a498f6e7990c57d2a995b73718368ff02d00"
+    "result_sha256": "d89de99ba7f2ca6c0b711eab1be93c0e08f1d77f5ad3d4344bb1280fb5d40b99"
   },
   "repeat-preceding-encoder.json": {
     "invocations": 1,
     "order": [
-      "warm-up-head",
-      "warm-up-base",
-      "base-1",
-      "head-1",
-      "head-2",
-      "base-2",
-      "base-3",
-      "head-3",
-      "head-4",
       "base-4",
+      "base-2",
+      "base-1",
+      "base-3",
       "base-5",
-      "head-5"
+      "head-2",
+      "head-1",
+      "head-4",
+      "head-3",
+      "warm-up-head",
+      "head-5",
+      "warm-up-base"
     ],
     "recordings": 12,
-    "result_sha256": "934d8a25f921fa806c9e72dcf05bf4fcb2c183f693b18691780dd577e0bb4c5f"
+    "result_sha256": "300fa69c39cdb70743c2863e1dfd07f1c4ca182e4d261e868570029c769618b9"
   }
 }
