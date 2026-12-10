@@ -652,7 +652,21 @@ static int encode_span(const TekkenTables *table, WorkerCache *worker, const uns
 static int encode(const TekkenTables *table, WorkerCache *worker, const unsigned char *text, int size, int *out,
                   Character *chars) {
   int start = 0, used = 0;
+  const __m128i angle = _mm_set1_epi8('<'), square = _mm_set1_epi8('[');
   for (int i = 0; i < size; i++) {
+    /* Skip sixteen bytes at a time to the next '<' or '[', the only bytes that
+     * open a special token. Loads stay inside the row. */
+    while (i + 16 <= size) {
+      __m128i x = _mm_loadu_si128((const __m128i *)(text + i));
+      unsigned hits = movemask(_mm_or_si128(_mm_cmpeq_epi8(x, angle), _mm_cmpeq_epi8(x, square)));
+      if (hits) {
+        i += __builtin_ctz(hits);
+        break;
+      }
+      i += 16;
+    }
+    if (i == size)
+      break;
     if ((text[i] != '<' && text[i] != '[') || i + 1 == size || !table->opens[text[i] == '['][text[i + 1]])
       continue;
     int end = -1, id = -1;
