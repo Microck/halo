@@ -205,7 +205,8 @@ static int merge_short(const TekkenTables *table, int *ids, int count) {
   return count;
 }
 /* A piece that is not a short vocabulary token (or longer than 16 bytes), with
- * h = hash_bytes(text, n): the worker cache, then the long-token table, then BPE. */
+ * h = hash_bytes(text, n): the worker cache, then the long-token table, then the
+ * launch's shared piece table, then BPE. */
 static int emit_rest(const TekkenTables *table, WorkerCache *worker, const unsigned char *text, int n, unsigned h,
                      int *output) {
   unsigned slot = h & (CACHE_SLOTS - 1);
@@ -217,17 +218,45 @@ static int emit_rest(const TekkenTables *table, WorkerCache *worker, const unsig
     else memcpy(output, worker->cached_ids[slot], entry->count * sizeof(int));
     return entry->count;
   }
-  int word = n <= 16 ? -1 : tekken_lookup(table, text, n, h), count;
+  int word = n <= 16 ? -1 : tekken_lookup(table, text, n, h), count = -1;
+  SharedPiece *claimed = NULL;
   if (word >= table->special_count) {
     output[0] = word;
     count = 1;
-  } else {
+  } else if (n <= SHARED_BYTES) {
+    /* Probe a few slots. A claimed but unpublished slot is skipped, never waited on;
+     * missing a result only repeats the exact merge below. */
+    unsigned mask = (1u << SHARED_BITS) - 1, at = (h >> 11) & mask;
+    for (int probe = 0; probe < SHARED_PROBES; ++probe, at = (at + 1) & mask) {
+      SharedPiece *slot = &table->shared[at];
+      uint32_t seen = atomic_load_explicit(&slot->state, memory_order_acquire);
+      if (seen == 2) {
+        if (slot->length == n && !memcmp(slot->bytes, text, n)) {
+          count = slot->count;
+          memcpy(output, slot->ids, count * sizeof(int));
+          break;
+        }
+      } else if (seen == 0) {
+        uint32_t empty = 0;
+        if (atomic_compare_exchange_strong_explicit(&slot->state, &empty, 1, memory_order_relaxed, memory_order_relaxed))
+          claimed = slot;
+        break;
+      }
+    }
+  }
+  if (count < 0) {
     if (n > 256)
       return merge_long(table, text, n, output);
-    count = n;
     for (int i = 0; i < n; i++)
       output[i] = table->special_count + text[i];
-    count = merge_short(table, output, count);
+    count = merge_short(table, output, n);
+    if (claimed) {
+      claimed->length = n;
+      claimed->count = count;
+      memcpy(claimed->bytes, text, n);
+      if (count <= SHARED_IDS) memcpy(claimed->ids, output, count * sizeof(int));
+      atomic_store_explicit(&claimed->state, count <= SHARED_IDS ? 2 : 3, memory_order_release);
+    }
   }
   if (n <= 30 && count <= 12) {
     entry->length = n;
@@ -534,6 +563,7 @@ static int resolve(const TekkenTables *t, WorkerCache *worker, const unsigned ch
       batch->slots[i] = h;
       __builtin_prefetch(&worker->cache[h & (CACHE_SLOTS - 1)]);
       if (n > 8) __builtin_prefetch(worker->cached_bytes[h & (CACHE_SLOTS - 1)]);
+      if (n <= SHARED_BYTES) __builtin_prefetch(&t->shared[(h >> 11) & ((1u << SHARED_BITS) - 1)]);
     }
   }
   int used = 0;
@@ -622,7 +652,21 @@ static int encode_span(const TekkenTables *table, WorkerCache *worker, const uns
 static int encode(const TekkenTables *table, WorkerCache *worker, const unsigned char *text, int size, int *out,
                   Character *chars) {
   int start = 0, used = 0;
+  const __m128i angle = _mm_set1_epi8('<'), square = _mm_set1_epi8('[');
   for (int i = 0; i < size; i++) {
+    /* Skip sixteen bytes at a time to the next '<' or '[', the only bytes that
+     * open a special token. Loads stay inside the row. */
+    while (i + 16 <= size) {
+      __m128i x = _mm_loadu_si128((const __m128i *)(text + i));
+      unsigned hits = movemask(_mm_or_si128(_mm_cmpeq_epi8(x, angle), _mm_cmpeq_epi8(x, square)));
+      if (hits) {
+        i += __builtin_ctz(hits);
+        break;
+      }
+      i += 16;
+    }
+    if (i == size)
+      break;
     if ((text[i] != '<' && text[i] != '[') || i + 1 == size || !table->opens[text[i] == '['][text[i + 1]])
       continue;
     int end = -1, id = -1;
