@@ -15,6 +15,16 @@ typedef struct {
   uint64_t head, tail;
   int32_t id, length;
 } MediumSlot;
+/* One write-once BPE result shared by every worker of a launch. A worker claims an
+ * empty slot (state 0 to 1), fills it and publishes it with release order (state 2);
+ * state 3 marks a claimed slot whose result does not fit. The same table as the
+ * gpt-oss encoder's. */
+enum { SHARED_BITS = 21, SHARED_BYTES = 22, SHARED_IDS = 8, SHARED_PROBES = 4 };
+typedef struct {
+  _Atomic uint32_t state;
+  unsigned char length, count, bytes[SHARED_BYTES];
+  int32_t ids[SHARED_IDS];
+} __attribute__((aligned(64))) SharedPiece;
 typedef struct {
   ShortSlot *short_slots;
   MediumSlot *medium_slots;
@@ -27,6 +37,7 @@ typedef struct {
    * direct table instead. */
   uint64_t *pair_slots;
   int32_t *byte_ranks;
+  SharedPiece *shared;
   unsigned word_mask, pair_mask;
   int special_count, longest_special;
   /* Byte classes for the ASCII path: page 0 flags below 0x80, HIGH above. */

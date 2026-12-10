@@ -1,3 +1,4 @@
+#define _DEFAULT_SOURCE
 /* Read the two large tables directly into packed string buffers. Metadata
  * stays with the JSON parser. Unsupported spellings or table layouts use HF. */
 #include <limits.h>
@@ -5,6 +6,7 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/mman.h>
 
 typedef struct {
   unsigned char *text;
@@ -177,7 +179,28 @@ static void *resolve_merges(void *argument) {
   free(pair);
   return NULL;
 }
+/* The shared piece table is 128 MiB of address space that a launch touches only
+ * where pieces land, so it comes from an anonymous mapping (zero pages, faulted in
+ * on first write) on 2 MiB boundaries with transparent huge pages requested. A
+ * header before the returned block records the mapping for shared_free. */
+static void *shared_zalloc(size_t bytes) {
+  const size_t huge = (size_t)2 << 20;
+  size_t size = bytes + 64 + huge;
+  unsigned char *map = mmap(NULL, size, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+  if (map == MAP_FAILED) return NULL;
+  unsigned char *base = (unsigned char *)(((uintptr_t)map + huge - 1) & ~(uintptr_t)(huge - 1));
+  madvise(base, size - (size_t)(base - map), MADV_HUGEPAGE);
+  ((size_t *)base)[0] = (size_t)(uintptr_t)map;
+  ((size_t *)base)[1] = size;
+  return base + 64;
+}
+static void shared_free(void *p) {
+  if (!p) return;
+  size_t *header = (size_t *)((unsigned char *)p - 64);
+  munmap((void *)(uintptr_t)header[0], header[1]);
+}
 void release_tables(TekkenTables *table) {
+  shared_free(table->shared);
   free(table->short_slots);
   free(table->medium_slots);
   free(table->words);
@@ -335,6 +358,10 @@ TekkenTables *build_tables(const unsigned char *symbols, const int32_t *offsets,
                            int first, const unsigned char *parts, const int32_t *part_offsets,
                            int num_merges) {
   TekkenTables *table = calloc(1, sizeof(*table));
+  if (table && !(table->shared = shared_zalloc(((size_t)1 << SHARED_BITS) * sizeof(SharedPiece)))) {
+    release_tables(table);
+    return NULL;
+  }
   if (table && setup(table, symbols, offsets, total, first, parts, part_offsets, num_merges)) {
     release_tables(table);
     return NULL;
