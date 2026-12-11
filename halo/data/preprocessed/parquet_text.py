@@ -10,6 +10,8 @@ import numpy as np
 import pyarrow as pa
 import pyarrow.parquet as pq
 
+from halo.data.pipeline.coordinated_map import resolve_map_num_proc
+
 
 def read_strings(path, parquet):
     # Row groups are independently decodable. Within one large group, parallelize complete PLAIN pages of the largest column.
@@ -56,7 +58,9 @@ def read_strings(path, parquet):
             offsets_at = np.zeros(count, dtype=np.int64)
             np.cumsum(pages[:-1, 3] + 1, out=offsets_at[1:])
             name = metadata.path_in_schema
-            workers = min(count, len(os.sched_getaffinity(0)), 16)
+            # The map worker count (HALO_DATASET_NUM_PROC on a preparation row) is the row's parallelism budget,
+            # so the decoder never runs more threads than the encoder may.
+            workers = min(count, len(os.sched_getaffinity(0)), resolve_map_num_proc(None))
             nullable = bool(parquet.schema.column(column).max_definition_level)
             others = [field.name for i, field in enumerate(parquet.schema_arrow) if i != column]
             with ThreadPoolExecutor(max_workers=2) as pool:

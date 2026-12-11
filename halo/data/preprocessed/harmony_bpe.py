@@ -295,17 +295,12 @@ def _prepare_tables(spec, symbols, merges, workers):
             return None
     lib.encode_blocks.argtypes = [ptr, ptr, ptr, ct.c_int, ct.c_int, ct.c_int]
     lib.encode_blocks.restype = None
-    lib.compact_chunks.argtypes = [ptr, ptr, ct.c_int, ptr, ct.c_int]
-    lib.compact_chunks.restype = None
     return lib, tables, load_page
 
 
 # Mirrors Block in harmony-bpe.c.
 _BLOCK = np.dtype([("text", "u8"), ("starts", "u8"), ("boundaries", "u8"), ("output", "u8"),
                    ("rows", "i4"), ("cursor", "i4"), ("status", "i4"), ("pad", "i4")])
-# Rows per block are chosen so that each holds about this much text. Small blocks
-# keep the last thread's tail short; dynamic scheduling hands out the largest first.
-_BLOCK_BYTES = 256 * 1024
 
 
 def try_harmony_bpe(dataset, tokenizer, config):
@@ -338,46 +333,42 @@ def try_harmony_bpe(dataset, tokenizer, config):
     eos = tokenizer.eos_token_id if config.append_eos else None
     workers = max(1, config.num_proc or 1)
 
-    # Plan blocks over every non-empty chunk. A block's token region starts at its
-    # first byte's offset plus its first row's index within the whole column.
-    chunks, plans, weights, capacity, total_rows = [], [], [], 0, 0
+    # Each block is both a scheduling unit and the final Arrow list array.
+    # Limit the number of small batches without letting a large chunk tie up
+    # one worker at the end of the run.
+    block_bytes = max(256 * 1024, column.nbytes // (workers * 8))
+    spans = []
+    base = row = 0
     for chunk in column.chunks:
         if not len(chunk):
             continue
         _, offsets, raw = chunk.buffers()
         starts = np.frombuffer(offsets, dtype=np.int32, count=len(chunk) + 1, offset=4 * chunk.offset)
         size = int(starts[-1]) - int(starts[0])
-        cuts = np.searchsorted(starts, int(starts[0]) + np.arange(1, size // _BLOCK_BYTES + 1) * _BLOCK_BYTES)
-        cuts = np.unique(np.concatenate([[0], cuts[(cuts > 0) & (cuts < len(chunk))], [len(chunk)]]))
         if size + len(chunk) > np.iinfo(np.int32).max:
             return None
-        chunks.append((chunk, starts, raw))
-        weights.append(np.diff(starts[cuts]))
-        plans.append((cuts, capacity, total_rows))
-        capacity += size + len(chunk)
-        total_rows += len(chunk)
-    count = sum(len(cuts) - 1 for cuts, _, _ in plans)
-    output = np.empty(capacity, dtype=np.int32)
-    boundaries = np.empty(total_rows + count, dtype=np.int32)
-    blocks = np.zeros(count, dtype=_BLOCK)
-    first = np.empty(len(chunks) + 1, dtype=np.int32)
-    at = 0
-    for c, ((chunk, starts, raw), (cuts, base, row_base)) in enumerate(zip(chunks, plans)):
-        first[c] = at
-        lo, hi = cuts[:-1], cuts[1:]
-        n = len(lo)
-        span = blocks[at : at + n]
-        span["text"] = raw.address
-        span["starts"] = starts.ctypes.data + 4 * lo
-        # Block k keeps rows + 1 offsets, so its slot is shifted by its global index.
-        span["boundaries"] = boundaries.ctypes.data + 4 * (row_base + lo + at + np.arange(n))
-        span["output"] = output.ctypes.data + 4 * (base + (starts[lo] - starts[0]) + lo)
-        span["rows"] = hi - lo
-        at += n
-    first[-1] = at
-    boundaries[(blocks["boundaries"] - boundaries.ctypes.data) // 4] = 0
+        cuts = np.searchsorted(starts, np.arange(int(starts[0]) + block_bytes, int(starts[-1]), block_bytes))
+        lo = 0
+        for hi in [*cuts.tolist(), len(chunk)]:
+            if hi > lo:
+                spans.append((chunk, raw, starts[lo : hi + 1], lo, base, row))
+                base += int(starts[hi]) - int(starts[lo]) + hi - lo
+                row += hi - lo + 1
+                lo = hi
 
-    pending = np.argsort(-np.concatenate(weights), kind="stable").astype(np.int32)
+    output = np.empty(base, dtype=np.int32)
+    boundaries = np.empty(row, dtype=np.int32)
+    blocks = np.zeros(len(spans), dtype=_BLOCK)
+    weights = []
+    for i, (_, raw, starts, _, base, row) in enumerate(spans):
+        rows = len(starts) - 1
+        size = int(starts[-1]) - int(starts[0])
+        boundaries[row] = 0
+        blocks[i] = (raw.address, starts.ctypes.data, boundaries.ctypes.data + 4 * row,
+                     output.ctypes.data + 4 * base, rows, 0, 0, 0)
+        weights.append(-size)
+
+    pending = np.argsort(weights, kind="stable").astype(np.int32)
     while len(pending):
         lib.encode_blocks(tables, blocks.ctypes.data, pending.ctypes.data, len(pending), workers, -1 if eos is None else eos)
         stopped = pending[blocks["status"][pending] != 0]
@@ -388,36 +379,27 @@ def try_harmony_bpe(dataset, tokenizer, config):
                 load_page(-status - 2)
                 continue
             # The native encoder declined this row: encode it with the HF tokenizer.
-            c = int(np.searchsorted(first, b, side="right")) - 1
-            chunk, starts, _ = chunks[c]
-            row = int((block["starts"] - starts.ctypes.data) // 4) + int(block["cursor"])
+            chunk, _, _, lo, base, row_start = spans[b]
+            row = lo + int(block["cursor"])
             ids = tokenizer(chunk[row].as_py(), add_special_tokens=False, truncation=False)["input_ids"]
             if eos is not None:
                 ids = ids + [eos]
-            local = np.ctypeslib.as_array(ct.cast(int(block["boundaries"]), ct.POINTER(ct.c_int32)), (int(block["rows"]) + 1,))
-            values = np.ctypeslib.as_array(ct.cast(int(block["output"]), ct.POINTER(ct.c_int32)), (int(local[block["cursor"]]) + len(ids),))
-            values[int(local[block["cursor"]]) :] = ids
-            local[block["cursor"] + 1] = local[block["cursor"]] + len(ids)
+            offset = row_start + int(block["cursor"])
+            begin = int(boundaries[offset])
+            output[base + begin : base + begin + len(ids)] = ids
+            boundaries[offset + 1] = begin + len(ids)
             blocks["cursor"][b] += 1
         pending = stopped
 
-    row_offsets = np.empty(total_rows + len(chunks), dtype=np.int32)
-    pointers = np.empty(len(chunks), dtype=np.uint64)
-    for c, (_, _, row_base) in enumerate(plans):
-        pointers[c] = row_offsets.ctypes.data + 4 * (row_base + c)
-    lib.compact_chunks(blocks.ctypes.data, first.ctypes.data, len(chunks), pointers.ctypes.data, workers)
-
-    # Each chunk's tokens now start at its region's base. Packed documents share an
-    # immutable all-ones mask; only chunks with an empty-document sentinel need private
-    # mask storage.
+    # Row offsets are already relative to the block's first token. Expose
+    # those buffers directly, including when a block resumed after an HF row.
     out_buffer = pa.py_buffer(output)
-    offset_buffer = pa.py_buffer(row_offsets)
+    offset_buffer = pa.py_buffer(boundaries)
     arrays = []
-    for c, ((chunk, starts, _), (_, base, row_base)) in enumerate(zip(chunks, plans)):
-        rows = len(chunk)
-        lo = row_base + c
-        local = row_offsets[lo : lo + rows + 1]
-        arrays.append((rows, lo, int(local[-1]), base, local[:-1][starts[1:] == starts[:-1]]))
+    for _, _, starts, _, base, row in spans:
+        rows = len(starts) - 1
+        local = boundaries[row : row + rows + 1]
+        arrays.append((rows, row, int(local[-1]), base, local[:-1][starts[1:] == starts[:-1]]))
     longest = max(tokens for _, _, tokens, _, _ in arrays)
     ones = pa.array(np.ones(longest, dtype=np.int8))
     batches = []

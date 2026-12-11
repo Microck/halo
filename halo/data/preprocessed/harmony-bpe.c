@@ -846,26 +846,3 @@ void encode_blocks(const HarmonyTables *tables, Block *blocks, const int32_t *or
     big_free(worker);
   }
 }
-
-/* Make each chunk's tokens contiguous after its first block and write its row offsets.
- * Chunk c owns blocks [first[c], first[c + 1]). Within a chunk every block moves down
- * in order, so a move only overwrites tokens already moved or a gap. offsets[c] points
- * at room for the chunk's rows + 1 offsets. Returns nothing; counts follow from offsets. */
-void compact_chunks(const Block *blocks, const int32_t *first, int chunks, int32_t **offsets, int workers) {
-  #pragma omp parallel for num_threads(workers) schedule(dynamic, 1)
-  for (int c = 0; c < chunks; ++c) {
-    int32_t *dest = blocks[first[c]].output, *rows = offsets[c];
-    int32_t used = 0, row = 0;
-    rows[0] = 0;
-    for (int k = first[c]; k < first[c + 1]; ++k) {
-      const Block *b = &blocks[k];
-      int32_t count = b->boundaries[b->rows];
-      if (b->output != dest + used)
-        memmove(dest + used, b->output, (size_t)count * sizeof(*dest));
-      for (int i = 1; i <= b->rows; ++i)
-        rows[row + i] = used + b->boundaries[i];
-      row += b->rows;
-      used += count;
-    }
-  }
-}

@@ -69,10 +69,6 @@ def is_valid_example(row: dict[str, Any], filter_field: str = "input_ids") -> bo
 def _valid_attention_masks(masks: pa.Array) -> pa.BooleanArray:
     """A missing mask passes. A present mask needs at least one nonzero child."""
     lengths = pc.fill_null(pc.list_value_length(masks), 0)
-    # A nonzero first element proves that a row has attention. On unpadded packed
-    # documents this reads one child per row instead of every token in the corpus.
-    if pc.min(lengths).as_py() and pc.all(pc.fill_null(pc.cast(pc.list_element(masks, 0), pa.bool_()), False)).as_py():
-        return pc.greater(lengths, 0)
     bits = pc.fill_null(pc.cast(pc.list_flatten(masks), pa.bool_()), False)
     if pc.all(bits).as_py():
         has_attention = pc.greater(lengths, 0)
@@ -96,9 +92,15 @@ def select_valid_token_rows(dataset: Dataset) -> Dataset:
     if "attention_mask" in table.column_names:
         masks = table["attention_mask"]
         if not pa.types.is_null(masks.type):
-            valid = pc.and_(
-                valid, pa.chunked_array([_valid_attention_masks(chunk) for chunk in masks.chunks], type=pa.bool_())
-            )
+            # A nonzero first child proves a row has attention. Ask Arrow
+            # once for the whole column, including when batches are small.
+            lengths = pc.list_value_length(masks)
+            if masks.null_count or not pc.min(lengths).as_py() or not pc.all(
+                pc.fill_null(pc.cast(pc.list_element(masks, 0), pa.bool_()), False)
+            ).as_py():
+                valid = pc.and_(
+                    valid, pa.chunked_array([_valid_attention_masks(chunk) for chunk in masks.chunks], type=pa.bool_())
+                )
     # HF selections can reorder or repeat physical rows. Gather only validity bits before selecting logical rows.
     if dataset._indices is not None:
         valid = pc.take(valid, dataset._indices.column(0))
