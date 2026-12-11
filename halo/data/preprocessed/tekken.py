@@ -139,7 +139,10 @@ class PackedTekken:
         else:
             reader_task = compile_task = Future()
             reader_task.set_result(prebuilt)
-        model = pool.submit(_read_model, path, settings, extra, config.eos_token, compile_task, reader_task)
+        # The merges array parses in up to three slices, a pool capped like every other at num_proc and the
+        # CPUs this process may use.
+        threads = max(1, min(3, config.num_proc or 1, len(os.sched_getaffinity(0))))
+        model = pool.submit(_read_model, path, settings, extra, config.eos_token, compile_task, reader_task, threads)
         pool.shutdown(wait=False)
         return cls(path, model, load_hf)
 
@@ -216,28 +219,47 @@ class _Strings(ct.Structure):
     ]
 
 
-def _read_model(path, settings, extra, configured_eos, compile_task, reader_task):
+def _read_model(path, settings, extra, configured_eos, compile_task, reader_task, threads):
     try:
-        return _read_supported_model(path, settings, extra, configured_eos, compile_task, reader_task)
+        return _read_supported_model(path, settings, extra, configured_eos, compile_task, reader_task, threads)
     finally:
         compile_task.result()
 
 
-def _read_supported_model(path, settings, extra, configured_eos, compile_task, reader_task):
+_VOCAB_KEY = re.compile(rb'"vocab"\s*:\s*(\{)')
+_MERGES_KEY = re.compile(rb'"merges"\s*:\s*(\[)')
+
+
+def _find_table(state, key, pattern):
+    """The same match as pattern.search(state), where every match starts with key. The merges key sits
+    megabytes into the file; bytes.find reaches each candidate at memchr speed, where search tries the
+    pattern at every byte."""
+    at = state.find(key)
+    while at >= 0:
+        match = pattern.match(state, at)
+        if match:
+            return match
+        at = state.find(key, at + 1)
+    return None
+
+
+def _read_supported_model(path, settings, extra, configured_eos, compile_task, reader_task, threads):
     state = (path / "tokenizer.json").read_bytes()
-    vocab_start = re.search(rb'"vocab"\s*:\s*(\{)', state)
-    merges_start = re.search(rb'"merges"\s*:\s*(\[)', state)
+    vocab_start = _find_table(state, b'"vocab"', _VOCAB_KEY)
+    merges_start = _find_table(state, b'"merges"', _MERGES_KEY)
     reader = reader_task.result()
     vocab, merges = _Strings(), _Strings()
     try:
         if reader is None or not vocab_start or not merges_start or len(state) > np.iinfo(np.int32).max:
             return None
         reader.read_strings.argtypes = [ct.c_char_p, ct.c_int, ct.c_int, ct.c_int, ct.POINTER(_Strings)]
+        reader.read_merges.argtypes = [ct.c_char_p, ct.c_int, ct.c_int, ct.c_int, ct.POINTER(_Strings)]
         reader.release_strings.argtypes = [ct.POINTER(_Strings)]
         a, b = vocab_start.start(1), merges_start.start(1)
         # The two tables are independent; ctypes releases the GIL, so the merges parse beside the vocabulary.
+        # read_merges builds the same Strings as read_strings(..., 1, ...) and accepts the same input.
         with ThreadPoolExecutor(max_workers=1) as side:
-            merges_read = side.submit(reader.read_strings, state, len(state), b, 1, ct.byref(merges))
+            merges_read = side.submit(reader.read_merges, state, len(state), b, threads, ct.byref(merges))
             vocab_read = reader.read_strings(state, len(state), a, 0, ct.byref(vocab))
             if not merges_read.result() or not vocab_read or vocab.end > b:
                 return None
@@ -337,8 +359,8 @@ def _prepare_tables(spec, pending, vocab, merges, reader):
     weakref.finalize(tables, reader.release_tables, address)
     lib.set_page.argtypes = [ptr, ct.c_uint, ct.c_char_p]
     lib.set_page.restype = None
-    lib.worker_cache_size.restype = ct.c_size_t
-    lib.encode_rows.argtypes = [ptr, ptr, ptr, ptr, ct.c_int, ptr, ptr, ptr, ct.c_int]
+    lib.encode_blocks.argtypes = [ptr, ptr, ptr, ct.c_int, ct.c_int, ct.c_int]
+    lib.encode_blocks.restype = None
     # tekken-unicode.c holds every page as the HF regex engine of one tokenizers release classifies it
     # (scripts/build-tekken-unicode.py). Under that release it replaces the per-page classification below.
     built_from = ct.string_at(ct.addressof(ct.c_char.in_dll(lib, "tekken_unicode_version"))).decode()
@@ -370,6 +392,11 @@ def _prepare_tables(spec, pending, vocab, merges, reader):
     return lib, load_page, tables
 
 
+# Mirrors Block in tekken-native.c.
+_BLOCK = np.dtype([("text", "u8"), ("starts", "u8"), ("boundaries", "u8"), ("output", "u8"),
+                   ("rows", "i4"), ("cursor", "i4"), ("status", "i4"), ("pad", "i4")])
+
+
 def try_tekken(dataset, tokenizer, config):
     if (
         not config.pack_sequences
@@ -396,83 +423,91 @@ def try_tekken(dataset, tokenizer, config):
     if native is None:
         return None
     lib, load_page, tables = native
-    worker = threading.local()
-    cache_size = lib.worker_cache_size()
     eos = tokenizer.eos_token_id if config.append_eos else None
+    workers = max(1, config.num_proc or 1)
 
-    def encode_chunk(chunk):
-        if not hasattr(worker, "cache"):
-            worker.cache = ct.create_string_buffer(cache_size)
+    # Each block is both a scheduling unit and the final Arrow list array.
+    # Limit the number of small batches without letting a large chunk tie up
+    # one worker at the end of the run.
+    block_bytes = max(256 * 1024, column.nbytes // (workers * 8))
+    spans = []
+    base = row = 0
+    for chunk in column.chunks:
+        if not len(chunk):
+            continue
         _, offsets, raw = chunk.buffers()
         starts = np.frombuffer(offsets, dtype=np.int32, count=len(chunk) + 1, offset=4 * chunk.offset)
-        capacity = int(starts[-1]) - int(starts[0]) + len(chunk)
-        output = np.empty(capacity, dtype=np.int32)
-        boundaries = np.empty(len(chunk) + 1, dtype=np.int32)
-        boundaries[0] = 0
-        cursor = ct.c_int()
-        while cursor.value < len(chunk):
-            status = lib.encode_rows(
-                tables, worker.cache,
-                raw.address,
-                starts.ctypes.data,
-                len(chunk),
-                ct.byref(cursor),
-                boundaries.ctypes.data,
-                output.ctypes.data,
-                -1 if eos is None else eos,
-            )
+        size = int(starts[-1]) - int(starts[0])
+        if size + len(chunk) > np.iinfo(np.int32).max:
+            return None
+        cuts = np.searchsorted(starts, np.arange(int(starts[0]) + block_bytes, int(starts[-1]), block_bytes))
+        lo = 0
+        for hi in [*cuts.tolist(), len(chunk)]:
+            if hi > lo:
+                spans.append((chunk, raw, starts[lo : hi + 1], lo, base, row))
+                base += int(starts[hi]) - int(starts[lo]) + hi - lo
+                row += hi - lo + 1
+                lo = hi
+
+    output = np.empty(base, dtype=np.int32)
+    boundaries = np.empty(row, dtype=np.int32)
+    blocks = np.zeros(len(spans), dtype=_BLOCK)
+    weights = []
+    for i, (_, raw, starts, _, base, row) in enumerate(spans):
+        rows = len(starts) - 1
+        size = int(starts[-1]) - int(starts[0])
+        boundaries[row] = 0
+        blocks[i] = (raw.address, starts.ctypes.data, boundaries.ctypes.data + 4 * row,
+                     output.ctypes.data + 4 * base, rows, 0, 0, 0)
+        weights.append(-size)
+
+    pending = np.argsort(weights, kind="stable").astype(np.int32)
+    while len(pending):
+        lib.encode_blocks(tables, blocks.ctypes.data, pending.ctypes.data, len(pending), workers, -1 if eos is None else eos)
+        stopped = pending[blocks["status"][pending] != 0]
+        for b in stopped:
+            block = blocks[b]
+            status = int(block["status"])
             if status <= -2:
                 load_page(-status - 2)
-            elif status == -1:
-                row = cursor.value
-                ids = tokenizer(chunk[row].as_py(), add_special_tokens=False, truncation=False)["input_ids"]
-                if eos is not None:
-                    ids.append(eos)
-                start = int(boundaries[row])
-                output[start : start + len(ids)] = ids
-                boundaries[row + 1] = start + len(ids)
-                cursor.value += 1
-        ends = pa.array(boundaries)
-        count = int(boundaries[-1])
-        ids = pa.ListArray.from_arrays(ends, pa.array(output[:count]))
-        return ids, boundaries[:-1][starts[1:] == starts[:-1]]
+                continue
+            # The native encoder declined this row: encode it with the HF tokenizer.
+            chunk, _, _, lo, base, row_start = spans[b]
+            row = lo + int(block["cursor"])
+            ids = tokenizer(chunk[row].as_py(), add_special_tokens=False, truncation=False)["input_ids"]
+            if eos is not None:
+                ids = ids + [eos]
+            offset = row_start + int(block["cursor"])
+            begin = int(boundaries[offset])
+            output[base + begin : base + begin + len(ids)] = ids
+            boundaries[offset + 1] = begin + len(ids)
+            blocks["cursor"][b] += 1
+        pending = stopped
 
-    workers = max(1, config.num_proc or 1)
-    # Guided sizes: each chunk takes a 1/workers share of the bytes still unassigned, so chunks shrink toward the
-    # end and the last round leaves no worker idle behind one large chunk. Workers take chunks in list order.
-    pages = [
-        (chunk, np.frombuffer(chunk.buffers()[1], dtype=np.int32, count=len(chunk) + 1, offset=4 * chunk.offset))
-        for chunk in column.chunks
-        if len(chunk)
-    ]
-    remaining = sum(int(starts[-1]) - int(starts[0]) for _, starts in pages)
-    chunks = []
-    for chunk, starts in pages:
-        lo = 0
-        while lo < len(chunk):
-            target = min(64 * 1024 * 1024, max(1024 * 1024, remaining // workers))
-            hi = min(len(chunk), max(lo + 1, int(starts.searchsorted(int(starts[lo]) + target))))
-            remaining -= int(starts[hi]) - int(starts[lo])
-            if int(starts[hi]) - int(starts[lo]) + hi - lo > np.iinfo(np.int32).max:
-                return None
-            chunks.append(chunk.slice(lo, hi - lo))
-            lo = hi
-    with ThreadPoolExecutor(max_workers=min(workers, len(chunks))) as pool:
-        encoded = list(pool.map(encode_chunk, chunks))
-    # Packed documents share an immutable all-ones mask. Only chunks with an
-    # empty-document sentinel need private mask storage.
-    ones = pa.array(np.ones(max(len(ids.values) for ids, _ in encoded), dtype=np.int8))
+    # Row offsets are already relative to the block's first token. Expose
+    # those buffers directly, including when a block resumed after an HF row.
+    out_buffer = pa.py_buffer(output)
+    offset_buffer = pa.py_buffer(boundaries)
+    arrays = []
+    for _, _, starts, _, base, row in spans:
+        rows = len(starts) - 1
+        local = boundaries[row : row + rows + 1]
+        arrays.append((rows, row, int(local[-1]), base, local[:-1][starts[1:] == starts[:-1]]))
+    longest = max(tokens for _, _, tokens, _, _ in arrays)
+    ones = pa.array(np.ones(longest, dtype=np.int8))
     batches = []
-    for ids, rejected in encoded:
-        count = len(ids.values)
+    for rows, lo, tokens, base, rejected in arrays:
+        offsets = pa.Array.from_buffers(pa.int32(), rows + 1, [None, offset_buffer], offset=lo)
+        values = pa.Array.from_buffers(pa.int32(), tokens, [None, out_buffer], offset=base)
         if rejected.size:
-            values = np.ones(count, dtype=np.int8)
-            values[rejected] = 0
-            mask = pa.array(values)
+            flags = np.ones(tokens, dtype=np.int8)
+            flags[rejected] = 0
+            mask = pa.array(flags)
         else:
-            mask = ones.slice(0, count)
-        masks = pa.ListArray.from_arrays(ids.offsets, mask)
-        batches.append(pa.RecordBatch.from_arrays([ids, masks], names=["input_ids", "attention_mask"]))
+            mask = ones.slice(0, tokens)
+        batches.append(pa.RecordBatch.from_arrays(
+            [pa.ListArray.from_arrays(offsets, values), pa.ListArray.from_arrays(offsets, mask)],
+            names=["input_ids", "attention_mask"]))
     table = pa.Table.from_batches(batches)
     return Dataset(
         table,

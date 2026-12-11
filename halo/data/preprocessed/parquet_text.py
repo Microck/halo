@@ -10,6 +10,8 @@ import numpy as np
 import pyarrow as pa
 import pyarrow.parquet as pq
 
+from halo.data.pipeline.coordinated_map import resolve_map_num_proc
+
 
 def read_strings(path, parquet):
     # Row groups are independently decodable. Within one large group, parallelize complete PLAIN pages of the largest column.
@@ -30,7 +32,7 @@ def read_strings(path, parquet):
         or parquet.schema.column(column).max_definition_level > 1
     ):
         return parquet.read()
-    with pa.memory_map(path) as source:
+    with pa.memory_map(os.fspath(path)) as source:
         buffer = source.read_buffer()
         try:
             lib = ct.CDLL(str(Path(__file__).with_name("tekken-cpu-x86_64.so")))
@@ -56,7 +58,7 @@ def read_strings(path, parquet):
             offsets_at = np.zeros(count, dtype=np.int64)
             np.cumsum(pages[:-1, 3] + 1, out=offsets_at[1:])
             name = metadata.path_in_schema
-            workers = min(count, len(os.sched_getaffinity(0)), 16)
+            workers = min(count, len(os.sched_getaffinity(0)), resolve_map_num_proc(None))
             nullable = bool(parquet.schema.column(column).max_definition_level)
             others = [field.name for i, field in enumerate(parquet.schema_arrow) if i != column]
             with ThreadPoolExecutor(max_workers=2) as pool:

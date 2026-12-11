@@ -144,7 +144,7 @@ int64_t chunk_pages(const unsigned char *raw, int64_t size, int64_t start, int64
  * cap bytes; the stream's preamble must declare exactly cap bytes. Returns 0 on
  * success and -1 on any malformed or out-of-bounds input.
  *
- * Fast paths copy 16 or 8 bytes at a time and so may write up to 15 bytes past
+ * Fast paths copy 16 bytes at a time and so may write up to 15 bytes past
  * an element's end; they run only while that stays inside dst, and the tail
  * uses exact byte copies. Reads past an element stay inside src the same way. */
 static inline uint32_t load32(const unsigned char *p) {
@@ -153,9 +153,12 @@ static inline uint32_t load32(const unsigned char *p) {
   return v;
 }
 static inline void copy16(unsigned char *d, const unsigned char *s) { memcpy(d, s, 16); }
-static inline void copy8(unsigned char *d, const unsigned char *s) { memcpy(d, s, 8); }
+typedef struct {
+  const unsigned char *ip, *end;
+  unsigned char *dst, *op, *limit;
+} Stream;
 
-static int snappy_decode(const unsigned char *src, size_t size, unsigned char *dst, size_t cap) {
+static int begin_stream(Stream *stream, const unsigned char *src, size_t size, unsigned char *dst, size_t cap) {
   const unsigned char *ip = src, *iend = src + size;
   uint64_t declared = 0;
   for (int shift = 0;; shift += 7) {
@@ -168,144 +171,125 @@ static int snappy_decode(const unsigned char *src, size_t size, unsigned char *d
   }
   if (declared != cap)
     return -1;
-  unsigned char *op = dst, *oend = dst + cap;
-  /* Hot loop: every element fits the slack checked here, so only copy offsets
-   * need validating. Literal lengths of up to 60 and copy lengths of up to 64
-   * keep every 16-byte step within 80 output and 20 input bytes. */
-  while (iend - ip >= 20 && oend - op >= 80) {
-    unsigned tag = *ip++;
-    if ((tag & 3) == 0) {
-      size_t len = (tag >> 2) + 1;
-      if (len > 16) {
-        if (len > 60) {
-          --ip;
-          break;
-        }
-        if ((size_t)(iend - ip) < len + 16) {
-          --ip;
-          break;
-        }
-        copy16(op, ip);
-        copy16(op + 16, ip + 16);
-        if (len > 32) {
-          copy16(op + 32, ip + 32);
-          copy16(op + 48, ip + 48);
-        }
-      } else {
-        copy16(op, ip);
-      }
-      op += len;
-      ip += len;
-      continue;
+  *stream = (Stream){ip, iend, dst, dst, dst + cap};
+  return 0;
+}
+
+static int decode_element(Stream *stream) {
+  const unsigned char *ip = stream->ip, *iend = stream->end;
+  unsigned char *op = stream->op, *dst = stream->dst, *oend = stream->limit;
+  unsigned tag = *ip++;
+  if ((tag & 3) == 0) {
+    size_t len = (tag >> 2) + 1;
+    if (len > 60) {
+      unsigned extra = (unsigned)len - 60;
+      if ((size_t)(iend - ip) < extra)
+        return -1;
+      len = 0;
+      for (unsigned k = 0; k < extra; ++k)
+        len |= (size_t)ip[k] << (8 * k);
+      len += 1;
+      ip += extra;
     }
-    size_t len, offset;
-    if ((tag & 3) == 1) {
-      len = ((tag >> 2) & 7) + 4;
-      offset = ((size_t)(tag >> 5) << 8) | *ip++;
-    } else if ((tag & 3) == 2) {
-      len = (tag >> 2) + 1;
-      offset = (size_t)ip[0] | ((size_t)ip[1] << 8);
-      ip += 2;
-    } else {
-      len = (tag >> 2) + 1;
-      offset = load32(ip);
-      ip += 4;
-    }
-    if (offset - 1 >= (size_t)(op - dst))
+    if ((size_t)(iend - ip) < len || (size_t)(oend - op) < len)
       return -1;
-    const unsigned char *from = op - offset;
-    if (offset >= 16) {
-      copy16(op, from);
-      if (len > 16) {
-        copy16(op + 16, from + 16);
-        if (len > 32) {
-          copy16(op + 32, from + 32);
-          copy16(op + 48, from + 48);
-        }
-      }
-    } else if (offset >= 8) {
-      copy8(op, from);
-      copy8(op + 8, from + 8);
-      for (size_t k = 16; k < len; k += 8)
-        copy8(op + k, from + k);
-    } else {
-      for (size_t k = 0; k < len; ++k)
-        op[k] = from[k];
-    }
-    op += len;
+    memcpy(op, ip, len);
+    stream->op = op + len;
+    stream->ip = ip + len;
+    return 0;
   }
-  while (ip < iend) {
-    unsigned tag = *ip++;
-    if ((tag & 3) == 0) {
-      size_t len = (tag >> 2) + 1;
-      if (len <= 16 && iend - ip >= 16 && oend - op >= 16) {
-        copy16(op, ip);
-        op += len;
-        ip += len;
-        continue;
-      }
-      if (len > 60) {
-        unsigned extra = (unsigned)len - 60;
-        if ((size_t)(iend - ip) < extra)
-          return -1;
-        len = 0;
-        for (unsigned k = 0; k < extra; ++k)
-          len |= (size_t)ip[k] << (8 * k);
-        len += 1;
-        ip += extra;
-      }
-      if ((size_t)(iend - ip) < len || (size_t)(oend - op) < len)
-        return -1;
-      memcpy(op, ip, len);
-      op += len;
-      ip += len;
-      continue;
-    }
-    size_t len, offset;
-    if ((tag & 3) == 1) {
-      if (ip == iend)
-        return -1;
-      len = ((tag >> 2) & 7) + 4;
-      offset = ((size_t)(tag >> 5) << 8) | *ip++;
-    } else if ((tag & 3) == 2) {
-      if (iend - ip < 2)
-        return -1;
-      len = (tag >> 2) + 1;
-      offset = (size_t)ip[0] | ((size_t)ip[1] << 8);
-      ip += 2;
-    } else {
-      if (iend - ip < 4)
-        return -1;
-      len = (tag >> 2) + 1;
-      offset = load32(ip);
-      ip += 4;
-    }
-    if (offset == 0 || offset > (size_t)(op - dst) || (size_t)(oend - op) < len)
+  size_t len, offset;
+  if ((tag & 3) == 1) {
+    if (ip == iend)
       return -1;
-    const unsigned char *from = op - offset;
-    if (offset >= 16 && oend - op >= 64) {
-      /* Non-overlapping 16-byte steps; len is at most 64. */
-      copy16(op, from);
-      if (len > 16) {
-        copy16(op + 16, from + 16);
-        if (len > 32) {
-          copy16(op + 32, from + 32);
-          copy16(op + 48, from + 48);
-        }
+    len = ((tag >> 2) & 7) + 4;
+    offset = ((size_t)(tag >> 5) << 8) | *ip++;
+  } else if ((tag & 3) == 2) {
+    if (iend - ip < 2)
+      return -1;
+    len = (tag >> 2) + 1;
+    offset = (size_t)ip[0] | ((size_t)ip[1] << 8);
+    ip += 2;
+  } else {
+    if (iend - ip < 4)
+      return -1;
+    len = (tag >> 2) + 1;
+    offset = load32(ip);
+    ip += 4;
+  }
+  if (offset == 0 || offset > (size_t)(op - dst) || (size_t)(oend - op) < len)
+    return -1;
+  const unsigned char *from = op - offset;
+  /* A copy can extend the very pattern it reads. */
+  for (size_t k = 0; k < len; ++k)
+    op[k] = from[k];
+  stream->ip = ip;
+  stream->op = op + len;
+  return 0;
+}
+
+/* The common tags describe a literal or a non-overlapping copy of at
+ * most 16 bytes. Advance both page cursors independently, so each load
+ * of the next tag can proceed while the other page copies its bytes. */
+typedef struct {
+  uint16_t mask, high;
+  unsigned char input, output;
+  uint16_t minimum;
+} Tag;
+/* A step reads up to 17 bytes and writes 16. The caller budgets
+ * four steps at a time. Return without consuming a tag that needs
+ * overlap handling, an extended length or a checked offset. */
+static inline int step(const unsigned char **src, unsigned char **dst, const unsigned char *start, const Tag *tags) {
+  const unsigned char *ip = *src;
+  unsigned char *op = *dst;
+  Tag tag = tags[*ip];
+  size_t offset = (load32(ip + 1) & tag.mask) | tag.high;
+  if (__builtin_expect(offset < tag.minimum || offset > (size_t)(op - start), 0))
+    return 0;
+  copy16(op, offset ? op - offset : ip + 1);
+  *src = ip + tag.input;
+  *dst = op + tag.output;
+  return 1;
+}
+
+static int decode_pair(Stream *a, Stream *b, const Tag *tags) {
+  const unsigned char *left = a->ip, *right = b->ip;
+  unsigned char *x = a->op, *y = b->op;
+  while (a->end - left >= 68 && b->end - right >= 68 && a->limit - x >= 64 && b->limit - y >= 64) {
+    #pragma GCC unroll 4
+    for (int i = 0; i < 4; ++i) {
+      if (!step(&left, &x, a->dst, tags)) {
+        a->ip = left;
+        a->op = x;
+        if (decode_element(a)) return -1;
+        left = a->ip;
+        x = a->op;
+        break;
       }
-      op += len;
-    } else if (offset >= 8 && oend - op >= 72) {
-      for (size_t k = 0; k < len; k += 8)
-        copy8(op + k, from + k);
-      op += len;
-    } else {
-      /* Overlapping pattern or near the end: exact byte copy. */
-      for (size_t k = 0; k < len; ++k)
-        op[k] = from[k];
-      op += len;
+      if (!step(&right, &y, b->dst, tags)) {
+        b->ip = right;
+        b->op = y;
+        if (decode_element(b)) return -1;
+        right = b->ip;
+        y = b->op;
+        break;
+      }
     }
   }
-  return op == oend ? 0 : -1;
+  a->ip = left;
+  a->op = x;
+  b->ip = right;
+  b->op = y;
+  return 0;
+}
+
+static int finish_stream(Stream *s, const Tag *tags) {
+  while (s->ip < s->end) {
+    if (s->end - s->ip >= 17 && s->limit - s->op >= 16 && step(&s->ip, &s->op, s->dst, tags))
+      continue;
+    if (decode_element(s)) return -1;
+  }
+  return s->op == s->limit ? 0 : -1;
 }
 
 /* Skip the definition levels of a nullable page after checking that every value
@@ -382,21 +366,44 @@ int decode_pages(const unsigned char *raw, const int64_t *pages, int count, int 
       order[j] = order[j - 1];
     order[j] = i;
   }
+  /* Tags outside the fast path use a zero offset and require at least one, so
+   * step sends them to decode_element without advancing either pointer.
+   * Literals select ip+1 with offset zero. Copies require 16 bytes of history. */
+  Tag tags[256];
+  for (int i = 0; i < 256; ++i)
+    tags[i] = (Tag){.minimum = 1};
+  for (int i = 0; i < 16; ++i) {
+    tags[i * 4] = (Tag){0, 0, i + 2, i + 1, 0};
+    tags[i * 4 + 2] = (Tag){65535, 0, 3, i + 1, 16};
+  }
+  for (int i = 0; i < 64; ++i)
+    tags[i * 4 + 1] = (Tag){255, (i >> 3) << 8, 2, (i & 7) + 4, 16};
   int failed = 0;
-  #pragma omp parallel for schedule(dynamic, 1) num_threads(threads)
-  for (int j = 0; j < count; ++j) {
-    int k = order[j];
-    const int64_t *page = pages + 4 * k;
-    unsigned char *bytes = out + out_at[k];
-    int64_t result = -1;
-    if (!snappy_decode(raw + page[0], (size_t)page[1], bytes, (size_t)page[2])) {
-      int64_t first = nullable ? skip_levels(bytes, page[2], page[3]) : 0;
-      if (first >= 0)
-        result = compact(bytes, page[2], first, page[3], offsets + offsets_at[k]);
+  #pragma omp parallel for schedule(dynamic, 1) num_threads(threads) reduction(|:failed)
+  for (int j = 0; j < count; j += 2) {
+    Stream pageset[2];
+    int lanes = count - j > 1 ? 2 : 1;
+    int bad = 0;
+    for (int i = 0; i < lanes; ++i) {
+      int k = order[j + i];
+      const int64_t *page = pages + 4 * k;
+      bad |= begin_stream(&pageset[i], raw + page[0], page[1], out + out_at[k], page[2]);
     }
-    used[k] = result;
-    if (result < 0)
-      __atomic_store_n(&failed, 1, __ATOMIC_RELAXED);
+    if (!bad && lanes == 2)
+      bad = decode_pair(&pageset[0], &pageset[1], tags);
+    for (int i = 0; i < lanes; ++i) {
+      int k = order[j + i];
+      const int64_t *page = pages + 4 * k;
+      unsigned char *bytes = out + out_at[k];
+      int64_t result = -1;
+      if (!bad && !finish_stream(&pageset[i], tags)) {
+        int64_t first = nullable ? skip_levels(bytes, page[2], page[3]) : 0;
+        if (first >= 0)
+          result = compact(bytes, page[2], first, page[3], offsets + offsets_at[k]);
+      }
+      used[k] = result;
+      failed |= result < 0;
+    }
   }
   free(order);
   return failed ? -1 : 0;

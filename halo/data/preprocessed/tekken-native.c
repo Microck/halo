@@ -97,7 +97,6 @@ typedef struct {
   unsigned char cached_bytes[CACHE_SLOTS][30];
   int cached_ids[CACHE_SLOTS][12];
 } WorkerCache;
-size_t worker_cache_size(void) { return sizeof(WorkerCache); }
 /* Long pieces use the same rank order and leftmost tie break as the short
  * loop. Each merge only changes its two neighboring candidate pairs. */
 typedef struct {
@@ -692,7 +691,7 @@ static int encode(const TekkenTables *table, WorkerCache *worker, const unsigned
   int count = encode_span(table, worker, text + start, size - start, out + used, chars);
   return count < 0 ? count : used + count;
 }
-int encode_rows(const TekkenTables *table, WorkerCache *worker, const unsigned char *text, const int32_t *starts, int rows,
+static int encode_rows(const TekkenTables *table, WorkerCache *worker, const unsigned char *text, const int32_t *starts, int rows,
                 int *cursor, int *boundaries, int *output, int eos) {
   if (!cursor || rows < 0 || *cursor < 0 || *cursor > rows ||
       !starts || !boundaries || (rows && !output) || starts[*cursor] < 0 ||
@@ -732,3 +731,34 @@ int encode_rows(const TekkenTables *table, WorkerCache *worker, const unsigned c
   return status;
 }
 #include "tekken-unicode.c"
+
+/* One unit of parallel work: consecutive rows of one Arrow string chunk.
+ * text is the chunk's data buffer and starts its absolute row offsets from the
+ * block's first row. output is the block's private token region, which holds
+ * at most one token per byte plus one per row, so regions never overlap.
+ * boundaries receives rows + 1 offsets relative to output. */
+typedef struct {
+  const unsigned char *text;
+  const int32_t *starts;
+  int32_t *boundaries, *output;
+  int32_t rows, cursor, status, pad;
+} Block;
+
+/* Encode the listed blocks on `workers` threads, largest first as `order` lists them.
+ * A block resumes at row cursor, whose offset the caller has set (zero when fresh).
+ * status is zero for a finished block. Otherwise cursor is the row that stopped it
+ * and status the encode_rows code; the caller handles that row and resumes. */
+void encode_blocks(const TekkenTables *tables, Block *blocks, const int32_t *order, int count, int workers, int eos) {
+  #pragma omp parallel num_threads(workers)
+  {
+    WorkerCache *worker = calloc(1, sizeof(WorkerCache));
+    #pragma omp for schedule(dynamic, 1)
+    for (int k = 0; k < count; ++k) {
+      Block *b = &blocks[order[k]];
+      b->status = worker ? encode_rows(tables, worker, b->text, b->starts, b->rows, &b->cursor, b->boundaries,
+                                       b->output, eos)
+                         : -1;
+    }
+    free(worker);
+  }
+}
