@@ -110,15 +110,15 @@ static ShortEntry *short_slot(SpanCache *spans, const unsigned char *s, int n, u
   span_words(s, n, a, b);
   return &spans->brief[span_hash(*a, *b, n) >> 49];
 }
-/* Shared multi-token results, keyed exactly like short spans. */
-static int find_multi(const GemmaModel *model, uint64_t a, uint64_t b, int n, int *out) {
+/* Shared BPE results, keyed exactly like short spans. */
+static int find_span(const GemmaModel *model, uint64_t a, uint64_t b, int n, int *out) {
   uint64_t slot = span_hash(a, b, n);
-  for (int probe = 0; probe < MULTI_PROBES; probe++, slot++) {
-    MultiEntry *e = &model->multi[slot & model->multi_mask];
+  for (int probe = 0; probe < SPAN_PROBES; probe++, slot++) {
+    SpanEntry *e = &model->span[slot & model->span_mask];
     uint32_t meta = atomic_load_explicit(&e->meta, memory_order_acquire);
     if (!meta)
       return 0;
-    if (meta != MULTI_BUSY && (int)(meta >> 8) == n && e->first == a && e->last == b) {
+    if (meta != SPAN_BUSY && (int)(meta >> 8) == n && e->first == a && e->last == b) {
       int count = meta & 255;
       memcpy(out, e->ids, count * sizeof(int));
       return count;
@@ -126,14 +126,14 @@ static int find_multi(const GemmaModel *model, uint64_t a, uint64_t b, int n, in
   }
   return 0;
 }
-static void store_multi(const GemmaModel *model, uint64_t a, uint64_t b, int n, const int *ids,
+static void store_span(const GemmaModel *model, uint64_t a, uint64_t b, int n, const int *ids,
                         int count) {
   uint64_t slot = span_hash(a, b, n);
-  for (int probe = 0; probe < MULTI_PROBES; probe++, slot++) {
-    MultiEntry *e = &model->multi[slot & model->multi_mask];
+  for (int probe = 0; probe < SPAN_PROBES; probe++, slot++) {
+    SpanEntry *e = &model->span[slot & model->span_mask];
     uint32_t empty = 0;
-    if (atomic_compare_exchange_strong_explicit(&e->meta, &empty, MULTI_BUSY,
-                                                memory_order_acquire, memory_order_relaxed)) {
+    if (atomic_compare_exchange_strong_explicit(&e->meta, &empty, SPAN_BUSY,
+                                                memory_order_acquire, memory_order_acquire)) {
       e->first = a;
       e->last = b;
       memcpy(e->ids, ids, count * sizeof(int));
@@ -141,7 +141,7 @@ static void store_multi(const GemmaModel *model, uint64_t a, uint64_t b, int n, 
       return;
     }
     /* Another worker may have published this span already. */
-    if (empty != MULTI_BUSY && (int)(empty >> 8) == n && e->first == a && e->last == b)
+    if (empty != SPAN_BUSY && (int)(empty >> 8) == n && e->first == a && e->last == b)
       return;
   }
 }
@@ -282,29 +282,20 @@ static int emit(const GemmaModel *model, SpanCache *spans, const unsigned char *
       return large->count;
     }
   }
-  /* A complete span may equal a vocabulary entry even when ignore_merges
-   * is false. Reuse that ID only after an actual BPE encoding of precisely
-   * these normalized bytes has produced it on this model. */
-  PieceEntry *word = n <= 64 ? find_piece(model, s, n) : NULL;
+  /* A vocabulary hit alone does not establish a span's BPE encoding. Cache
+   * the actual result, including one-token spans, in the same shared table. */
   int count = 0;
-  if (word && atomic_load_explicit(&word->verified, memory_order_relaxed)) {
-    out[0] = word->id;
-    count = 1;
-  } else {
-    if (n <= 16) {
-      if (!brief)
-        span_words(s, n, &first, &last);
-      count = find_multi(model, first, last, n, out);
-    }
-    if (!count) {
-      count = merge_span(model, s, n, out);
-      if (count < 0)
-        return -1;
-      if (count == 1 && word && (int)word->id == out[0])
-        atomic_store_explicit(&word->verified, 1, memory_order_relaxed);
-      else if (count > 1 && count <= 3 && n <= 16)
-        store_multi(model, first, last, n, out, count);
-    }
+  if (n <= 16) {
+    if (!brief)
+      span_words(s, n, &first, &last);
+    count = find_span(model, first, last, n, out);
+  }
+  if (!count) {
+    count = merge_span(model, s, n, out);
+    if (count < 0)
+      return -1;
+    if (count <= 3 && n <= 16)
+      store_span(model, first, last, n, out, count);
   }
   if (tiny && count <= 2) {
     tiny->key = key;
