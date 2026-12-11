@@ -1,10 +1,10 @@
 [
   {
-    "commit": "55c2e35a07de3eb28ff3041da79761805131c311",
+    "commit": "e20a2533aaa23a3a60c307619135dfc01567eb90",
     "row": "gemma4-26b-a4b-tokenization-cpu16",
     "unit": "text-tokens/s",
-    "rate": 269811977.9587469,
-    "seconds": 16.1,
+    "rate": 247021197.80975184,
+    "seconds": 21.5,
     "workers": 16,
     "cpus_pinned": [
       0,
@@ -36,8 +36,8 @@
     "commit": "db5cca3f2f529557a50dc9c76d116469dfbbdb32",
     "row": "gemma4-26b-a4b-tokenization-cpu16",
     "unit": "text-tokens/s",
-    "rate": 3872492.9524827637,
-    "seconds": 42.9,
+    "rate": 3111050.7226592237,
+    "seconds": 52.9,
     "workers": 16,
     "cpus_pinned": [
       0,
@@ -66,11 +66,11 @@
     }
   },
   {
-    "commit": "55c2e35a07de3eb28ff3041da79761805131c311",
+    "commit": "e20a2533aaa23a3a60c307619135dfc01567eb90",
     "row": "gemma4-26b-a4b-tokenization-cpu16",
     "unit": "text-tokens/s",
-    "rate": 293507116.2143701,
-    "seconds": 16.2,
+    "rate": 304910617.8466284,
+    "seconds": 18.1,
     "workers": 16,
     "cpus_pinned": [
       0,
@@ -102,8 +102,8 @@
     "commit": "db5cca3f2f529557a50dc9c76d116469dfbbdb32",
     "row": "gemma4-26b-a4b-tokenization-cpu16",
     "unit": "text-tokens/s",
-    "rate": 3858593.009256394,
-    "seconds": 43.0,
+    "rate": 3625573.826234078,
+    "seconds": 48.1,
     "workers": 16,
     "cpus_pinned": [
       0,

@@ -1,2 +1,7 @@
-NVIDIA H100 PCIe
-AMD EPYC 9334 32-Core Processor, 16 pinned CPUs
+NVIDIA H100 80GB HBM3
+CPU(s):              16
+Model name:          unknown
+Thread(s) per core:  1
+Socket(s):           1
+16
+affinity 16

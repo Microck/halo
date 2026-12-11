@@ -34,7 +34,7 @@ partner_tracks: ["modal"]
 title: "Native Gemma 4 tokenization on 16 CPUs"
 
 # What you changed, where, and why it is better. Anyone can read it once you push this file to your public fork.
-description: "Load one prebuilt portable library for the Gemma tables, encoder and Parquet reader, build the tables on all pinned CPUs, and share multi-token BPE results across workers."
+description: "Load one prebuilt portable library for the Gemma tables, encoder and Parquet reader, build the tables on all pinned CPUs, and share multi-token BPE results across workers. Rows with malformed UTF-8 use the Hugging Face path, which raises the same decode error as stock."
 
 # The commit of whitecircle/halo's competition branch that your work starts from: 40 lowercase hex
 # characters. It has to be a Halo commit, not one of your own. setup.sh fills it in. Everything between it
@@ -72,21 +72,20 @@ result:
   metric: text-tokens per second over the whole pinned text sample, on 16 pinned CPUs
   unit: text-tokens/s
   repeats: 5
-  baseline: 3856623.9
-  value: 290159774.9
+  baseline: 3237776.7
+  value: 276919145.3
   conditions: 'reference row gemma4-26b-a4b-tokenization-cpu16 (scripts/benchmarks/reference/rows.yaml), CPU only, 16 map
     workers on CPUs 0-15, a cold run of the whole sample per launch, one discarded warm-up launch per side, 5 interleaved
-    repeats per side, base db5cca3f2f529557a50dc9c76d116469dfbbdb32, gain 75.2367 (+7423.67%): the geometric mean of the speedups
+    repeats per side, base db5cca3f2f529557a50dc9c76d116469dfbbdb32, gain 85.5276 (+8452.76%): the geometric mean of the speedups
     of the 1 points both sides fit, a point within noise counted as 1.0 (none). Not measured: none. Checks passed on every
     repeat: inputs, batch_digests, cold_launches, whole_launch. Seconds from launch to exit, the median base/head and the
-    head''s warm-up launch: whole sample 43.0/16.3, 16.0. Seconds the head''s median saves in the clock and from launch to
-    exit: whole sample 26.5/26.7. The head''s warm-up launch in the clock over its measured median: whole sample 0.98. CPU
-    seconds in the clock per pinned CPU and second, the median base/head: whole sample 0.59/0.82 by process tree, 0.59/0.82
-    by cgroup.'
+    head''s warm-up launch: whole sample 52.1/20.3, 20.6. Seconds the head''s median saves in the clock and from launch to
+    exit: whole sample 31.6/31.8. The head''s warm-up launch in the clock over its measured median: whole sample 1.00. CPU
+    seconds in the clock per pinned CPU and second, the median base/head: whole sample 0.62/0.78 by process tree, -/- by cgroup.'
   points:
   - label: whole sample
-    baseline: 3856623.9
-    value: 290159774.9
+    baseline: 3237776.7
+    value: 276919145.3
 
 # ------------------------------------------------------------------------------------------------------------
 # 4. Optimization tracks                                                                         (opt-* only)
@@ -164,8 +163,8 @@ writeup: "https://huggingface.co/spaces/Microck/gemma-native-tokenization"      
                     # a "Platforms used" section.
 artifacts: ["competition/artifacts/cold-measurements.json", "competition/artifacts/cold.json", "competition/artifacts/differential.txt", "competition/artifacts/env-audit.json", "competition/artifacts/hardware.txt", "competition/artifacts/launch-counts.json", "competition/artifacts/paired-runs.json", "competition/artifacts/phase-split.json", "competition/artifacts/repeat-preceding-encoder.json", "competition/artifacts/repeat-result.json", "competition/artifacts/report.txt", "competition/artifacts/result.json", "competition/artifacts/same-host-preceding-encoder.json"]       # paths with logs, traces or profiles
 agents: [{"name": "Codex", "model": "GPT-6.2 Astra"}, {"name": "Claude Code", "model": "Opus 5.5"}]          # coding agents used: - {name: "Claude Code", model: "..."}
-notes: "Measured implementation 55c2e35a07de3eb28ff3041da79761805131c311. The prebuilt library halo/data/preprocessed/gemma-cpu-x86_64.so (sha256 0e0600d0a0149a00b1e69df189f9ec158cb51d2828ed68fa731cbef74d1acba5) is built by sh scripts/build-gemma-cpu.sh with gcc-11 11.4.0 and binutils 2.38 for generic x86-64; if it cannot load, the same sources compile at load time. The concurrent Parquet reader comes from the shared tokenizer engine. The packed Arrow mask and batched HF fallback build on the team’s Mistral Small 4 submission."           # free form: anything else the judges should know
-limitations: "This path supports packed raw text with the validated Gemma BPE layout. Other tokenizer layouts, indexed datasets, nullable or large_string text and truncated or chat inputs use Hugging Face. The prebuilt library targets x86-64 Linux; other hosts compile the sources and need a C compiler. On the final host the preceding release measured 73.07x, so most of the change from its earlier 63.90x receipt comes from the host. The measured gain covers tokenization and its input loads. Training throughput was not measured."     # free form: where it does not help, what it costs, what you did not test
+notes: "Measured implementation e20a2533aaa23a3a60c307619135dfc01567eb90. The prebuilt library halo/data/preprocessed/gemma-cpu-x86_64.so (sha256 03cea2074c7b7bedd101cc6dc53e0cc9657df8a9dca31d56a2d3b2f00c44465c) is built by sh scripts/build-gemma-cpu.sh with gcc-11 11.4.0 and binutils 2.38 for generic x86-64; if it cannot load, the same sources compile at load time. The concurrent Parquet reader comes from the shared tokenizer engine. The packed Arrow mask and batched HF fallback build on the team’s Mistral Small 4 submission."           # free form: anything else the judges should know
+limitations: "This path supports packed raw text with the validated Gemma BPE layout. Other tokenizer layouts, indexed datasets, nullable or large_string text and truncated or chat inputs use Hugging Face. The prebuilt library targets x86-64 Linux; other hosts compile the sources and need a C compiler. In the comparison container the previous release (3972d1f5) measured 82.446x and 85.710x against stock and this release 87.855x and 85.528x; its own 75.24x receipt came from a different host. The measured gain covers tokenization and its input loads. Training throughput was not measured."     # free form: where it does not help, what it costs, what you did not test
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.
 # Every value under `extra` is a quoted string.
