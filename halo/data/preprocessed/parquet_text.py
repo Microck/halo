@@ -63,7 +63,7 @@ def read_strings(path, parquet):
             workers = min(count, len(os.sched_getaffinity(0)), resolve_map_num_proc(None))
             nullable = bool(parquet.schema.column(column).max_definition_level)
             others = [field.name for i, field in enumerate(parquet.schema_arrow) if i != column]
-            with ThreadPoolExecutor(max_workers=2) as pool:
+            with ThreadPoolExecutor(max_workers=min(2, workers)) as pool:
                 # Arrow reads the other columns and the dictionary-encoded prefix
                 # while the native call below decodes the PLAIN pages.
                 def read_other_columns():
