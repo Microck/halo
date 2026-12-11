@@ -2,77 +2,77 @@
   "result.json": {
     "invocations": 1,
     "order": [
-      "base-2",
+      "warm-up-head",
+      "warm-up-base",
       "base-1",
+      "head-1",
+      "head-2",
+      "base-2",
+      "base-3",
+      "head-3",
+      "head-4",
       "base-4",
       "base-5",
-      "head-2",
-      "base-3",
-      "head-1",
-      "head-5",
-      "head-4",
-      "head-3",
-      "warm-up-head",
-      "warm-up-base"
+      "head-5"
     ],
     "recordings": 12,
-    "result_sha256": "11a4cd64a424723d586311dec2ebe9cafc5c0c0c2b271d2f4c5e16c00bea70cb"
+    "result_sha256": "9e392cf80a57a7e80c92e75db839618f6238c89b6c8cf32106763be60c512547"
   },
   "same-host-preceding-encoder.json": {
     "invocations": 1,
     "order": [
-      "base-2",
+      "warm-up-head",
+      "warm-up-base",
       "base-1",
+      "head-1",
+      "head-2",
+      "base-2",
+      "base-3",
+      "head-3",
+      "head-4",
       "base-4",
       "base-5",
-      "head-2",
-      "base-3",
-      "head-1",
-      "head-5",
-      "head-4",
-      "head-3",
-      "warm-up-base",
-      "warm-up-head"
+      "head-5"
     ],
     "recordings": 12,
-    "result_sha256": "193ddf4dca64cb5a879286afbc23c6e3023f99029d79a1d495026bbeaef79984"
+    "result_sha256": "af35beca1d44dd20862e0a7a2b389dd54f9772d74fabefb9a09c855bd3950a41"
   },
   "repeat-result.json": {
     "invocations": 1,
     "order": [
-      "base-1",
-      "base-4",
-      "base-2",
-      "base-5",
-      "base-3",
-      "head-5",
-      "head-2",
-      "head-1",
-      "head-4",
-      "head-3",
       "warm-up-head",
-      "warm-up-base"
+      "warm-up-base",
+      "base-1",
+      "head-1",
+      "head-2",
+      "base-2",
+      "base-3",
+      "head-3",
+      "head-4",
+      "base-4",
+      "base-5",
+      "head-5"
     ],
     "recordings": 12,
-    "result_sha256": "d89de99ba7f2ca6c0b711eab1be93c0e08f1d77f5ad3d4344bb1280fb5d40b99"
+    "result_sha256": "ddb466f4776932f95c75d31e25e8724a4e26335f5c6df8761be941576a5aa82e"
   },
   "repeat-preceding-encoder.json": {
     "invocations": 1,
     "order": [
-      "base-4",
-      "base-2",
-      "base-1",
-      "base-3",
-      "base-5",
-      "head-2",
-      "head-1",
-      "head-4",
-      "head-3",
       "warm-up-head",
-      "head-5",
-      "warm-up-base"
+      "warm-up-base",
+      "base-1",
+      "head-1",
+      "head-2",
+      "base-2",
+      "base-3",
+      "head-3",
+      "head-4",
+      "base-4",
+      "base-5",
+      "head-5"
     ],
     "recordings": 12,
-    "result_sha256": "300fa69c39cdb70743c2863e1dfd07f1c4ca182e4d261e868570029c769618b9"
+    "result_sha256": "864c59fc2f90cd6fe366ff6f2beab1401bb64d3af78ad126a9a8466160391e35"
   }
 }

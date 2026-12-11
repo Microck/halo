@@ -1,106 +1,106 @@
 {
   "hardware": "NVIDIA H100 80GB HBM3",
-  "allocation": "One Modal H100 container. Each pair ran the preceding encoder against stock, then this encoder against stock, in that one container pinned to 16 CPUs, with its own comparison output, scratch and model download directories.",
+  "allocation": "One Modal H100 container pinned to 16 CPUs. The first pair ran the previous release first; the second ran this release first. Each comparison had its own output, scratch and model download directories.",
   "pairs": [
     {
       "pair": 1,
       "preceding": {
         "comparison": "same-host-preceding-encoder.json",
-        "commit": "6de0bab8129dad2fa15a0428421d954001db2199",
-        "stock_commit": "db5cca3f2f529557a50dc9c76d116469dfbbdb32",
-        "launches": [
-          "base-2",
-          "base-1",
-          "base-4",
-          "base-5",
-          "head-2",
-          "base-3",
-          "head-1",
-          "head-5",
-          "head-4",
-          "head-3",
-          "warm-up-base",
-          "warm-up-head"
-        ],
-        "result_sha256": "193ddf4dca64cb5a879286afbc23c6e3023f99029d79a1d495026bbeaef79984",
-        "stock_tokens_per_second": 4577271.3743674,
-        "head_tokens_per_second": 182014397.43906102,
-        "gain": 39.76482549370721
-      },
-      "head": {
-        "comparison": "result.json",
         "commit": "f5e4d009f3fb67b30a67cd275983073178936c35",
         "stock_commit": "db5cca3f2f529557a50dc9c76d116469dfbbdb32",
         "launches": [
-          "base-2",
+          "warm-up-head",
+          "warm-up-base",
           "base-1",
+          "head-1",
+          "head-2",
+          "base-2",
+          "base-3",
+          "head-3",
+          "head-4",
           "base-4",
           "base-5",
-          "head-2",
-          "base-3",
-          "head-1",
-          "head-5",
-          "head-4",
-          "head-3",
-          "warm-up-head",
-          "warm-up-base"
+          "head-5"
         ],
-        "result_sha256": "11a4cd64a424723d586311dec2ebe9cafc5c0c0c2b271d2f4c5e16c00bea70cb",
-        "stock_tokens_per_second": 4345339.936132271,
-        "head_tokens_per_second": 190650479.96849746,
-        "gain": 43.87469858990892
+        "result_sha256": "af35beca1d44dd20862e0a7a2b389dd54f9772d74fabefb9a09c855bd3950a41",
+        "stock_tokens_per_second": 4574849.85267651,
+        "head_tokens_per_second": 346074348.8727981,
+        "gain": 75.64714909065873
       },
-      "head_over_preceding": 1.1033544859099682
+      "head": {
+        "comparison": "result.json",
+        "commit": "f4ce9d029f0628e7cccd723ec73fd277d03e9feb",
+        "stock_commit": "db5cca3f2f529557a50dc9c76d116469dfbbdb32",
+        "launches": [
+          "warm-up-head",
+          "warm-up-base",
+          "base-1",
+          "head-1",
+          "head-2",
+          "base-2",
+          "base-3",
+          "head-3",
+          "head-4",
+          "base-4",
+          "base-5",
+          "head-5"
+        ],
+        "result_sha256": "9e392cf80a57a7e80c92e75db839618f6238c89b6c8cf32106763be60c512547",
+        "stock_tokens_per_second": 4217210.525396065,
+        "head_tokens_per_second": 337682406.49882525,
+        "gain": 80.07245653621035
+      },
+      "head_over_preceding": 1.058499328775076
     },
     {
       "pair": 2,
       "preceding": {
         "comparison": "repeat-preceding-encoder.json",
-        "commit": "6de0bab8129dad2fa15a0428421d954001db2199",
-        "stock_commit": "db5cca3f2f529557a50dc9c76d116469dfbbdb32",
-        "launches": [
-          "base-4",
-          "base-2",
-          "base-1",
-          "base-3",
-          "base-5",
-          "head-2",
-          "head-1",
-          "head-4",
-          "head-3",
-          "warm-up-head",
-          "head-5",
-          "warm-up-base"
-        ],
-        "result_sha256": "300fa69c39cdb70743c2863e1dfd07f1c4ca182e4d261e868570029c769618b9",
-        "stock_tokens_per_second": 4642610.858749538,
-        "head_tokens_per_second": 190007766.17769614,
-        "gain": 40.92692063983879
-      },
-      "head": {
-        "comparison": "repeat-result.json",
         "commit": "f5e4d009f3fb67b30a67cd275983073178936c35",
         "stock_commit": "db5cca3f2f529557a50dc9c76d116469dfbbdb32",
         "launches": [
-          "base-1",
-          "base-4",
-          "base-2",
-          "base-5",
-          "base-3",
-          "head-5",
-          "head-2",
-          "head-1",
-          "head-4",
-          "head-3",
           "warm-up-head",
-          "warm-up-base"
+          "warm-up-base",
+          "base-1",
+          "head-1",
+          "head-2",
+          "base-2",
+          "base-3",
+          "head-3",
+          "head-4",
+          "base-4",
+          "base-5",
+          "head-5"
         ],
-        "result_sha256": "d89de99ba7f2ca6c0b711eab1be93c0e08f1d77f5ad3d4344bb1280fb5d40b99",
-        "stock_tokens_per_second": 4500829.364449531,
-        "head_tokens_per_second": 208867845.7528571,
-        "gain": 46.40652396259027
+        "result_sha256": "864c59fc2f90cd6fe366ff6f2beab1401bb64d3af78ad126a9a8466160391e35",
+        "stock_tokens_per_second": 3996921.3657075083,
+        "head_tokens_per_second": 310357933.10138214,
+        "gain": 77.64924668375222
       },
-      "head_over_preceding": 1.1338875057562372
+      "head": {
+        "comparison": "repeat-result.json",
+        "commit": "f4ce9d029f0628e7cccd723ec73fd277d03e9feb",
+        "stock_commit": "db5cca3f2f529557a50dc9c76d116469dfbbdb32",
+        "launches": [
+          "warm-up-head",
+          "warm-up-base",
+          "base-1",
+          "head-1",
+          "head-2",
+          "base-2",
+          "base-3",
+          "head-3",
+          "head-4",
+          "base-4",
+          "base-5",
+          "head-5"
+        ],
+        "result_sha256": "ddb466f4776932f95c75d31e25e8724a4e26335f5c6df8761be941576a5aa82e",
+        "stock_tokens_per_second": 3858723.333489586,
+        "head_tokens_per_second": 333916358.6989053,
+        "gain": 86.53544963974714
+      },
+      "head_over_preceding": 1.1144402983352357
     }
   ]
 }

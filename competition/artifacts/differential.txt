@@ -1,0 +1,33 @@
+221018b3, library ffc9a362: adversarial (10661, 59199), nullable (261, 5754), corpus (100000, 104641092), plain and AddressSanitizer and UndefinedBehaviorSanitizer builds, no report
+221018b3, generated rows, seed 20261211, shipped and sanitizer builds: rows and tokens (56549, 229132638), 4028 malformed UTF-8 tables raised UnicodeDecodeError, 5 of 5 null tables exact
+221018b3, class-transition rows, seed 7: rows and tokens (200000, 13894277), IDs and masks exact
+f4ce9d02 (release code), library eb9ac2f6 (the shipped file): corpus rows and tokens (100000, 104641092), content sha256 f6aa78075f564e8613b6ae08cf685a05d70a7bf597e2ace2ef23305636bce804, same as 221018b3
+f4ce9d02, class-transition rows, seed 7: rows and tokens (200000, 13894277), IDs and masks exact
+f4ce9d02, AddressSanitizer and UndefinedBehaviorSanitizer build: table build and 31-page 2-column decode at 1 and 16 workers, table hashes and Arrow content exact, no report
+f4ce9d02 and the capped Mistral library 7fa5bb18, Tekken table build traced on the Mistral vocabulary: map worker limits 1/2/4/16 start 1/2/4/8 threads, same table hash
+audit web: pass
+audit code: pass
+audit math: pass
+audit chat: pass
+audit markers: pass
+audit logs: pass
+audit unicode: pass
+audit long: pass
+audit empty: pass
+audit all_empty: both-error-match
+audit nulls: pass
+audit late_null: pass
+audit dictionary: pass
+audit dict_plain: pass
+audit dict_null_prefix: pass
+audit multi_rg: pass
+audit v2: pass
+audit delta_length: pass
+audit delta_byte: pass
+audit large_pages: pass
+audit huge_page: pass
+audit required: pass
+audit large_string: pass
+audit zstd: pass
+audit uncompressed: pass
+audit companions: pass

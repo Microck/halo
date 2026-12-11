@@ -1,10 +1,10 @@
 [
   {
-    "commit": "f5e4d009f3fb67b30a67cd275983073178936c35",
+    "commit": "f4ce9d029f0628e7cccd723ec73fd277d03e9feb",
     "row": "nemotron-3.5-lightning-tokenization-cpu16",
     "unit": "text-tokens/s",
-    "rate": 236135903.19764566,
-    "seconds": 22.4,
+    "rate": 336974922.73501927,
+    "seconds": 20.9,
     "workers": 16,
     "cpus_pinned": [
       0,
@@ -36,8 +36,8 @@
     "commit": "db5cca3f2f529557a50dc9c76d116469dfbbdb32",
     "row": "nemotron-3.5-lightning-tokenization-cpu16",
     "unit": "text-tokens/s",
-    "rate": 4155219.729079065,
-    "seconds": 49.5,
+    "rate": 4156710.1032333323,
+    "seconds": 45.1,
     "workers": 16,
     "cpus_pinned": [
       0,
@@ -66,11 +66,11 @@
     }
   },
   {
-    "commit": "f5e4d009f3fb67b30a67cd275983073178936c35",
+    "commit": "f4ce9d029f0628e7cccd723ec73fd277d03e9feb",
     "row": "nemotron-3.5-lightning-tokenization-cpu16",
     "unit": "text-tokens/s",
-    "rate": 222972049.77779093,
-    "seconds": 21.8,
+    "rate": 345077073.3176293,
+    "seconds": 19.3,
     "workers": 16,
     "cpus_pinned": [
       0,
@@ -102,8 +102,8 @@
     "commit": "db5cca3f2f529557a50dc9c76d116469dfbbdb32",
     "row": "nemotron-3.5-lightning-tokenization-cpu16",
     "unit": "text-tokens/s",
-    "rate": 4175590.1233516727,
-    "seconds": 46.2,
+    "rate": 4212107.487016427,
+    "seconds": 43.4,
     "workers": 16,
     "cpus_pinned": [
       0,
