@@ -58,7 +58,7 @@ run:
   config: ""        # path of the configuration it uses, if any
   gpus: 1           # GPUs it needs, 1 to 8, on one node
   hardware: "H100"
-  minutes: 2
+  minutes: 2.4
 
 # ------------------------------------------------------------------------------------------------------------
 # 3. What you measured                                                                          (every track)
@@ -72,20 +72,20 @@ result:
   unit: text-tokens/s
   repeats: 5
   seed: null
-  baseline: 4102593.4
-  value: 329220467.3
+  baseline: 4522811.5
+  value: 433352365.0
   conditions: 'reference row gpt-oss-20b-tokenization-cpu16 (scripts/benchmarks/reference/rows.yaml), CPU only, 16 map workers
     on CPUs 0-15, a cold run of the whole sample per launch, one discarded warm-up launch per side, 5 interleaved repeats
-    per side, base db5cca3f2f529557a50dc9c76d116469dfbbdb32, gain 80.2469 (+7924.69%): the geometric mean of the speedups
+    per side, base db5cca3f2f529557a50dc9c76d116469dfbbdb32, gain 95.8148 (+9481.48%): the geometric mean of the speedups
     of the 1 points both sides fit, a point within noise counted as 1.0 (none). Not measured: none. Checks passed on every
     repeat: inputs, batch_digests, cold_launches, whole_launch. Seconds from launch to exit, the median base/head and the
-    head''s warm-up launch: whole sample 43.8/19.6, 20.2. Seconds the head''s median saves in the clock and from launch to
-    exit: whole sample 24.2/24.2. The head''s warm-up launch in the clock over its measured median: whole sample 1.00. CPU
-    seconds in the clock per pinned CPU and second, the median base/head: whole sample 0.70/0.97 by process tree, -/- by cgroup.'
+    head''s warm-up launch: whole sample 38.7/16.4, 16.7. Seconds the head''s median saves in the clock and from launch to
+    exit: whole sample 22.0/22.3. The head''s warm-up launch in the clock over its measured median: whole sample 1.04. CPU
+    seconds in the clock per pinned CPU and second, the median base/head: whole sample 0.71/0.82 by process tree, -/- by cgroup.'
   points:
   - label: whole sample
-    baseline: 4102593.4
-    value: 329220467.3
+    baseline: 4522811.5
+    value: 433352365.0
 
 # ------------------------------------------------------------------------------------------------------------
 # 4. Optimization tracks                                                                         (opt-* only)
@@ -126,7 +126,7 @@ finetune:
 # Every platform you list must also be in the "Platforms used" section of your writeup: what ran where, how
 # much, and why. A platform you don't disclose there can't count toward its partner's track.
 partner:
-  used: "Modal ran the H100 comparisons and cold rehearsal, the CPU screens, the hidden-data audits and Hugging Face parity checks in the public Hopper image."
+  used: "One Modal H100 container ran both same-host comparison pairs and the four-launch cold rehearsal in the public Hopper image with 16 pinned CPUs. Modal CPU-only containers ran the screens, the Hugging Face differential, the sanitizer runs, the generated-row checks and the 26-layout audit."
   url: ""           # where to look at what you built, for example a demo
   video: ""
 
@@ -163,9 +163,9 @@ writeup: "https://huggingface.co/spaces/Microck/gpt-oss-harmony-tokenization"   
                     # a "Platforms used" section.
 artifacts: ["competition/artifacts/"]
 agents: [{name: "Codex", model: "GPT-6.2 Astra"}, {name: "Claude Code", model: "Claude Opus 5.5"}]
-notes: ""           # free form: anything else the judges should know
-limitations: "Packed raw text only. Each comparison and the cold rehearsal ran in one Modal container with an NVIDIA H100 80GB HBM3 and 16 pinned CPUs. Other tokenizer layouts use Hugging Face."
+notes: "Measured implementation 56e4c8f508b21b289bdf5886d8676675f1b702bb. The release adds one line in halo/data/preprocessed/parquet_text.py (bbfbb79c): the pool that reads the other Parquet columns uses min(2, map workers) threads instead of 2, so a row with one map worker runs one helper. The prebuilt library halo/data/preprocessed/harmony-cpu-x86_64.so (sha256 3fe09888fea9445867656ccab191c789e774262ad4acaf523fd5c76f930cf874) is the same file in both commits and is built by sh scripts/build-harmony-cpu.sh with gcc-11 11.4.0 and binutils 2.38 for generic x86-64; if it cannot load, the same sources compile at load time."
+limitations: "Packed raw text only. Other tokenizer layouts use Hugging Face. The measurement covers tokenization on the 16-CPU row, including tokenizer construction, the Parquet read, encoding and the row filter; training throughput was not measured. The stock-relative ratio moves with the host, so both pairs compare the previous release and this one against stock in the same container: the previous release (9c551417) measured 80.006x and 82.196x there, and this release 95.815x and 97.551x."
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.
 # Every value under `extra` is a quoted string.
-extra: {model: "openai/gpt-oss-20b", reference_row: "gpt-oss-20b-tokenization-cpu16", measured_commit: "9c551417907b4b4cac6b24708bf25ea91004660f", gain: "80.247x"}
+extra: {model: "openai/gpt-oss-20b", reference_row: "gpt-oss-20b-tokenization-cpu16", measured_commit: "56e4c8f508b21b289bdf5886d8676675f1b702bb", gain: "95.815x"}

@@ -1,5 +1,10 @@
-adversarial rows and tokens (4130, 302699)
-corpus rows and tokens (100000, 100674116)
+shipped library: adversarial rows and tokens (4130, 302699)
+shipped library: corpus rows and tokens (100000, 100674116)
+AddressSanitizer and UndefinedBehaviorSanitizer build: adversarial rows and tokens (4130, 302699), no report
+AddressSanitizer and UndefinedBehaviorSanitizer build: corpus rows and tokens (100000, 100674116), no report
+release tree with the helper thread limit: corpus rows and tokens (100000, 100674116), content sha256 ea1f4b362cba9fb02f5bdd1b1b4f13241bd0a8a33cf168711b65f74480ceb70c
+generated rows, seed 20261211, shipped and sanitizer builds: rows and tokens (50000, 171269624), 4758 tables, 3734 single-row, 4028 malformed UTF-8 tables raised UnicodeDecodeError, 5 of 5 null tables exact
+generated rows, seed 7: rows and tokens (200000, 11130117), IDs and masks exact
 audit web: pass
 audit code: pass
 audit math: pass
