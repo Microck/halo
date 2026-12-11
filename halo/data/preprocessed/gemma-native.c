@@ -145,6 +145,28 @@ static void store_multi(const GemmaModel *model, uint64_t a, uint64_t b, int n, 
       return;
   }
 }
+/* Length of the well-formed UTF-8 sequence at s (Unicode table 3-7), or -1. Python's decoder
+ * rejects exactly the other byte sequences: stray continuation bytes, overlong forms (C0, C1,
+ * E0 80-9F, F0 80-8F), surrogates (ED A0-BF), code points past U+10FFFF (F4 90-BF, F5-FF) and
+ * truncated sequences. Returning -1 sends the row to the Hugging Face path, which raises on it
+ * as stock does. Every non-ASCII byte of a row passes through here before any cache holds its
+ * span, because the caches only store spans this function has encoded. */
+static int utf8_length(const unsigned char *s, int left) {
+  unsigned char c = s[0];
+  if (c < 0x80)
+    return 1;
+  int k = c < 0xc2 ? 0 : c < 0xe0 ? 2 : c < 0xf0 ? 3 : c < 0xf5 ? 4 : 0;
+  if (!k || k > left)
+    return -1;
+  unsigned char lo = c == 0xe0 ? 0xa0 : c == 0xf0 ? 0x90 : 0x80;
+  unsigned char hi = c == 0xed ? 0x9f : c == 0xf4 ? 0x8f : 0xbf;
+  if (s[1] < lo || s[1] > hi)
+    return -1;
+  for (int j = 2; j < k; j++)
+    if ((s[j] & 0xc0) != 0x80)
+      return -1;
+  return k;
+}
 static int merge_span(const GemmaModel *model, const unsigned char *s, int n,
                       int *out) {
   int count = 0, rank[64];
@@ -161,8 +183,8 @@ static int merge_span(const GemmaModel *model, const unsigned char *s, int n,
   } else {
     for (int i = 0; i < n;) {
       unsigned char c = s[i];
-      int k = c < 128 ? 1 : c < 224 ? 2 : c < 240 ? 3 : 4;
-      if (i + k > n)
+      int k = utf8_length(s + i, n - i);
+      if (k < 0)
         return -1;
       int id = k == 1 ? model->ascii[c] : lookup(model, s + i, k);
       if (id >= 0)
