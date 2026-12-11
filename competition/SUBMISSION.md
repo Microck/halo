@@ -48,7 +48,7 @@ Measured commit `e20a2533aaa23a3a60c307619135dfc01567eb90`. The command runs on 
 
 The prebuilt library `halo/data/preprocessed/gemma-cpu-x86_64.so` (30,688 bytes) has sha256 `03cea2074c7b7bedd101cc6dc53e0cc9657df8a9dca31d56a2d3b2f00c44465c`. `sh scripts/build-gemma-cpu.sh` rebuilds it byte for byte with gcc-11 11.4.0 and binutils 2.38, using `-O3 -march=x86-64 -mtune=generic`. The kit image has no gcc-11, so run the script in `ubuntu:22.04@sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb` after `apt-get update && apt-get install -y gcc-11 binutils`; there it rebuilds the shipped .so byte for byte. It contains no data.
 
-The shared Parquet and Arrow code comes from the team's Mistral Small 4 implementation at `d05b4d7676a55a3042c3e042818e52a4ec8ba0be`. The concurrent Parquet reader is ported from shared tokenizer engine commit `6b033bce49a37df8c061207952f40b6264d16aa2`. [Mistral implementation](https://github.com/Microck/halo/commit/d05b4d7676a55a3042c3e042818e52a4ec8ba0be) · [Shared reader](https://github.com/Microck/halo-tokenizer-engine/commit/6b033bce49a37df8c061207952f40b6264d16aa2)
+The shared Parquet and Arrow code comes from the team's Mistral Small 4 implementation at `d05b4d7676a55a3042c3e042818e52a4ec8ba0be`. The concurrent Parquet reader is ported from shared tokenizer engine commit `6b033bce49a37df8c061207952f40b6264d16aa2`. Mistral implementation d05b4d76 (not on a public branch) · Shared reader 6b033bce (private engine repo)
 
 ## Platforms used
 
