@@ -139,9 +139,8 @@ class PackedTekken:
         else:
             reader_task = compile_task = Future()
             reader_task.set_result(prebuilt)
-        # The merges array parses in up to three slices, a pool capped like every other at num_proc and the
-        # CPUs this process may use.
-        threads = max(1, min(3, config.num_proc or 1, len(os.sched_getaffinity(0))))
+        # Both merge parsing and resolution use the map worker budget.
+        threads = max(1, min(config.num_proc or 1, len(os.sched_getaffinity(0))))
         model = pool.submit(_read_model, path, settings, extra, config.eos_token, compile_task, reader_task, threads)
         pool.shutdown(wait=False)
         return cls(path, model, load_hf)
@@ -259,7 +258,7 @@ def _read_supported_model(path, settings, extra, configured_eos, compile_task, r
         # The two tables are independent; ctypes releases the GIL, so the merges parse beside the vocabulary.
         # read_merges builds the same Strings as read_strings(..., 1, ...) and accepts the same input.
         with ThreadPoolExecutor(max_workers=1) as side:
-            merges_read = side.submit(reader.read_merges, state, len(state), b, threads, ct.byref(merges))
+            merges_read = side.submit(reader.read_merges, state, len(state), b, min(3, threads), ct.byref(merges))
             vocab_read = reader.read_strings(state, len(state), a, 0, ct.byref(vocab))
             if not merges_read.result() or not vocab_read or vocab.end > b:
                 return None
@@ -290,7 +289,7 @@ def _read_supported_model(path, settings, extra, configured_eos, compile_task, r
         eos = settings["eos_token"] if configured_eos is None else configured_eos
         if eos not in tokens:
             return None
-        tables = _prepare_tables(spec, compile_task, vocab, merges, reader)
+        tables = _prepare_tables(spec, compile_task, vocab, merges, reader, threads)
         if tables is None:
             return None
         return tables, Hasher.hash_bytes(state), vocab.count, tokens[eos]
@@ -300,7 +299,7 @@ def _read_supported_model(path, settings, extra, configured_eos, compile_task, r
             reader.release_strings(ct.byref(merges))
 
 
-def _prepare_tables(spec, pending, vocab, merges, reader):
+def _prepare_tables(spec, pending, vocab, merges, reader, threads):
     model = spec["model"]
     if (
         model["type"] != "BPE"
@@ -346,12 +345,12 @@ def _prepare_tables(spec, pending, vocab, merges, reader):
     lib = pending.result()
     if lib is None:
         return None
-    reader.build_tables.argtypes = [ptr, ptr, ct.c_int, ct.c_int, ptr, ptr, ct.c_int]
+    reader.build_tables.argtypes = [ptr, ptr, ct.c_int, ct.c_int, ptr, ptr, ct.c_int, ct.c_int]
     reader.build_tables.restype = ptr
     reader.release_tables.argtypes = [ptr]
     reader.release_tables.restype = None
     address = reader.build_tables(
-        vocab.text, vocab.offsets, vocab.count, first, merges.text, merges.offsets, merges.count // 2
+        vocab.text, vocab.offsets, vocab.count, first, merges.text, merges.offsets, merges.count // 2, threads
     )
     if not address:
         return None

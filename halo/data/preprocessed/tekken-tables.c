@@ -468,10 +468,10 @@ static int build_vocabulary(TekkenTables *table, const unsigned char *symbols, c
 
 static int setup(TekkenTables *table, const unsigned char *symbols, const int32_t *offsets, int total,
           int first, const unsigned char *parts, const int32_t *part_offsets,
-          int num_merges) {
+          int num_merges, int max_workers) {
   if (!symbols || !offsets || first < 0 || total < 256 ||
       first > total - 256 || total > 0x200000 || num_merges < 0 ||
-      num_merges > 0x3ffffe)
+      num_merges > 0x3ffffe || max_workers < 1)
     return -1;
   if (offsets[0] != 0 || (num_merges && (!parts || !part_offsets)))
     return -1;
@@ -519,6 +519,8 @@ static int setup(TekkenTables *table, const unsigned char *symbols, const int32_
   int workers = num_merges / 8192 + 1, started = 0, failed = 0;
   if (workers > MERGE_THREADS)
     workers = MERGE_THREADS;
+  if (workers > max_workers)
+    workers = max_workers;
   for (int w = 0; w < workers; w++)
     jobs[w] = (MergeJob){table, &vocab, parts, part_offsets, merge_data,
                          (int)((long long)num_merges * w / workers), (int)((long long)num_merges * (w + 1) / workers), -1};
@@ -544,13 +546,13 @@ static int setup(TekkenTables *table, const unsigned char *symbols, const int32_
 
 TekkenTables *build_tables(const unsigned char *symbols, const int32_t *offsets, int total,
                            int first, const unsigned char *parts, const int32_t *part_offsets,
-                           int num_merges) {
+                           int num_merges, int max_workers) {
   TekkenTables *table = calloc(1, sizeof(*table));
   if (table && !(table->shared = shared_zalloc(((size_t)1 << SHARED_BITS) * sizeof(SharedPiece)))) {
     release_tables(table);
     return NULL;
   }
-  if (table && setup(table, symbols, offsets, total, first, parts, part_offsets, num_merges)) {
+  if (table && setup(table, symbols, offsets, total, first, parts, part_offsets, num_merges, max_workers)) {
     release_tables(table);
     return NULL;
   }
