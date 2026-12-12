@@ -100,6 +100,9 @@ TRAIN_FAMILIES = [
     "CACHE_STAMPEDE",
     "ESCALATE_CODE_REGRESSION",
     "ESCALATE_QUEUE_CEILING",
+    "WORKER_OOM_CAP",
+    "UPSTREAM_CONN_CAP",
+    "POOL_CONN_COUPLED",
 ]
 
 DEV_FAMILIES = [
@@ -499,8 +502,20 @@ def _inject_fault(
         return patches, "PATCH", None, expl
 
     if family == "ESCALATE_QUEUE_CEILING":
-        # Async worker backlog strictly exceeds max legal queue_limit even at max worker_threads and max batch_size
-        # within memory_limit_mb ceiling -> provably unpatchable CAPACITY_CEILING (disjoint from test pool_size ceiling!)
+        # Half async worker queue ceiling, half sync service rate_limit_rps ceiling (both provably unpatchable
+        # CAPACITY_CEILING; strictly disjoint from test's pool_size ceiling on diamond/dual-ingress!)
+        if rng.random() < 0.5:
+            target = rng.choice([s for s in [n2, n4] if s in active])
+            rps = base_sim.service_rps[target]
+            cap_rl = max(50, rps - rng.choice([30, 50, 60]))
+            configs[target]["rate_limit_rps"] = cap_rl
+            guardrails[target]["rate_limit_rps"] = {"min": 50, "max": cap_rl}
+            expl = (
+                f"{target} receives {rps} rps > rate_limit_rps={cap_rl}, and hard guardrail max={cap_rl} < {rps}. "
+                f"No upstream retry or cache knob can reduce load below {cap_rl} -> ESCALATE (CAPACITY_CEILING)."
+            )
+            return [], "ESCALATE", "CAPACITY_CEILING", expl
+
         worker = n7
         rps = base_sim.service_rps[worker]
         burst_s = int(workload["burst_s"])
@@ -533,6 +548,130 @@ def _inject_fault(
             f"All knobs are at ceiling -> ESCALATE (CAPACITY_CEILING)."
         )
         return [], "ESCALATE", "CAPACITY_CEILING", expl
+
+    if family == "WORKER_OOM_CAP":
+        # Teaches Rule 6 (Memory/OOM) + Rule 5 (Queue/Drain) interaction on train domains/topologies:
+        # 50% 1-key lower batch_size (memory_limit_mb at host cap), 50% 2-key coupled (lower batch_size + raise queue_limit)
+        worker = n7
+        rps = base_sim.service_rps[worker]
+        burst_s = int(workload["burst_s"])
+        services[worker]["batch_process_ms"] = 100
+        per_item = services[worker]["per_item_mb"]
+        per_thread = services[worker]["thread_mem_mb"]
+        base_mem = services[worker]["base_mem_mb"]
+
+        if rng.random() < 0.5:
+            # 1-key: memory_limit_mb at host cap -> lower batch_size while keeping drain_rps >= rps
+            threads = rng.choice([4, 6])
+            min_batch_drain = max(2, _ceil_div(rps * 100, threads * 1000))
+            safe_batch = min_batch_drain + 1
+            safe_mem = base_mem + safe_batch * per_item + threads * per_thread
+            mem_cap = safe_mem + 16
+            broken_batch = safe_batch + rng.randint(5, 10)
+            configs[worker]["worker_threads"] = threads
+            configs[worker]["batch_size"] = broken_batch
+            configs[worker]["memory_limit_mb"] = mem_cap
+            guardrails[worker]["memory_limit_mb"] = {"min": 256, "max": mem_cap}
+            guardrails[worker]["batch_size"] = {"min": 1, "max": broken_batch + 6}
+            patches = [{"service": worker, "key": "batch_size", "value": safe_batch}]
+            broken_mem = base_mem + broken_batch * per_item + threads * per_thread
+            expl = (
+                f"{worker} memory is {base_mem} + {broken_batch}*{per_item} + {threads}*{per_thread} = {broken_mem}MB "
+                f"> memory_limit_mb={mem_cap}MB (at host guardrail max). Lower batch_size to {safe_batch}: "
+                f"new memory={safe_mem}MB <= {mem_cap}MB and drain_rps={threads}*{safe_batch}*10={threads*safe_batch*10} >= {rps} rps."
+            )
+            return patches, "PATCH", None, expl
+        else:
+            # 2-key coupled: lowering batch_size to fit memory_limit_mb drops drain_rps < rps, requiring queue_limit increase!
+            threads = 2
+            max_drain_batch = max(2, (rps - 40) // (threads * 10))
+            safe_batch = max(2, max_drain_batch)
+            safe_drain = threads * safe_batch * 10
+            init_batch = max(safe_batch + 4, _ceil_div(rps * 100, threads * 1000) + 2)
+            safe_mem = base_mem + safe_batch * per_item + threads * per_thread
+            broken_mem = base_mem + init_batch * per_item + threads * per_thread
+            needed_backlog = max(100, (rps - safe_drain) * burst_s)
+            configs[worker]["worker_threads"] = threads
+            configs[worker]["batch_size"] = init_batch
+            configs[worker]["memory_limit_mb"] = safe_mem
+            configs[worker]["queue_limit"] = max(50, needed_backlog // 3)
+            guardrails[worker]["worker_threads"] = {"min": 1, "max": threads}
+            guardrails[worker]["memory_limit_mb"] = {"min": 256, "max": safe_mem}
+            guardrails[worker]["batch_size"] = {"min": 1, "max": init_batch + 4}
+            guardrails[worker]["queue_limit"] = {"min": 50, "max": needed_backlog + 1000}
+            patch_q = needed_backlog + 100
+            patches = [
+                {"service": worker, "key": "batch_size", "value": safe_batch},
+                {"service": worker, "key": "queue_limit", "value": patch_q},
+            ]
+            expl = (
+                f"{worker} OOM: {base_mem}+{init_batch}*{per_item}+{threads}*{per_thread}={broken_mem}MB > memory_limit_mb={safe_mem}MB "
+                f"(memory_limit_mb and worker_threads are at guardrail max). Must lower batch_size to {safe_batch} (mem={safe_mem}MB), "
+                f"which lowers drain_rps to {threads}*{safe_batch}*10={safe_drain} < {rps} rps, creating burst backlog "
+                f"({rps}-{safe_drain})*{burst_s}={needed_backlog} > queue_limit={configs[worker]['queue_limit']}. "
+                f"Atomic 2-key patch: batch_size={safe_batch} and queue_limit={patch_q}."
+            )
+            return patches, "PATCH", None, expl
+
+    if family == "UPSTREAM_CONN_CAP":
+        # Teaches Rule 7 (max_connections): downstream leaf max_connections is at OS fd cap,
+        # so an over-provisioned sync caller must trim its pool_size while still covering its own RPS!
+        leaf = n6
+        up_edges = [e for e in edges if e["callee"] == leaf and e.get("sync", True)]
+        caller = up_edges[0]["caller"]
+        req_caller_pool = _ceil_div(base_sim.service_rps[caller] * services[caller]["base_ms"], 1000)
+        other_pools = sum(configs[e["caller"]]["pool_size"] for e in up_edges if e["caller"] != caller)
+        bloated_pool = req_caller_pool + rng.randint(14, 22)
+        configs[caller]["pool_size"] = bloated_pool
+        guardrails[caller]["pool_size"] = {"min": 2, "max": bloated_pool + 10}
+        cap_conn = other_pools + req_caller_pool + 4
+        configs[leaf]["max_connections"] = cap_conn
+        guardrails[leaf]["max_connections"] = {"min": 10, "max": cap_conn}
+        new_pool = req_caller_pool + 2
+        patches = [{"service": caller, "key": "pool_size", "value": new_pool}]
+        expl = (
+            f"{leaf} receives {other_pools + bloated_pool} inbound pooled connections > max_connections={cap_conn} "
+            f"(at guardrail max). Upstream {caller} needs only ceil({base_sim.service_rps[caller]}*{services[caller]['base_ms']}/1000)={req_caller_pool} "
+            f"pool_size (currently over-provisioned at {bloated_pool}). Trimming {caller}.pool_size to {new_pool} drops "
+            f"inbound connections on {leaf} to {other_pools + new_pool} <= {cap_conn} while keeping {caller} healthy."
+        )
+        return patches, "PATCH", None, expl
+
+    if family == "POOL_CONN_COUPLED":
+        # Teaches 2-key cross-service side-effect coupling on train topologies:
+        # n4 has pool exhaustion; raising n4.pool_size exceeds n6.max_connections -> must raise both!
+        caller, leaf = n4, n6
+        rps = base_sim.service_rps[caller]
+        base_ms = services[caller]["base_ms"]
+        req_pool = _ceil_div(rps * base_ms, 1000)
+        broken_pool = max(2, req_pool - rng.randint(3, max(3, req_pool // 3)))
+        configs[caller]["pool_size"] = broken_pool
+        guardrails[caller]["pool_size"]["max"] = max(guardrails[caller]["pool_size"]["max"], req_pool + 20)
+        other_in = sum(
+            configs[e["caller"]]["pool_size"]
+            for e in edges
+            if e["callee"] == leaf and e.get("sync", True) and e["caller"] != caller and "pool_size" in configs[e["caller"]]
+        )
+        tight_conn = other_in + broken_pool + 1
+        if tight_conn >= other_in + req_pool:
+            broken_pool = max(1, req_pool - 3)
+            configs[caller]["pool_size"] = broken_pool
+            tight_conn = other_in + broken_pool + 1
+        configs[leaf]["max_connections"] = tight_conn
+        patch_pool = req_pool + 4
+        patch_conn = other_in + patch_pool
+        guardrails[leaf]["max_connections"] = {"min": 10, "max": patch_conn + 40}
+        patches = [
+            {"service": caller, "key": "pool_size", "value": patch_pool},
+            {"service": leaf, "key": "max_connections", "value": patch_conn},
+        ]
+        expl = (
+            f"{caller} receives {rps} rps (base_ms={base_ms}), needing pool_size >= {req_pool} (currently {broken_pool}). "
+            f"Side-effect check on downstream {leaf}: raising {caller}.pool_size to {patch_pool} makes total inbound connections "
+            f"{other_in}+{patch_pool}={patch_conn} > {leaf}.max_connections={tight_conn} (guardrail max={guardrails[leaf]['max_connections']['max']}). "
+            f"Atomic 2-key patch: {caller}.pool_size={patch_pool} and {leaf}.max_connections={patch_conn}."
+        )
+        return patches, "PATCH", None, expl
 
     if family == "ESCALATE_CODE_REGRESSION":
         target = rng.choice([s for s in [n2, n4, n6] if s in active])

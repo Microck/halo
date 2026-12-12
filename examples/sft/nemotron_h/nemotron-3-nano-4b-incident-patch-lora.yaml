@@ -24,23 +24,23 @@ lora_target_modules: ".*(q_proj|k_proj|v_proj|o_proj|in_proj|up_proj|down_proj)$
 packing: true
 max_length: 8192
 
-# --- Training schedule (~7.5 min on 1x H200; <=10 min cold rehearsal) ---
+# --- Training schedule (~8.5 min on 1x H200; <=10 min cold rehearsal) ---
 per_device_train_batch_size: 1
 per_device_eval_batch_size: 1
 gradient_accumulation_steps: 2
-max_steps: 200
+max_steps: 220
 seed: 42
 
 # --- Optimizer & LR schedule ---
-learning_rate: 8.0e-05
+learning_rate: 9.0e-05
 lr_scheduler_type: cosine
 warmup_steps: 15
 weight_decay: 0.01
 
 # --- Checkpointing ---
 save_strategy: steps
-save_steps: 50
-save_total_limit: 5
+save_steps: 110
+save_total_limit: 3
 save_only_model: true
 output_dir: /tmp/incident-patch-checkpoints
 
