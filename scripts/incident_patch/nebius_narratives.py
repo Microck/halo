@@ -30,7 +30,7 @@ def load_nebius_api_key(env_file: str | None = None) -> str:
     key = os.environ.get("NEBIUS_API_KEY", "").strip()
     if key:
         return key
-    path = Path(env_file or os.environ.get("HALO_ENV_FILE", "/home/ubuntu/halo-competition/.env"))
+    path = Path(env_file or os.environ.get("HALO_ENV_FILE", ".env"))
     if path.exists():
         for line in path.read_text().splitlines():
             line = line.strip()
