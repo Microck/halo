@@ -169,20 +169,23 @@ def test_no_shortcut_tells_in_clause_ids_or_metadata() -> None:
 
 
 def test_dag_revocation_restoration_and_array_patch() -> None:
-    # 3-hop chain: C revokes B, B supersedes A -> C live deactivates B, so A is RESTORED!
+    # 4-hop mixed dependency + revocation chain:
+    # C(live) revokes B -> B supersedes A -> E requires_active B => B dies, A restored, E collapses!
     clauses = [
-        {"clause_id": "A", "supersedes": [], "revokes": []},
-        {"clause_id": "B", "supersedes": ["A"], "revokes": []},
-        {"clause_id": "C", "supersedes": [], "revokes": ["B"]},
+        {"clause_id": "A", "supersedes": [], "revokes": [], "requires_active": []},
+        {"clause_id": "B", "supersedes": ["A"], "revokes": [], "requires_active": []},
+        {"clause_id": "C", "supersedes": [], "revokes": ["B"], "requires_active": []},
+        {"clause_id": "E", "supersedes": [], "revokes": [], "requires_active": ["B"]},
     ]
     live, deact = resolve_dag_liveness(clauses)
     assert sorted(c["clause_id"] for c in live) == ["A", "C"]
-    assert deact == {"B": "C"}
+    assert deact == {"B": "attacked_by:C", "E": "missing_dep:B"}
 
-    # If C was dropped in Stage 1 (not in surviving), B stays live and deactivates A!
-    live2, deact2 = resolve_dag_liveness(clauses[:2])
-    assert [c["clause_id"] for c in live2] == ["B"]
-    assert deact2 == {"A": "B"}
+    # If D(live) revokes C -> B is restored -> A dies AND E stays LIVE!
+    clauses_d = clauses + [{"clause_id": "D", "supersedes": [], "revokes": ["C"], "requires_active": []}]
+    live2, deact2 = resolve_dag_liveness(clauses_d)
+    assert sorted(c["clause_id"] for c in live2) == ["B", "D", "E"]
+    assert deact2 == {"C": "attacked_by:D", "A": "attacked_by:B"}
 
     # RFC 6902 array add / remove support
     doc = {"sec": {"tags": ["a", "b"]}}

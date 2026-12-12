@@ -193,54 +193,73 @@ def precedence_rank_key(clause: dict[str, Any], rule_id: str) -> tuple[int, int]
     raise ValueError(f"Unknown precedence rule: {rule_id}")
 
 
-# --- Acyclic DAG Revocation / Superseding Resolver ---
+# --- Acyclic DAG Revocation / Superseding / Dependency Resolver ---
 
 def resolve_dag_liveness(surviving_clauses: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], dict[str, str]]:
-    """Resolve `supersedes` and `revokes` edges over date/scope-surviving clauses.
+    """Resolve `supersedes`, `revokes`, and `requires_active` edges over Stage-1 surviving clauses.
 
-    Returns `(live_clauses, deactivated_by)` where `deactivated_by[cid]` names the live
-    clause that superseded or revoked `cid`.
-    Raises ValueError if the graph among surviving clauses has a cycle.
+    Topological evaluation (guaranteed acyclic):
+    - Every edge `Y -> X` where Y supersedes/revokes X, or `X -> Y` where Y requires_active X,
+      means the upstream node's liveness is determined strictly before the downstream node's.
+    - A surviving clause `X` is LIVE iff:
+        1. ALL clause IDs in `X.requires_active` are surviving AND LIVE, AND
+        2. NO surviving LIVE clause `Y` lists `X` in `Y.supersedes` or `Y.revokes`.
+    Returns `(live_clauses, deactivated_reason)` where `deactivated_reason[cid]` explains
+    why `cid` was deactivated (e.g. `revoked_by:<Y>` or `missing_dep:<D>`).
     """
     by_id = {cl["clause_id"]: cl for cl in surviving_clauses}
-    # Build incoming attack edges: attacker -> target
+    # Directed evaluation order: u must be evaluated before v if:
+    # - u attacks v (u supersedes/revokes v), OR
+    # - v requires_active u (v depends on u's liveness)
+    preds: dict[str, set[str]] = {cid: set() for cid in by_id}
+    succs: dict[str, set[str]] = {cid: set() for cid in by_id}
     attackers_of: dict[str, list[str]] = {cid: [] for cid in by_id}
-    targets_of: dict[str, list[str]] = {cid: [] for cid in by_id}
+
     for cid, cl in by_id.items():
-        targets = list(cl.get("supersedes") or []) + list(cl.get("revokes") or [])
-        for t in targets:
+        for t in list(cl.get("supersedes") or []) + list(cl.get("revokes") or []):
             if t in by_id:
                 attackers_of[t].append(cid)
-                targets_of[cid].append(t)
+                preds[t].add(cid)
+                succs[cid].add(t)
+        for dep in list(cl.get("requires_active") or []):
+            if dep in by_id:
+                preds[cid].add(dep)
+                succs[dep].add(cid)
 
-    # Topological order: nodes with 0 attackers (roots of attack chains) first!
-    in_deg = {cid: len(attackers_of[cid]) for cid in by_id}
+    in_deg = {cid: len(preds[cid]) for cid in by_id}
     queue = sorted(cid for cid, d in in_deg.items() if d == 0)
     topo: list[str] = []
     while queue:
         u = queue.pop(0)
         topo.append(u)
-        for v in sorted(targets_of[u]):
+        for v in sorted(succs[u]):
             in_deg[v] -= 1
             if in_deg[v] == 0:
                 queue.append(v)
                 queue.sort()
 
     if len(topo) != len(by_id):
-        raise ValueError("Cycle detected in supersedes/revokes graph")
+        raise ValueError("Cycle detected in supersedes/revokes/requires_active graph")
 
     is_live: dict[str, bool] = {}
-    deactivated_by: dict[str, str] = {}
+    deactivated_reason: dict[str, str] = {}
     for cid in topo:
+        cl = by_id[cid]
+        # Check dependencies first: every required clause must survive Stage 1 AND be LIVE
+        missing_deps = [d for d in (cl.get("requires_active") or []) if not is_live.get(d, False)]
+        if missing_deps:
+            is_live[cid] = False
+            deactivated_reason[cid] = f"missing_dep:{missing_deps[0]}"
+            continue
         live_attackers = sorted(a for a in attackers_of[cid] if is_live.get(a, False))
         if live_attackers:
             is_live[cid] = False
-            deactivated_by[cid] = live_attackers[0]
-        else:
-            is_live[cid] = True
+            deactivated_reason[cid] = f"attacked_by:{live_attackers[0]}"
+            continue
+        is_live[cid] = True
 
     live = [cl for cl in surviving_clauses if is_live[cl["clause_id"]]]
-    return live, deactivated_by
+    return live, deactivated_reason
 
 
 # --- JSON Pointer & Full RFC 6902 JSON Patch (Object + Array ops) ---

@@ -42,12 +42,15 @@ SEVERITIES = ("LOW", "MEDIUM", "HIGH", "CRITICAL")
 
 
 SYSTEM_PROMPT = """You are a protocol compliance auditor and configuration remediation engine.
-Given a service JSON configuration, an audit date, a deployment context, a stated precedence rule, and a set of specification clauses and dated amendments (some with `supersedes` or `revokes` links), determine the exact active governing clauses, the compliance verdict, the triggered clauses, and (only when NON_COMPLIANT) a minimal executable RFC 6902 JSON Patch.
+Given a service JSON configuration, an audit date, a deployment context, a stated precedence rule, and a specification handbook containing clauses and dated amendments (with optional `supersedes`, `revokes`, and `requires_active` links), determine the exact active governing clauses, the compliance verdict, the triggered clauses, and (only when NON_COMPLIANT) a minimal executable RFC 6902 JSON Patch.
 
 Exact four-stage resolution rules:
-1. Date & Scope filter: a clause survives Stage 1 iff `effective_from <= eval_date < effective_until` (half-open: `eval_date == effective_until` is EXPIRED; `eval_date < effective_from` is NOT YET EFFECTIVE) AND every scope field (`env`, `tier`, `region`) is `"*"` or equals the context value. Dropped clauses have NO effect (they cannot supersede or revoke anything).
-2. Acyclic DAG revocation & superseding: among Stage-1 surviving clauses, evaluate `supersedes` and `revokes` edges in topological order (roots with no attackers first). A surviving clause `X` is DEACTIVATED iff at least one surviving, non-deactivated clause `Y` lists `X` in `Y.supersedes` or `Y.revokes`. Consequently, if surviving `C` revokes `B` and `B` supersedes `A`, then `C` deactivates `B` and `A` is RESTORED (stays live); if `C` was dropped in Stage 1, `B` stays live and deactivates `A`.
-3. Per-group precedence resolution: group all live (non-deactivated) clauses by `rule_group`. Within each `rule_group`, keep ONLY the top-ranked winning clause(s) under the item's stated `precedence_rule` and DROP all lower-ranked clauses in that group. Exact ties remain jointly active. Clauses in different rule groups do not override each other.
+1. Date & Scope filter: a clause survives Stage 1 iff `effective_from <= eval_date < effective_until` (half-open: `eval_date == effective_until` is EXPIRED; `eval_date < effective_from` is NOT YET EFFECTIVE) AND every scope field (`env`, `tier`, `region`) is `"*"` or equals the context value. Dropped clauses have NO effect (they cannot supersede, revoke, or satisfy `requires_active`).
+2. Acyclic DAG dependency & revocation resolution: among Stage-1 surviving clauses, evaluate `requires_active`, `supersedes`, and `revokes` links in topological order. A surviving clause `X` is LIVE iff BOTH:
+   (a) EVERY clause listed in `X.requires_active` survived Stage 1 AND is LIVE (if a required clause was dropped or deactivated, `X` is deactivated too!), AND
+   (b) NO surviving LIVE clause `Y` lists `X` in `Y.supersedes` or `Y.revokes`.
+   (Example: if live `C` revokes `B` and `B` supersedes `A`, then `B` is deactivated, `A` is RESTORED, and any clause `E` with `requires_active=[B]` is ALSO deactivated; if `C` was dropped in Stage 1, `B` stays live, deactivates `A`, and keeps `E` live.)
+3. Per-group precedence resolution: group all LIVE clauses by `rule_group`. Within each `rule_group`, keep ONLY the top-ranked winning clause(s) under the item's stated `precedence_rule` and DROP all lower-ranked clauses in that group. Exact ties remain jointly active. Clauses in different rule groups do not override each other.
 4. Conflict detection, evaluation, verdict priority & patching:
    - If surviving active clauses impose mutually unsatisfiable constraints (tied clauses or coupled constraints with no valid solution), `verdict` is `"CONFLICTING_RULES"`, `triggered_clauses` lists all conflicting active clause IDs (sorted), and `patch` is `[]`.
    - Otherwise evaluate each active clause: `"UNKNOWN"` if any field it reads is missing, `null`, or `"UNVERIFIED"` (except a conditional clause whose `if` condition is known false, which is vacuously `"PASS"`), else `"PASS"` or `"FAIL"`.
@@ -223,6 +226,7 @@ def _make_clause(
     constraint: dict[str, Any],
     supersedes_tags: list[str] | None = None,
     revokes_tags: list[str] | None = None,
+    requires_active_tags: list[str] | None = None,
 ) -> dict[str, Any]:
     return {
         "_tag": tag,
@@ -236,6 +240,7 @@ def _make_clause(
         "severity": severity,
         "supersedes": list(supersedes_tags or []),
         "revokes": list(revokes_tags or []),
+        "requires_active": list(requires_active_tags or []),
         "constraint": constraint,
         "text": _render_constraint_prose(constraint),
     }
@@ -315,8 +320,8 @@ def generate_item(
             raw_clauses.append(cl_a)
             group_anchors.append((g_idx, t_a, g))
 
-            # Competing active clause B in same group (~85% of groups)
-            if len(variants) >= 2 and rng.random() < 0.85:
+            # Competing active clause B in same group (~55% of groups to keep total clauses 13-17)
+            if len(variants) >= 2 and rng.random() < 0.55:
                 other_vs = [v for v in variants if v != v_a]
                 v_b = _upgrade_rel_constraint(rng.choice(other_vs), schema, rng)
                 f_b, u_b = _make_active_dates(rng, eval_d)
@@ -325,8 +330,8 @@ def generate_item(
                 if precedence_rank_key(cl_b, precedence_rule) != precedence_rank_key(cl_a, precedence_rule):
                     raw_clauses.append(cl_b)
 
-            # Temporal boundary trap or out-of-scope trap (~75% of groups)
-            if rng.random() < 0.75:
+            # Temporal boundary trap or out-of-scope trap (~45% of groups)
+            if rng.random() < 0.45:
                 v_tr = _upgrade_rel_constraint(rng.choice(variants), schema, rng)
                 if rng.random() < 0.55:
                     f_tr, u_tr = _make_inactive_dates(rng, eval_d)
@@ -339,14 +344,16 @@ def generate_item(
                     rng.choice(prio_pool), rng.choice(SEVERITIES), v_tr,
                 ))
 
-        # --- Inject 4 realistic multi-hop DAG chains (strictly acyclic, 2 to 4 hops!) ---
-        # Pattern 1 (4-hop DOUBLE RESTORE): D(live) revokes C -> C(surv) revokes B -> B(surv) supersedes A => B restored, A deactivated!
-        # Pattern 2 (3-hop RESTORE): C(live) revokes B -> B(surv) supersedes A => A RESTORED!
-        # Pattern 3 (3-hop BROKEN REVOKER): C(expired/oos) revokes B -> B(live) supersedes A => A DEACTIVATED!
-        # Pattern 4 (2-hop ACTIVE SUPERSEDE): B(live) supersedes A => A DEACTIVATED!
-        if len(group_anchors) >= 4:
-            chosen_anchors = rng.sample(group_anchors, 4)
-            chain_patterns = ["double_4hop", "restore_3hop", "broken_revoker_3hop", "active_supersede_2hop"]
+        # --- Inject 3 dense mixed dependency + revocation DAG chains (13-17 clauses total!) ---
+        # Pattern 1 (dep_collapse_4hop): E requires_active [B], B supersedes [A], C(live) revokes [B]
+        #   -> C kills B -> A is RESTORED AND E collapses (missing_dep:B)!
+        # Pattern 2 (dep_restore_4hop): E requires_active [B], B supersedes [A], C(surv) revokes [B], D(live) revokes [C]
+        #   -> D kills C -> B is RESTORED -> A is deactivated AND E stays LIVE!
+        # Pattern 3 (dep_broken_revoker_3hop): E requires_active [A], B(surv) supersedes [A], C(expired/oos) revokes [B]
+        #   -> C dropped -> B stays live -> B kills A -> E collapses too!
+        if len(group_anchors) >= 3:
+            chosen_anchors = rng.sample(group_anchors, 3)
+            chain_patterns = ["dep_collapse_4hop", "dep_restore_4hop", "dep_broken_revoker_3hop"]
             rng.shuffle(chain_patterns)
 
             for (g_idx, target_tag, g), pat in zip(chosen_anchors, chain_patterns):
@@ -364,47 +371,75 @@ def generate_item(
                 )
                 raw_clauses.append(cl_b)
 
-                if pat in ("restore_3hop", "double_4hop"):
-                    other_g = groups[(g_idx + 1) % len(groups)]
-                    v_c = _upgrade_rel_constraint(rng.choice(other_g["variants"]), schema, rng)
-                    f_c, u_c = _make_active_dates(rng, eval_d)
-                    sc_c = _make_scope(rng, context, match=True)
+                other_g = groups[(g_idx + 1) % len(groups)]
+                other_g2 = groups[(g_idx + 2) % len(groups)]
+
+                if pat == "dep_collapse_4hop":
+                    # Live C revokes B; E depends on B (so E collapses too!)
                     t_c = new_tag()
-                    cl_c = _make_clause(
-                        t_c, other_g["section"], other_g["group"], f_c, u_c, sc_c,
-                        rng.choice(prio_pool), rng.choice(SEVERITIES), v_c,
+                    raw_clauses.append(_make_clause(
+                        t_c, other_g["section"], other_g["group"],
+                        *_make_active_dates(rng, eval_d), _make_scope(rng, context, match=True),
+                        rng.choice(prio_pool), rng.choice(SEVERITIES),
+                        _upgrade_rel_constraint(rng.choice(other_g["variants"]), schema, rng),
                         revokes_tags=[t_b],
-                    )
-                    raw_clauses.append(cl_c)
-                    if pat == "double_4hop":
-                        other_g2 = groups[(g_idx + 2) % len(groups)]
-                        v_d = _upgrade_rel_constraint(rng.choice(other_g2["variants"]), schema, rng)
-                        f_d, u_d = _make_active_dates(rng, eval_d)
-                        sc_d = _make_scope(rng, context, match=True)
-                        cl_d = _make_clause(
-                            new_tag(), other_g2["section"], other_g2["group"], f_d, u_d, sc_d,
-                            rng.choice(prio_pool), rng.choice(SEVERITIES), v_d,
-                            revokes_tags=[t_c],
-                        )
-                        raw_clauses.append(cl_d)
-                elif pat == "broken_revoker_3hop":
-                    other_g = groups[(g_idx + 2) % len(groups)]
-                    v_c = _upgrade_rel_constraint(rng.choice(other_g["variants"]), schema, rng)
+                    ))
+                    raw_clauses.append(_make_clause(
+                        new_tag(), other_g2["section"], other_g2["group"],
+                        *_make_active_dates(rng, eval_d), _make_scope(rng, context, match=True),
+                        rng.choice(prio_pool), rng.choice(SEVERITIES),
+                        _upgrade_rel_constraint(rng.choice(other_g2["variants"]), schema, rng),
+                        requires_active_tags=[t_b],
+                    ))
+                elif pat == "dep_restore_4hop":
+                    # D(live) revokes C -> C(surv) revokes B -> B restored -> E(requires B) stays LIVE!
+                    t_c = new_tag()
+                    raw_clauses.append(_make_clause(
+                        t_c, other_g["section"], other_g["group"],
+                        *_make_active_dates(rng, eval_d), _make_scope(rng, context, match=True),
+                        rng.choice(prio_pool), rng.choice(SEVERITIES),
+                        _upgrade_rel_constraint(rng.choice(other_g["variants"]), schema, rng),
+                        revokes_tags=[t_b],
+                    ))
+                    raw_clauses.append(_make_clause(
+                        new_tag(), other_g2["section"], other_g2["group"],
+                        *_make_active_dates(rng, eval_d), _make_scope(rng, context, match=True),
+                        rng.choice(prio_pool), rng.choice(SEVERITIES),
+                        _upgrade_rel_constraint(rng.choice(other_g2["variants"]), schema, rng),
+                        revokes_tags=[t_c],
+                    ))
+                    raw_clauses.append(_make_clause(
+                        new_tag(), other_g["section"], other_g["group"],
+                        *_make_active_dates(rng, eval_d), _make_scope(rng, context, match=True),
+                        rng.choice(prio_pool), rng.choice(SEVERITIES),
+                        _upgrade_rel_constraint(rng.choice(other_g["variants"]), schema, rng),
+                        requires_active_tags=[t_b],
+                    ))
+                elif pat == "dep_broken_revoker_3hop":
+                    # C(expired/oos) tries to revoke B -> fails -> B kills A -> E(requires A) collapses!
                     if rng.random() < 0.6:
                         f_c, u_c = _make_inactive_dates(rng, eval_d)
                         sc_c = _make_scope(rng, context, match=True)
                     else:
                         f_c, u_c = _make_active_dates(rng, eval_d)
                         sc_c = _make_scope(rng, context, match=False)
-                    cl_c = _make_clause(
-                        new_tag(), other_g["section"], other_g["group"], f_c, u_c, sc_c,
-                        rng.choice(prio_pool), rng.choice(SEVERITIES), v_c,
+                    raw_clauses.append(_make_clause(
+                        new_tag(), other_g["section"], other_g["group"],
+                        f_c, u_c, sc_c,
+                        rng.choice(prio_pool), rng.choice(SEVERITIES),
+                        _upgrade_rel_constraint(rng.choice(other_g["variants"]), schema, rng),
                         revokes_tags=[t_b],
-                    )
-                    raw_clauses.append(cl_c)
+                    ))
+                    raw_clauses.append(_make_clause(
+                        new_tag(), other_g2["section"], other_g2["group"],
+                        *_make_active_dates(rng, eval_d), _make_scope(rng, context, match=True),
+                        rng.choice(prio_pool), rng.choice(SEVERITIES),
+                        _upgrade_rel_constraint(rng.choice(other_g2["variants"]), schema, rng),
+                        requires_active_tags=[target_tag],
+                    ))
 
-        # Keep dense realistic scale: 18 to 26 clauses across Parts 1, 2, and 3
-        if not (18 <= len(raw_clauses) <= 26):
+        # Tight, crisp clause count: 14 to 19 clauses (prevents base truncation while maximizing DAG depth!)
+        if not (14 <= len(raw_clauses) <= 19):
             continue
 
         # Shuffle FIRST, then assign neutral section-scoped IDs (R1, R2, ...) and remap supersedes/revokes!
@@ -430,6 +465,7 @@ def generate_item(
                 "severity": cl["severity"],
                 "supersedes": sorted(tag_to_cid[t] for t in cl["supersedes"] if t in tag_to_cid),
                 "revokes": sorted(tag_to_cid[t] for t in cl["revokes"] if t in tag_to_cid),
+                "requires_active": sorted(tag_to_cid[t] for t in cl["requires_active"] if t in tag_to_cid),
                 "constraint": cl["constraint"],
                 "text": cl["text"],
             }
@@ -625,6 +661,8 @@ def _render_clause_memo(cl: dict[str, Any], style_idx: int) -> str:
 
     scope_str = f"env={sc['env']}, tier={sc['tier']}, region={sc['region']}"
     link_bits = []
+    if cl.get("requires_active"):
+        link_bits.append(f"requires_active {', '.join(cl['requires_active'])}")
     if cl.get("supersedes"):
         link_bits.append(f"supersedes {', '.join(cl['supersedes'])}")
     if cl.get("revokes"):
@@ -688,26 +726,22 @@ def format_user_prompt(item: dict[str, Any]) -> str:
     for i, cl in enumerate(c1):
         lines.append(f"- {_render_clause_memo(cl, i)}")
 
-    if len(blocks) >= 2:
+    if len(blocks) >= 1:
         lines.extend([
             "",
             f"=== NORMATIVE REFERENCE EXCERPT A ({item['spec_title']}) ===",
             blocks[0]["text"],
-            "",
-            blocks[1]["text"],
         ])
 
     lines.extend(["", "=== PART 2: OPERATIONAL & REGIONAL AMENDMENTS ==="])
     for i, cl in enumerate(c2, start=len(c1)):
         lines.append(f"- {_render_clause_memo(cl, i)}")
 
-    if len(blocks) >= 4:
+    if len(blocks) >= 3:
         lines.extend([
             "",
             f"=== NORMATIVE REFERENCE EXCERPT B ({item['spec_title']}) ===",
             blocks[2]["text"],
-            "",
-            blocks[3]["text"],
         ])
 
     lines.extend(["", "=== PART 3: LATE ERRATA, WAIVERS & REVOCATION NOTICES ==="])
