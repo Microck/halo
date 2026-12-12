@@ -43,15 +43,19 @@ def call_baseten_chat(
     max_tokens: int = 1024,
     temperature: float = 0.0,
     seed: int = 42,
-    max_retries: int = 4,
+    max_retries: int = 6,
+    extra_body: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    body = json.dumps({
+    payload: dict[str, Any] = {
         "model": model,
         "messages": messages,
         "max_tokens": max_tokens,
         "temperature": temperature,
         "seed": seed,
-    }).encode("utf-8")
+    }
+    if extra_body:
+        payload.update(extra_body)
+    body = json.dumps(payload).encode("utf-8")
     for attempt in range(max_retries):
         req = urllib.request.Request(
             "https://inference.baseten.co/v1/chat/completions",
@@ -64,19 +68,19 @@ def call_baseten_chat(
         )
         t0 = time.time()
         try:
-            with urllib.request.urlopen(req, timeout=90) as resp:
+            with urllib.request.urlopen(req, timeout=150) as resp:
                 data = json.loads(resp.read().decode("utf-8"))
                 data["_latency_s"] = round(time.time() - t0, 2)
                 return data
         except urllib.error.HTTPError as exc:
             if exc.code in (429, 500, 502, 503, 504) and attempt + 1 < max_retries:
-                time.sleep(2.0 * (attempt + 1))
+                time.sleep(min(25.0, 3.0 * (2 ** attempt)))
                 continue
             err_body = exc.read().decode("utf-8", errors="ignore")[:300]
             raise RuntimeError(f"Baseten HTTP {exc.code}: {err_body}") from exc
         except Exception as exc:
             if attempt + 1 < max_retries:
-                time.sleep(2.0 * (attempt + 1))
+                time.sleep(3.0 * (attempt + 1))
                 continue
             raise
     raise RuntimeError("Exhausted Baseten retries")

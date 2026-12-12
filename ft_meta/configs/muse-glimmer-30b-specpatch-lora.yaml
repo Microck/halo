@@ -9,7 +9,7 @@ use_liger_kernel: false
 
 # Dataset path is overridden via CLI or pointed at HuggingFace dataset repo in final submission
 dataset:
-  - /mnt/halo/ft-meta/data/train_sft_baseten_arm_b.jsonl
+  - /mnt/halo/ft-meta/speccode_data/train_sft_baseten_arm_b.jsonl
 conversation_field: messages
 reasoning_effort_field: reasoning_effort
 
@@ -27,7 +27,7 @@ lora_alpha: 128
 lora_dropout: 0.05
 lora_target_modules: '.*language_model\.layers\.\d+\.(self_attn\.(original_attention\.)?(q_proj|k_proj|v_proj|o_proj)|mlp\.(gate_proj|up_proj|down_proj))'
 
-# Training schedule (1,160 rows x 2 epochs / effective batch 16 = 145 steps)
+# Training schedule (960 rows x 2 epochs / effective batch 16 = 120 steps)
 per_device_train_batch_size: 2
 per_device_eval_batch_size: 2
 gradient_accumulation_steps: 8
@@ -42,16 +42,16 @@ gradient_checkpointing: true
 gradient_checkpointing_kwargs:
   use_reentrant: false
 
-max_length: 2560
+max_length: 3584
 packing: false
 
 seed: 42
 data_seed: 42
 
-output_dir: /mnt/halo/ft-meta/checkpoints/specpatch-arm-b
+output_dir: /mnt/halo/ft-meta/checkpoints/speccode-arm-b
 eval_strategy: "no"
 save_strategy: steps
-save_steps: 72
+save_steps: 60
 save_total_limit: 3
 save_only_model: true
 
