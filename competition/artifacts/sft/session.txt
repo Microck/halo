@@ -1,0 +1,29 @@
+2026-12-12T01:55:29Z host ready
+gpt-oss-gate.tar.gz: OK
+2026-12-12T01:55:29Z pull
+2026-12-12T02:00:34Z host storage check
+2026-12-12T02:00:35Z host verified 1275159543808 bytes free
+/etc/bash.bashrc: line 9: PS1: unbound variable
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/sda2       1.3T   42G  1.2T   4% /workspace
+/dev/sda2       1.3T   42G  1.2T   4% /workspace
+/dev/sda2       1.3T   42G  1.2T   4% /workspace
+container /workspace 1275141373952 bytes free
+container /workspace/hf 1275141373952 bytes free
+container /workspace/hf/hub 1275141373952 bytes free
+2026-12-12T02:00:36Z sweep
+Starting 0 base, log /workspace/gpt-oss-proof/arm-0.log
+Completed base after 815.8 s
+Starting 1 head, log /workspace/gpt-oss-proof/arm-1.log
+Completed head after 1216.1 s
+Starting 2 head, log /workspace/gpt-oss-proof/arm-2.log
+Completed head after 1615.6 s
+Starting 3 base, log /workspace/gpt-oss-proof/arm-3.log
+Completed base after 2018.7 s
+Starting 4 base, log /workspace/gpt-oss-proof/arm-4.log
+Completed base after 2421.3 s
+Starting 5 head, log /workspace/gpt-oss-proof/arm-5.log
+Completed head after 2820.1 s
+Noise-adjusted geometric mean 1.04173x
+2026-12-12T02:47:41Z sweep finished
+2026-12-12T02:47:41Z exit 0
