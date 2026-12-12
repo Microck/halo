@@ -52,7 +52,7 @@ The prebuilt library `halo/data/preprocessed/tekken-cpu-x86_64.so` (92,056 bytes
 sh scripts/build-tekken-cpu.sh
 ```
 
-Sources: [branch](https://github.com/Microck/halo/tree/opt/nemotron-native-tokenization) · [submission.yaml](https://github.com/Microck/halo/blob/9653d77a75c6ca4d6eb1475a6bc33ea55a7fe3b9/competition/submission.yaml) · [build script](https://github.com/Microck/halo/blob/9653d77a75c6ca4d6eb1475a6bc33ea55a7fe3b9/scripts/build-tekken-cpu.sh)
+Sources: [branch](https://github.com/Microck/halo/tree/opt/nemotron-native-tokenization) · [submission.yaml](https://github.com/Microck/halo/blob/2ca3513d5607c89253aa9749bc37554075be6fc2/competition/submission.yaml) · [build script](https://github.com/Microck/halo/blob/9653d77a75c6ca4d6eb1475a6bc33ea55a7fe3b9/scripts/build-tekken-cpu.sh)
 
 ## Builds on
 
