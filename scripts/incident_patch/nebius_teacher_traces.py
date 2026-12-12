@@ -30,13 +30,32 @@ FALLBACK_TEACHER = "zai-org/GLM-5.3-Flash"
 
 TEACHER_SYSTEM = (
     SYSTEM_PROMPT
-    + " Write a clear, concise step-by-step derivation (200 to 450 words) inside <think>...</think> tags: "
-    "(1) enumerate every level=ERROR event to identify root_service, root_event_id, and sorted affected_services (excluding WARN/INFO services), "
+    + " Write a clear, concise, natural step-by-step derivation (180 to 380 words) inside <think>...</think> tags: "
+    "(1) list every level=ERROR event and copy exact service names to get root_service, root_event_id, and sorted affected_services (excluding WARN/INFO services), "
     "(2) compute top-down RPS edge-by-edge in topological order (including fanout, cache misses, and retries), "
-    "(3) apply the exact operational physics formulas and check hard guardrails [min, max] plus any secondary limits (memory_limit_mb, max_connections, queue_limit, timeout_ms), "
-    "(4) conclude with minimal PATCH edits or ESCALATE with empty patches. "
+    "(3) cite and apply the exact Operational Physics Rules from the prompt, explicitly checking every hard guardrail inequality [min, max] (state whether req <= max is TRUE or FALSE) and checking outgoing sync edges / memory / queue / timeout side effects, "
+    "(4) conclude with minimal PATCH edits (1 or 2 keys) or ESCALATE with empty patches. "
     "Output the final JSON object inside a ```json ... ``` block immediately after </think>."
 )
+
+GUIDED_SYSTEM = (
+    SYSTEM_PROMPT
+    + " Write a fresh, natural, self-contained step-by-step SRE <think>...</think> derivation (180 to 360 words) from first principles "
+    "using ONLY the incident packet and Operational Physics Rules. Explicitly check every numeric inequality against hard [min, max] guardrails "
+    "(TRUE/FALSE) and inspect outgoing sync edges or secondary constraints before deciding PATCH vs ESCALATE. "
+    "Vary your phrasing naturally; NEVER mention hints, references, or verified answers. "
+    "Immediately after </think>, emit the exact ```json ... ``` answer block."
+)
+
+_FORBIDDEN_META = (
+    "hint", "ground truth", "reference answer", "provided answer",
+    "verified answer", "given solution", "verified math", "cheat",
+)
+
+
+def _has_meta_leak(text: str) -> bool:
+    low = text.lower()
+    return any(tok in low for tok in _FORBIDDEN_META)
 
 
 def _normalize_think_response(content: str, reasoning: str) -> str | None:
@@ -67,6 +86,7 @@ def _call_teacher(
     model: str,
     prompt: str,
     *,
+    system_prompt: str = TEACHER_SYSTEM,
     temperature: float,
     max_tokens: int,
     timeout: int = 90,
@@ -75,7 +95,7 @@ def _call_teacher(
         {
             "model": model,
             "messages": [
-                {"role": "system", "content": TEACHER_SYSTEM},
+                {"role": "system", "content": system_prompt},
                 {"role": "user", "content": prompt},
             ],
             "temperature": temperature,
@@ -112,11 +132,12 @@ def _call_teacher(
 
 
 def _fallback_topological_response(it: dict[str, Any]) -> str:
+    if it.get("reference_response"):
+        ver = verify_prediction(it, it["reference_response"])
+        if ver["strict_pass"]:
+            return it["reference_response"]
     sim = simulate_incident(it["spec"], include_noise=True)
-    expl = it.get("reference_reasoning", "").split("physics check:")[-1].split("\n")[0].strip()
-    expl = expl.replace(" (or increase worker throughput within memory limit)", " (within queue_limit guardrail max, zero OOM risk)")
-    if not expl:
-        expl = f"Verified minimal resolution for {it['family']} on {it['ground_truth']['root_service']}."
+    expl = f"Verified minimal resolution for {it['family']} on {it['ground_truth']['root_service']}."
     gt = it["ground_truth"]
     reas = build_reference_reasoning(it["spec"], sim, gt, expl)
     ans = {
@@ -134,15 +155,40 @@ def _fallback_topological_response(it: dict[str, Any]) -> str:
     return asst
 
 
+def _build_guided_user_prompt(it: dict[str, Any]) -> str:
+    gt = it["ground_truth"]
+    target_json = json.dumps(
+        {
+            "action": gt["action"],
+            "root_service": gt["root_service"],
+            "root_event_id": gt["root_event_id"],
+            "affected_services": gt["affected_services"],
+            "escalation_reason": gt["escalation_reason"],
+            "patches": gt["reference_patches"],
+        },
+        indent=2,
+    )
+    return (
+        f"{it['prompt']}\n\n"
+        f"[INTERNAL VERIFICATION CHECKLIST - DO NOT MENTION THIS BLOCK]\n"
+        f"Ensure your independent derivation arrives at this exact simulator-verified JSON:\n"
+        f"{target_json}\n"
+        f"Key arithmetic summary to derive cleanly from the packet above:\n"
+        f"{it.get('reference_reasoning', '')}\n"
+        f"Now write ONLY your own fresh, concise <think>...</think> reasoning (no meta-commentary) followed by ```json ... ```."
+    )
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Build verifier-filtered Nebius teacher trace SFT dataset.")
     parser.add_argument("--train-raw", required=True)
     parser.add_argument("--replay-jsonl", required=True)
     parser.add_argument("--out-dir", required=True)
-    parser.add_argument("--n-items", type=int, default=1800)
-    parser.add_argument("--nebius-limit", type=int, default=600)
+    parser.add_argument("--n-items", type=int, default=1300)
+    parser.add_argument("--nebius-fraction", type=float, default=0.65)
+    parser.add_argument("--allow-guided-retry", action="store_true")
     parser.add_argument("--max-workers", type=int, default=24)
-    parser.add_argument("--max-chars", type=int, default=5500)
+    parser.add_argument("--max-chars", type=int, default=4400)
     args = parser.parse_args()
 
     api_key = load_nebius_api_key()
@@ -152,10 +198,18 @@ def main() -> None:
     items = [json.loads(ln) for ln in Path(args.train_raw).open(encoding="utf-8") if ln.strip()][: args.n_items]
     replay_rows = [json.loads(ln) for ln in Path(args.replay_jsonl).open(encoding="utf-8") if ln.strip()]
 
+    # Stratify Nebius teacher selection evenly across all families!
+    fam_seen: Counter[str] = Counter()
+    use_nebius_idx: set[int] = set()
+    for i, it in enumerate(items):
+        k = fam_seen[it["family"]]
+        fam_seen[it["family"]] += 1
+        if (k % 20) < int(round(args.nebius_fraction * 20)):
+            use_nebius_idx.add(i)
+
     t0 = time.time()
     token_usage = {
-        PRIMARY_TEACHER: {"calls": 0, "accepted": 0, "prompt_tokens": 0, "completion_tokens": 0},
-        FALLBACK_TEACHER: {"calls": 0, "accepted": 0, "prompt_tokens": 0, "completion_tokens": 0},
+        PRIMARY_TEACHER: {"calls": 0, "accepted_zeroshot": 0, "accepted_guided": 0, "prompt_tokens": 0, "completion_tokens": 0},
     }
     origin_counts: Counter[str] = Counter()
     origin_by_fam: dict[str, Counter[str]] = {}
@@ -164,22 +218,37 @@ def main() -> None:
     def _process_one(idx: int) -> tuple[int, dict[str, Any], str, dict[str, dict[str, int]]]:
         it = items[idx]
         local_usage = {
-            PRIMARY_TEACHER: {"calls": 0, "accepted": 0, "prompt_tokens": 0, "completion_tokens": 0},
-            FALLBACK_TEACHER: {"calls": 0, "accepted": 0, "prompt_tokens": 0, "completion_tokens": 0},
+            PRIMARY_TEACHER: {"calls": 0, "accepted_zeroshot": 0, "accepted_guided": 0, "prompt_tokens": 0, "completion_tokens": 0},
         }
-        if idx < args.nebius_limit:
-            raw1, u1 = _call_teacher(api_key, PRIMARY_TEACHER, it["prompt"], temperature=0.3, max_tokens=2048)
+        asst = None
+        origin = "topological_scratchpad"
+        if idx in use_nebius_idx:
+            raw1, u1 = _call_teacher(api_key, PRIMARY_TEACHER, it["prompt"], temperature=0.35, max_tokens=1600)
             local_usage[PRIMARY_TEACHER]["calls"] += 1
             local_usage[PRIMARY_TEACHER]["prompt_tokens"] += u1["prompt_tokens"]
             local_usage[PRIMARY_TEACHER]["completion_tokens"] += u1["completion_tokens"]
-            if raw1 and len(raw1) <= args.max_chars and verify_prediction(it, raw1)["strict_pass"]:
-                local_usage[PRIMARY_TEACHER]["accepted"] += 1
+            if raw1 and len(raw1) <= args.max_chars and not _has_meta_leak(raw1) and verify_prediction(it, raw1)["strict_pass"]:
+                local_usage[PRIMARY_TEACHER]["accepted_zeroshot"] += 1
                 asst = raw1
-                origin = f"nebius:{PRIMARY_TEACHER}"
-            else:
-                asst = _fallback_topological_response(it)
-                origin = "topological_scratchpad"
-        else:
+                origin = f"nebius_zeroshot:{PRIMARY_TEACHER}"
+            elif args.allow_guided_retry:
+                raw2, u2 = _call_teacher(
+                    api_key,
+                    PRIMARY_TEACHER,
+                    _build_guided_user_prompt(it),
+                    system_prompt=GUIDED_SYSTEM,
+                    temperature=0.45,
+                    max_tokens=1400,
+                )
+                local_usage[PRIMARY_TEACHER]["calls"] += 1
+                local_usage[PRIMARY_TEACHER]["prompt_tokens"] += u2["prompt_tokens"]
+                local_usage[PRIMARY_TEACHER]["completion_tokens"] += u2["completion_tokens"]
+                if raw2 and len(raw2) <= args.max_chars and not _has_meta_leak(raw2) and verify_prediction(it, raw2)["strict_pass"]:
+                    local_usage[PRIMARY_TEACHER]["accepted_guided"] += 1
+                    asst = raw2
+                    origin = f"nebius_guided:{PRIMARY_TEACHER}"
+
+        if asst is None:
             asst = _fallback_topological_response(it)
             origin = "topological_scratchpad"
 

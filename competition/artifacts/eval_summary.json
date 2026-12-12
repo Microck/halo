@@ -1,7 +1,7 @@
 {
   "base_model": "nvidia/NVIDIA-Nemotron-3-Nano-4B-BF16",
   "tuned_model": null,
-  "adapter": "Microck/nemotron-3-nano-4b-incident-patch-lora (checkpoint-200)",
+  "adapter": "Microck/nemotron-3-nano-4b-incident-patch-lora",
   "seeds": [
     1,
     2,
@@ -18,19 +18,19 @@
         "model": "nvidia/NVIDIA-Nemotron-3-Nano-4B-BF16",
         "n_items": 160,
         "n_calls": 480,
-        "strict_pass_pct": 19.58,
-        "truncation_pct": 0.62,
-        "parse_fail_pct": 0.62,
-        "avg_completion_tokens": 1412.3,
+        "strict_pass_pct": 19.79,
+        "truncation_pct": 0.83,
+        "parse_fail_pct": 0.83,
+        "avg_completion_tokens": 1439.7,
         "by_seed": {
-          "1": 17.5,
-          "2": 21.88,
-          "3": 19.38
+          "1": 19.38,
+          "2": 19.38,
+          "3": 20.62
         },
         "by_family": {
           "CIRCUIT_BREAKER_HAIRTRIGGER": {
             "n": 120,
-            "strict_pass_pct": 21.67
+            "strict_pass_pct": 17.5
           },
           "COMPOUND_CASCADE": {
             "n": 120,
@@ -38,73 +38,71 @@
           },
           "ESCALATE_CAPACITY_CEILING": {
             "n": 120,
-            "strict_pass_pct": 35.0
+            "strict_pass_pct": 33.33
           },
           "MEMORY_BATCH_OOM": {
             "n": 120,
-            "strict_pass_pct": 20.83
+            "strict_pass_pct": 27.5
           }
         },
         "error_taxonomy": {
-          "ok": 94,
-          "patch_failed_simulation": 75,
-          "guardrail_violation": 38,
-          "wrong_affected_services": 140,
-          "wrong_action": 76,
-          "non_minimal_patch": 27,
-          "wrong_escalation_reason": 14,
-          "wrong_root_service": 13,
-          "no_valid_json": 1,
-          "truncated_in_thinking": 2
+          "wrong_action": 75,
+          "patch_failed_simulation": 87,
+          "wrong_root_service": 14,
+          "wrong_escalation_reason": 3,
+          "wrong_affected_services": 160,
+          "ok": 95,
+          "guardrail_violation": 31,
+          "non_minimal_patch": 11,
+          "truncated_in_thinking": 4
         },
-        "elapsed_s": 122.3
+        "elapsed_s": 111.2
       },
       "tuned": {
         "model": "tuned",
         "n_items": 160,
         "n_calls": 480,
-        "strict_pass_pct": 45.42,
+        "strict_pass_pct": 63.54,
         "truncation_pct": 0.0,
         "parse_fail_pct": 0.0,
-        "avg_completion_tokens": 800.6,
+        "avg_completion_tokens": 767.1,
         "by_seed": {
-          "1": 41.25,
-          "2": 44.38,
-          "3": 50.62
+          "1": 63.12,
+          "2": 65.62,
+          "3": 61.88
         },
         "by_family": {
           "CIRCUIT_BREAKER_HAIRTRIGGER": {
             "n": 120,
-            "strict_pass_pct": 59.17
+            "strict_pass_pct": 67.5
           },
           "COMPOUND_CASCADE": {
             "n": 120,
-            "strict_pass_pct": 20.83
+            "strict_pass_pct": 35.83
           },
           "ESCALATE_CAPACITY_CEILING": {
             "n": 120,
-            "strict_pass_pct": 44.17
+            "strict_pass_pct": 86.67
           },
           "MEMORY_BATCH_OOM": {
             "n": 120,
-            "strict_pass_pct": 57.5
+            "strict_pass_pct": 64.17
           }
         },
         "error_taxonomy": {
-          "ok": 218,
-          "guardrail_violation": 59,
-          "patch_failed_simulation": 76,
-          "wrong_action": 63,
-          "wrong_affected_services": 32,
-          "wrong_root_event": 1,
-          "non_minimal_patch": 31
+          "ok": 305,
+          "patch_failed_simulation": 70,
+          "wrong_action": 42,
+          "guardrail_violation": 22,
+          "wrong_affected_services": 36,
+          "non_minimal_patch": 5
         },
-        "elapsed_s": 80.0
+        "elapsed_s": 64.3
       },
       "paired_delta": {
-        "delta_pp": 25.83,
-        "ci_lo_pp": 19.37,
-        "ci_hi_pp": 32.29
+        "delta_pp": 43.75,
+        "ci_lo_pp": 37.08,
+        "ci_hi_pp": 50.21
       }
     },
     "fresh_items": {
@@ -112,14 +110,14 @@
         "model": "nvidia/NVIDIA-Nemotron-3-Nano-4B-BF16",
         "n_items": 160,
         "n_calls": 480,
-        "strict_pass_pct": 35.83,
-        "truncation_pct": 0.83,
-        "parse_fail_pct": 0.83,
-        "avg_completion_tokens": 1191.1,
+        "strict_pass_pct": 35.62,
+        "truncation_pct": 1.46,
+        "parse_fail_pct": 1.46,
+        "avg_completion_tokens": 1193.0,
         "by_seed": {
-          "1": 35.62,
-          "2": 33.12,
-          "3": 38.75
+          "1": 36.25,
+          "2": 36.88,
+          "3": 33.75
         },
         "by_family": {
           "CONCURRENCY_DEADLOCK_CAP": {
@@ -132,70 +130,70 @@
           },
           "INBOUND_CONN_SATURATION": {
             "n": 120,
-            "strict_pass_pct": 27.5
+            "strict_pass_pct": 25.0
           },
           "KEEPALIVE_THRASH": {
             "n": 120,
-            "strict_pass_pct": 35.0
+            "strict_pass_pct": 36.67
           }
         },
         "error_taxonomy": {
-          "ok": 172,
-          "patch_failed_simulation": 109,
-          "wrong_affected_services": 151,
-          "wrong_action": 21,
-          "wrong_root_service": 14,
-          "non_minimal_patch": 7,
-          "guardrail_violation": 2,
-          "truncated_in_thinking": 4
+          "ok": 171,
+          "wrong_affected_services": 147,
+          "wrong_action": 24,
+          "patch_failed_simulation": 106,
+          "wrong_root_service": 7,
+          "non_minimal_patch": 15,
+          "truncated_in_thinking": 7,
+          "guardrail_violation": 3
         },
-        "elapsed_s": 96.9
+        "elapsed_s": 82.2
       },
       "tuned": {
         "model": "tuned",
         "n_items": 160,
         "n_calls": 480,
-        "strict_pass_pct": 80.0,
+        "strict_pass_pct": 83.12,
         "truncation_pct": 0.0,
         "parse_fail_pct": 0.0,
-        "avg_completion_tokens": 837.0,
+        "avg_completion_tokens": 848.4,
         "by_seed": {
-          "1": 76.88,
-          "2": 78.75,
-          "3": 84.38
+          "1": 82.5,
+          "2": 85.0,
+          "3": 81.88
         },
         "by_family": {
           "CONCURRENCY_DEADLOCK_CAP": {
             "n": 120,
-            "strict_pass_pct": 72.5
+            "strict_pass_pct": 85.83
           },
           "ESCALATE_EXTERNAL_OUTAGE": {
             "n": 120,
-            "strict_pass_pct": 88.33
+            "strict_pass_pct": 82.5
           },
           "INBOUND_CONN_SATURATION": {
             "n": 120,
-            "strict_pass_pct": 75.83
+            "strict_pass_pct": 85.83
           },
           "KEEPALIVE_THRASH": {
             "n": 120,
-            "strict_pass_pct": 83.33
+            "strict_pass_pct": 78.33
           }
         },
         "error_taxonomy": {
-          "patch_failed_simulation": 48,
-          "ok": 384,
-          "wrong_affected_services": 12,
-          "wrong_action": 26,
-          "guardrail_violation": 7,
-          "wrong_escalation_reason": 3
+          "ok": 399,
+          "patch_failed_simulation": 27,
+          "guardrail_violation": 6,
+          "wrong_affected_services": 21,
+          "wrong_action": 23,
+          "wrong_escalation_reason": 4
         },
-        "elapsed_s": 82.4
+        "elapsed_s": 69.4
       },
       "paired_delta": {
-        "delta_pp": 44.17,
-        "ci_lo_pp": 38.12,
-        "ci_hi_pp": 50.42
+        "delta_pp": 47.5,
+        "ci_lo_pp": 40.21,
+        "ci_hi_pp": 54.58
       }
     }
   },
@@ -209,31 +207,31 @@
       "ifeval_ctrl": {
         "n": 120,
         "accuracy_pct": 97.5,
-        "truncation_pct": 0.83
+        "truncation_pct": 0.0
       }
     },
     "tuned": {
       "gsm8k": {
         "n": 200,
-        "accuracy_pct": 95.0,
+        "accuracy_pct": 95.5,
         "truncation_pct": 0.0
       },
       "ifeval_ctrl": {
         "n": 120,
-        "accuracy_pct": 97.5,
-        "truncation_pct": 0.83
+        "accuracy_pct": 100.0,
+        "truncation_pct": 0.0
       }
     },
     "paired_delta": {
       "gsm8k": {
-        "delta_pp": -0.5,
-        "ci_lo_pp": -3.0,
-        "ci_hi_pp": 2.0
+        "delta_pp": 0.0,
+        "ci_lo_pp": -1.5,
+        "ci_hi_pp": 1.5
       },
       "ifeval_ctrl": {
-        "delta_pp": 0.0,
-        "ci_lo_pp": -3.33,
-        "ci_hi_pp": 3.33
+        "delta_pp": 2.5,
+        "ci_lo_pp": 0.0,
+        "ci_hi_pp": 5.83
       }
     }
   }

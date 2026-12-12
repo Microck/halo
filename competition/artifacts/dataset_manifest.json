@@ -21,28 +21,8 @@
       "accepted": 528,
       "rejected": 0,
       "errors": 0,
-      "prompt_tokens": 81653,
-      "completion_tokens": 16979
-    },
-    "dev": {
-      "provider": "nebius",
-      "model": "Qwen/Qwen3-30B-A3B-Instruct-2507",
-      "requested": 78,
-      "accepted": 78,
-      "rejected": 0,
-      "errors": 0,
-      "prompt_tokens": 12051,
-      "completion_tokens": 2267
-    },
-    "test": {
-      "provider": "nebius",
-      "model": "Qwen/Qwen3-30B-A3B-Instruct-2507",
-      "requested": 96,
-      "accepted": 96,
-      "rejected": 0,
-      "errors": 0,
-      "prompt_tokens": 15038,
-      "completion_tokens": 3185
+      "prompt_tokens": 81754,
+      "completion_tokens": 16908
     }
   },
   "audit": {
@@ -87,8 +67,8 @@
         "train": [
           "CACHE_STAMPEDE",
           "ESCALATE_CODE_REGRESSION",
+          "ESCALATE_GUARDRAIL_CEILING",
           "ESCALATE_QUEUE_CEILING",
-          "ESCALATE_TIMEOUT_CEILING",
           "POOL_CONN_COUPLED",
           "POOL_EXHAUSTION",
           "QUEUE_BACKPRESSURE",
@@ -121,19 +101,19 @@
         ]
       },
       "max_5gram_jaccard_body": {
-        "train_vs_dev": 0.1917,
-        "train_vs_test": 0.143,
-        "train_vs_fresh": 0.095,
+        "train_vs_dev": 0.178,
+        "train_vs_test": 0.1482,
+        "train_vs_fresh": 0.0893,
         "test_vs_fresh": 0.0933
       }
     }
   },
   "sha256": {
-    "train_raw": "2b5769ed91a1aa3fe28c3245df410380735411d096cee761e9dda424b1f574cc",
+    "train_raw": "69e9914bcf0b794effa71867a43f329a3c1c92bb1c051b126fcd4bcc87031d41",
     "dev_eval": "d5f2a5fb639bcf3d5542205977d6c36dcff82a24fa1b9398e89ac8a4087717ed",
     "test_eval": "b8787c248c6738f16ae776ea0fb187957ac8cb870f4f45234638b4c3999d8e03",
     "fresh_eval": "72812df3a10226a155de4d4135bf6faa53e774ff1c0b2b5d9b4ac4153fbfed0f",
-    "sft_task_only": "c747e66bfa35636478e035821100d7f760634d904940dfe34db3c4f84149ea8c",
-    "sft_full": "f97d200027636d4e5c1cccee6e9f80498ed43a35609c7b662d6fc7c48ea5b22f"
+    "sft_task_only": "959a393114dc202926eb502bae77b0387258ddc8e460f9cd6c18735ecea10856",
+    "sft_full": "8490c2f0b6579920d81a34fc9a54c8197e4bd0a190b20c7a4511738f9081727a"
   }
 }
