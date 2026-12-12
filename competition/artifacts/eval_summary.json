@@ -1,7 +1,7 @@
 {
   "base_model": "nvidia/NVIDIA-Nemotron-3-Nano-4B-BF16",
   "tuned_model": null,
-  "adapter": "/mnt/halo/ft-nemotron/runs/main_full_v6/checkpoint-200",
+  "adapter": "Microck/nemotron-3-nano-4b-incident-patch-lora (checkpoint-200)",
   "seeds": [
     1,
     2,

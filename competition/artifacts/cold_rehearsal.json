@@ -1,0 +1,260 @@
+{
+  "cold_train": {
+    "ok": true,
+    "expected_head": "cd5f81c3e1b5c26aa844a7e4cddb29d2172158a0",
+    "elapsed_s": 570.7,
+    "elapsed_min": 9.51,
+    "under_10_min": true,
+    "checkpoints": [
+      "checkpoint-100",
+      "checkpoint-200"
+    ]
+  },
+  "cold_eval": {
+    "ok": true,
+    "expected_head": "cd5f81c3e1b5c26aa844a7e4cddb29d2172158a0",
+    "elapsed_s": 567.9,
+    "elapsed_min": 9.46,
+    "under_10_min": true,
+    "eval_summary": {
+      "base_model": "nvidia/NVIDIA-Nemotron-3-Nano-4B-BF16",
+      "tuned_model": null,
+      "adapter": "cold_retrained_checkpoint_200",
+      "seeds": [
+        1,
+        2,
+        3
+      ],
+      "decoding": {
+        "temperature": 0.6,
+        "top_p": 0.95,
+        "max_tokens": 3072
+      },
+      "splits": {
+        "test_items": {
+          "base": {
+            "model": "nvidia/NVIDIA-Nemotron-3-Nano-4B-BF16",
+            "n_items": 160,
+            "n_calls": 480,
+            "strict_pass_pct": 20.0,
+            "truncation_pct": 0.62,
+            "parse_fail_pct": 0.62,
+            "avg_completion_tokens": 1434.9,
+            "by_seed": {
+              "1": 21.88,
+              "2": 14.38,
+              "3": 23.75
+            },
+            "by_family": {
+              "CIRCUIT_BREAKER_HAIRTRIGGER": {
+                "n": 120,
+                "strict_pass_pct": 18.33
+              },
+              "COMPOUND_CASCADE": {
+                "n": 120,
+                "strict_pass_pct": 0.0
+              },
+              "ESCALATE_CAPACITY_CEILING": {
+                "n": 120,
+                "strict_pass_pct": 40.83
+              },
+              "MEMORY_BATCH_OOM": {
+                "n": 120,
+                "strict_pass_pct": 20.83
+              }
+            },
+            "error_taxonomy": {
+              "ok": 96,
+              "wrong_affected_services": 155,
+              "wrong_action": 77,
+              "patch_failed_simulation": 74,
+              "guardrail_violation": 35,
+              "non_minimal_patch": 19,
+              "wrong_escalation_reason": 10,
+              "wrong_root_service": 11,
+              "truncated_in_thinking": 3
+            },
+            "elapsed_s": 106.4
+          },
+          "tuned": {
+            "model": "tuned",
+            "n_items": 160,
+            "n_calls": 480,
+            "strict_pass_pct": 47.92,
+            "truncation_pct": 0.0,
+            "parse_fail_pct": 0.0,
+            "avg_completion_tokens": 807.0,
+            "by_seed": {
+              "1": 47.5,
+              "2": 45.62,
+              "3": 50.62
+            },
+            "by_family": {
+              "CIRCUIT_BREAKER_HAIRTRIGGER": {
+                "n": 120,
+                "strict_pass_pct": 67.5
+              },
+              "COMPOUND_CASCADE": {
+                "n": 120,
+                "strict_pass_pct": 28.33
+              },
+              "ESCALATE_CAPACITY_CEILING": {
+                "n": 120,
+                "strict_pass_pct": 42.5
+              },
+              "MEMORY_BATCH_OOM": {
+                "n": 120,
+                "strict_pass_pct": 53.33
+              }
+            },
+            "error_taxonomy": {
+              "ok": 230,
+              "patch_failed_simulation": 61,
+              "guardrail_violation": 62,
+              "wrong_action": 71,
+              "non_minimal_patch": 35,
+              "wrong_affected_services": 21
+            },
+            "elapsed_s": 68.4
+          },
+          "paired_delta": {
+            "delta_pp": 27.92,
+            "ci_lo_pp": 21.25,
+            "ci_hi_pp": 34.58
+          }
+        },
+        "fresh_items": {
+          "base": {
+            "model": "nvidia/NVIDIA-Nemotron-3-Nano-4B-BF16",
+            "n_items": 160,
+            "n_calls": 480,
+            "strict_pass_pct": 37.08,
+            "truncation_pct": 1.88,
+            "parse_fail_pct": 1.88,
+            "avg_completion_tokens": 1203.4,
+            "by_seed": {
+              "1": 35.62,
+              "2": 40.0,
+              "3": 35.62
+            },
+            "by_family": {
+              "CONCURRENCY_DEADLOCK_CAP": {
+                "n": 120,
+                "strict_pass_pct": 0.0
+              },
+              "ESCALATE_EXTERNAL_OUTAGE": {
+                "n": 120,
+                "strict_pass_pct": 85.0
+              },
+              "INBOUND_CONN_SATURATION": {
+                "n": 120,
+                "strict_pass_pct": 28.33
+              },
+              "KEEPALIVE_THRASH": {
+                "n": 120,
+                "strict_pass_pct": 35.0
+              }
+            },
+            "error_taxonomy": {
+              "ok": 178,
+              "wrong_affected_services": 140,
+              "wrong_root_service": 12,
+              "patch_failed_simulation": 96,
+              "wrong_action": 32,
+              "non_minimal_patch": 12,
+              "truncated_in_thinking": 7,
+              "guardrail_violation": 1,
+              "no_valid_json": 2
+            },
+            "elapsed_s": 86.1
+          },
+          "tuned": {
+            "model": "tuned",
+            "n_items": 160,
+            "n_calls": 480,
+            "strict_pass_pct": 77.92,
+            "truncation_pct": 0.21,
+            "parse_fail_pct": 0.21,
+            "avg_completion_tokens": 845.2,
+            "by_seed": {
+              "1": 73.75,
+              "2": 79.38,
+              "3": 80.62
+            },
+            "by_family": {
+              "CONCURRENCY_DEADLOCK_CAP": {
+                "n": 120,
+                "strict_pass_pct": 75.83
+              },
+              "ESCALATE_EXTERNAL_OUTAGE": {
+                "n": 120,
+                "strict_pass_pct": 81.67
+              },
+              "INBOUND_CONN_SATURATION": {
+                "n": 120,
+                "strict_pass_pct": 81.67
+              },
+              "KEEPALIVE_THRASH": {
+                "n": 120,
+                "strict_pass_pct": 72.5
+              }
+            },
+            "error_taxonomy": {
+              "wrong_action": 25,
+              "ok": 374,
+              "guardrail_violation": 8,
+              "patch_failed_simulation": 46,
+              "wrong_affected_services": 17,
+              "wrong_escalation_reason": 9,
+              "truncated_in_thinking": 1
+            },
+            "elapsed_s": 70.6
+          },
+          "paired_delta": {
+            "delta_pp": 40.83,
+            "ci_lo_pp": 32.92,
+            "ci_hi_pp": 48.75
+          }
+        }
+      },
+      "controls": {
+        "base": {
+          "gsm8k": {
+            "n": 200,
+            "accuracy_pct": 95.0,
+            "truncation_pct": 0.0
+          },
+          "ifeval_ctrl": {
+            "n": 120,
+            "accuracy_pct": 98.33,
+            "truncation_pct": 0.0
+          }
+        },
+        "tuned": {
+          "gsm8k": {
+            "n": 200,
+            "accuracy_pct": 95.0,
+            "truncation_pct": 0.0
+          },
+          "ifeval_ctrl": {
+            "n": 120,
+            "accuracy_pct": 98.33,
+            "truncation_pct": 0.83
+          }
+        },
+        "paired_delta": {
+          "gsm8k": {
+            "delta_pp": 0.0,
+            "ci_lo_pp": -3.5,
+            "ci_hi_pp": 3.5
+          },
+          "ifeval_ctrl": {
+            "delta_pp": 0.0,
+            "ci_lo_pp": -3.33,
+            "ci_hi_pp": 3.33
+          }
+        }
+      }
+    }
+  }
+}

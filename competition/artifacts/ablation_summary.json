@@ -1,5 +1,5 @@
 {
-  "ablation_adapter": "/mnt/halo/ft-nemotron/runs/ablation_task_only_v4/checkpoint-220",
+  "ablation_adapter": "ablation_task_only_no_replay (checkpoint-220)",
   "test": {
     "model": "ablation",
     "n_items": 160,
