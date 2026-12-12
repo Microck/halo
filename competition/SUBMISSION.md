@@ -43,7 +43,7 @@ The [check recipe](../examples/sft/ministral3/ministral3-8b-calibrated-cascade-c
 
 Use `public.ecr.aws/whitecircle/halo:hopper-1.3.0` for the [full evaluation](submission.yaml#L119). [paired_eval.py](../scripts/calibrated_cascade/paired_eval.py) runs both arms and seeds 1, 2 and 3 in one invocation. The optional [18-item dev check](submission.yaml#L57) took [195.416 seconds](../scripts/calibrated_cascade/results/confirm-v3/receipt.json) on the same H200 with artifacts cached.
 
-[Verification](../scripts/calibrated_cascade/release_result.py) compares the original frozen template at `28361ba1` with the [verified tree](https://github.com/Microck/halo/tree/9ee168ce6b0b4d517f296506b7d4cfb37eb4aded). Later metadata and documentation edits fall outside that comparison.
+[Verification](../scripts/calibrated_cascade/release_result.py) compares the original frozen template, at the source commit recorded in the [confirmation receipt](../scripts/calibrated_cascade/results/confirm-v3/receipt.json), with the [verified tree](https://github.com/Microck/halo/tree/9ee168ce6b0b4d517f296506b7d4cfb37eb4aded). Later metadata and documentation edits fall outside that comparison.
 
 ## Scope
 
