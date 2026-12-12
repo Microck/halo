@@ -16,7 +16,10 @@ from transformers import TrainingArguments
 from halo.callbacks.balancing import configure_moe_balancing
 from halo.callbacks.early_stop import StopsTrainingEarly
 from halo.callbacks.factory import build_run_callbacks, reorder_integration_callbacks_last
-from halo.callbacks.gradient_checkpointing_plan import build_gradient_checkpointing_plan_callback
+from halo.callbacks.gradient_checkpointing_plan import (
+    build_gradient_checkpointing_plan_callback,
+    maybe_build_auto_ep_gc_relax_callback,
+)
 from halo.config_validation import differs_from_default
 from halo.configs.parallelism_arguments import (
     parallelism_config_from_args,
@@ -249,6 +252,17 @@ def configure_balancing_and_build_callbacks(
                 multimodal_rows=multimodal_rows,
             )
         )
+    elif (
+        auto_ep_gc := maybe_build_auto_ep_gc_relax_callback(
+            training_config,
+            model,
+            context.parallelism_config,
+            context.trainer_cls,
+            packed_rows=packed_rows,
+            multimodal_rows=multimodal_rows,
+        )
+    ) is not None:
+        callbacks.append(auto_ep_gc)
     return callbacks
 
 

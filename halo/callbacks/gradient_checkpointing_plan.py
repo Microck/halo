@@ -18,6 +18,7 @@ from transformers import TrainerCallback
 from halo.checkpoint.atomic import staged_file
 from halo.checkpoint.format import RUN_PLAN_FILE
 from halo.distributed.parallelism_config import ParallelismConfig
+from halo.env import env_flag
 from halo.hardware import detect_gpu_model
 from halo.models.gradient_checkpointing import in_backward_pass
 from halo.models.gradient_checkpointing_plan import (
@@ -35,6 +36,7 @@ from halo.models.gradient_checkpointing_plan import (
     reject_unplannable_run,
     resolve_policy,
 )
+from halo.models.introspection.config_access import model_type_matches
 from halo.models.introspection.loops import is_looped
 from halo.runtime.consensus import (
     DeferredRankFailure,
@@ -95,6 +97,7 @@ class StepMemoryProbe:
         self._backward_peak: int | None = None
         self._recompute: list[int] = []
         self._layer_input = 0
+        self._observed_seq_len = 0
         self._in_backward_recompute = False
         self._checkpoint_funcs = {layer: layer._gradient_checkpointing_func for layer in plan_layers(model)}
         for layer, checkpoint in self._checkpoint_funcs.items():
@@ -140,6 +143,8 @@ class StepMemoryProbe:
             self._in_backward_recompute = False
             if args and isinstance(args[0], torch.Tensor):
                 self._layer_input = args[0].untyped_storage().nbytes()
+                if args[0].ndim >= 2:
+                    self._observed_seq_len = max(self._observed_seq_len, int(args[0].shape[1]))
             return function(*args, **kwargs)
         if not self._in_backward_recompute:
             self._head_phase_peak = max(self._head_phase_peak, self._reader.peak())
@@ -385,3 +390,101 @@ def build_gradient_checkpointing_plan_callback(
     )
     floor_index = restore_recompute_floor(training_config.output_dir, fingerprint, context.num_layers)
     return GradientCheckpointingPlanCallback(context, total_device_bytes=total_device_bytes, floor_index=floor_index)
+
+
+class AutoEPCheckpointingCallback(GradientCheckpointingPlanCallback):
+    """Automatic VRAM-budgeted checkpointing relaxation for Mistral4 EP SFT when full checkpointing leaves
+    substantial device headroom. Uses the same world-reduced :class:`StepMemoryProbe` math as
+    ``gradient_checkpointing_plan: auto``, conservatively scales per-layer activation estimates to ``max_length``
+    when rows are not packed, and writes no ``run_plan.json``."""
+
+    def __init__(
+        self,
+        context: PlanContext,
+        *,
+        total_device_bytes: int,
+        max_length: int | None,
+        reader: MemoryReader = CUDA_MEMORY,
+    ):
+        super().__init__(context, total_device_bytes=total_device_bytes, floor_index=0, reader=reader)
+        self._max_length = max_length
+
+    def on_step_end(self, args, state, control, model=None, **kwargs):
+        if self._probe is None:
+            return
+        observed_seq = self._probe._observed_seq_len
+        reading, self._probe = self._probe.close(), None
+        reject_across_ranks(
+            None if reading is not None else "no checkpointed layer recomputed in the measured step",
+            "Auto EP checkpointing relaxation",
+        )
+        if self._max_length and observed_seq > 0 and observed_seq < self._max_length:
+            scale = self._max_length / observed_seq
+            reading = replace(reading, layer_recompute_bytes=int(reading.layer_recompute_bytes * scale))
+        world = step_memory_across_ranks(reading)
+        budget = plan_budget_bytes(world, self.total_device_bytes, self.context.ep_group_size)
+        every_n, predicted = resolve_policy(world, self.context.num_layers, budget, 0)
+        self.plan = GradientCheckpointingPlan(every_n_layers=every_n, fingerprint=self.context.fingerprint)
+        agree_plan(self.plan)
+        apply_checkpointing_policy(model, every_n)
+        if is_global_main_process():
+            gib = 2**30
+            logger.info(
+                f"Auto EP checkpointing plan at step {state.global_step}: every_n_layers={every_n} (0 = off), "
+                f"predicted peak {predicted / gib:.2f} GiB allocated against a {budget / gib:.2f} GiB budget "
+                f"(fully checkpointed: peak {world.peak / gib:.2f} GiB, reserved {world.reserved_peak / gib:.2f} GiB, "
+                f"one layer's activations {world.layer_recompute_bytes / gib:.3f} GiB)."
+            )
+
+    def on_train_end(self, args, state, control, **kwargs):
+        return
+
+
+def maybe_build_auto_ep_gc_relax_callback(
+    training_config,
+    model,
+    parallelism_config: ParallelismConfig,
+    trainer_cls: type,
+    *,
+    packed_rows: bool,
+    multimodal_rows: bool,
+) -> AutoEPCheckpointingCallback | None:
+    """COLLECTIVE when active: build :class:`AutoEPCheckpointingCallback` for eligible Mistral4 EP SFT runs."""
+    if not env_flag("HALO_AUTO_EP_GC_RELAX", True) or not torch.cuda.is_available():
+        return None
+    if not parallelism_config.has_ep_group or not model_type_matches(getattr(model, "config", None), "mistral4"):
+        return None
+    max_length = getattr(training_config, "max_length", None)
+    if not max_length or max_length <= 0:
+        return None
+    context = build_plan_context(
+        training_config,
+        model,
+        parallelism_config,
+        trainer_cls,
+        packed_rows=packed_rows,
+        multimodal_rows=multimodal_rows,
+    )
+    if (
+        not context.gradient_checkpointing
+        or context.num_layers == 0
+        or context.every_n_layers_configured
+        or context.offload
+        or context.pp_size > 1
+        or context.torch_compile
+        or context.trains_on_generated_rollouts
+        or context.auto_find_batch_size
+        or context.multimodal_rows
+        or context.looped_layers
+    ):
+        return None
+    total_device_bytes = rank_min([torch.cuda.get_device_properties(torch.cuda.current_device()).total_memory])[0]
+    fingerprint = build_plan_fingerprint(
+        training_config,
+        model,
+        parallelism_config,
+        num_layers=context.num_layers,
+        total_device_bytes=total_device_bytes,
+    )
+    context = replace(context, fingerprint=fingerprint)
+    return AutoEPCheckpointingCallback(context, total_device_bytes=total_device_bytes, max_length=int(max_length))
