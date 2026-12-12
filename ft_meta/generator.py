@@ -1,8 +1,9 @@
-"""Deterministic procedural generator, prompt renderer, and reasoning trace builder for SpecPatch.
+"""Deterministic SpecPatch v2 procedural generator, DAG builder, prompt renderer, and trace builder.
 
-Generates zero-overlap splits partitioned by whole real-world spec families and
-precedence rule tiers, plus an organizer-fresh seeded generator and an instruction-swap
-paired diagnostic.
+SpecPatch v2 adds multi-hop acyclic `supersedes`/`revokes` policy DAGs (including
+revocation-of-revocation restoration and expired/out-of-scope revoker traps),
+coupled arithmetic invariants (`linear_lte`), and 15-20 shuffled clauses with
+neutral IDs and zero metadata shortcut tells.
 """
 
 from __future__ import annotations
@@ -16,17 +17,15 @@ from typing import Any
 
 from ft_meta.engine import (
     PRECEDENCE_RULES,
-    SEVERITY_RANK,
     apply_json_patch,
-    check_field_type,
     clause_window_days,
     constraint_paths,
     evaluate_constraint,
     find_conflicts,
-    get_by_pointer,
     is_effective,
     precedence_rank_key,
     resolve_active_clauses,
+    resolve_dag_liveness,
     scope_matches,
     scope_specificity,
     solve_item,
@@ -42,20 +41,21 @@ SEVERITIES = ("LOW", "MEDIUM", "HIGH", "CRITICAL")
 
 
 SYSTEM_PROMPT = """You are a protocol compliance auditor and configuration remediation engine.
-Given a service JSON configuration, an audit date, a deployment context, a stated precedence rule, and a set of specification clauses and dated amendments, determine the exact active governing clauses, the compliance verdict, the triggered clauses, and (only when NON_COMPLIANT) a minimal executable RFC 6902 JSON Patch.
+Given a service JSON configuration, an audit date, a deployment context, a stated precedence rule, and a set of specification clauses and dated amendments (some with `supersedes` or `revokes` links), determine the exact active governing clauses, the compliance verdict, the triggered clauses, and (only when NON_COMPLIANT) a minimal executable RFC 6902 JSON Patch.
 
-Exact rules:
-1. Effective window is half-open: a clause is date-effective iff `effective_from <= eval_date < effective_until` (if `eval_date == effective_until`, the clause is EXPIRED; if `eval_date < effective_from`, it is NOT YET EFFECTIVE).
-2. Scope matching: a clause matches the deployment context iff every scope field (`env`, `tier`, `region`) is either `"*"` (wildcard) or equals the context value. Scope specificity is the number of non-wildcard fields (0 to 3).
-3. Precedence resolution: group all date-effective, scope-matching clauses by `rule_group`. Within each `rule_group`, keep ONLY the top-ranked winning clause(s) under the item's stated `precedence_rule` and DROP all lower-ranked clauses in that group. Exact ties stay jointly active. Clauses in different rule groups do not override each other.
-4. Conflict detection: if surviving active clauses impose mutually unsatisfiable constraints (e.g., tied clauses or overlapping rules on the same/coupled fields with no valid value), verdict is `CONFLICTING_RULES`, `triggered_clauses` lists all conflicting active clause IDs (sorted), and `patch` is `[]`.
-5. Clause evaluation: an active clause evaluates to `UNKNOWN` if any field it requires is missing, `null`, or `"UNVERIFIED"` (except a conditional clause whose `if` condition is known false, which is vacuously `PASS`). Otherwise it evaluates to `PASS` or `FAIL`.
-6. Verdict priority: `CONFLICTING_RULES` > `INSUFFICIENT_EVIDENCE` (any active clause is `UNKNOWN`) > `NON_COMPLIANT` (any active clause is `FAIL`) > `COMPLIANT` (all active clauses `PASS`).
-7. Output strictly one JSON object with exact keys:
-   - `verdict`: `"COMPLIANT" | "NON_COMPLIANT" | "INSUFFICIENT_EVIDENCE" | "CONFLICTING_RULES"`
-   - `active_clauses`: sorted list of ONLY the surviving winning clause IDs after date/scope filtering and per-group precedence resolution (exclude expired, future, out-of-scope, and overridden clauses)
-   - `triggered_clauses`: sorted list of conflicting / unknown / failed active clause IDs (`[]` if `COMPLIANT`)
-   - `patch`: `[]` unless `verdict == "NON_COMPLIANT"`, in which case a minimal list of RFC 6902 ops (`{"op": "replace"|"add", "path": "/section/field", "value": ...}`) that makes every active clause `PASS`, preserves field types, touches only violated or coupled paths, and has no redundant ops.
+Exact four-stage resolution rules:
+1. Date & Scope filter: a clause survives Stage 1 iff `effective_from <= eval_date < effective_until` (half-open: `eval_date == effective_until` is EXPIRED; `eval_date < effective_from` is NOT YET EFFECTIVE) AND every scope field (`env`, `tier`, `region`) is `"*"` or equals the context value. Dropped clauses have NO effect (they cannot supersede or revoke anything).
+2. Acyclic DAG revocation & superseding: among Stage-1 surviving clauses, evaluate `supersedes` and `revokes` edges in topological order (roots with no attackers first). A surviving clause `X` is DEACTIVATED iff at least one surviving, non-deactivated clause `Y` lists `X` in `Y.supersedes` or `Y.revokes`. Consequently, if surviving `C` revokes `B` and `B` supersedes `A`, then `C` deactivates `B` and `A` is RESTORED (stays live); if `C` was dropped in Stage 1, `B` stays live and deactivates `A`.
+3. Per-group precedence resolution: group all live (non-deactivated) clauses by `rule_group`. Within each `rule_group`, keep ONLY the top-ranked winning clause(s) under the item's stated `precedence_rule` and DROP all lower-ranked clauses in that group. Exact ties remain jointly active. Clauses in different rule groups do not override each other.
+4. Conflict detection, evaluation, verdict priority & patching:
+   - If surviving active clauses impose mutually unsatisfiable constraints (tied clauses or coupled constraints with no valid solution), `verdict` is `"CONFLICTING_RULES"`, `triggered_clauses` lists all conflicting active clause IDs (sorted), and `patch` is `[]`.
+   - Otherwise evaluate each active clause: `"UNKNOWN"` if any field it reads is missing, `null`, or `"UNVERIFIED"` (except a conditional clause whose `if` condition is known false, which is vacuously `"PASS"`), else `"PASS"` or `"FAIL"`.
+   - Strict verdict priority: `CONFLICTING_RULES` > `INSUFFICIENT_EVIDENCE` (any active clause `"UNKNOWN"`) > `NON_COMPLIANT` (any active clause `"FAIL"`) > `COMPLIANT` (all `"PASS"`).
+   - Output strictly one JSON object with exact keys:
+     - `verdict`: `"COMPLIANT" | "NON_COMPLIANT" | "INSUFFICIENT_EVIDENCE" | "CONFLICTING_RULES"`
+     - `active_clauses`: sorted list of ONLY the winning live clause IDs after Stages 1-3
+     - `triggered_clauses`: sorted list of conflicting / unknown / failed active clause IDs (`[]` if `COMPLIANT`)
+     - `patch`: `[]` unless `verdict == "NON_COMPLIANT"`, in which case a minimal RFC 6902 JSON Patch (`replace`/`add`/`remove`) that makes EVERY active clause `PASS` (including conditional and arithmetic invariants), preserves schema types, touches only violated or coupled paths, and has no redundant ops.
 
 Worked format example (fictional TOY-000 domain):
 Input summary: eval_date=2026-05-01, context={env:prod, tier:edge, region:us-east}, precedence=highest_priority_then_most_specific.
@@ -85,14 +85,7 @@ def _random_value(rng: random.Random, fschema: dict[str, Any]) -> Any:
         span = hi - lo
         if span <= 200:
             return rng.randint(lo, hi)
-        choices = [
-            lo,
-            lo + span // 10,
-            lo + span // 4,
-            lo + span // 2,
-            lo + (3 * span) // 4,
-            hi,
-        ]
+        choices = [lo, lo + span // 10, lo + span // 4, lo + span // 2, lo + (3 * span) // 4, hi]
         base = rng.choice(choices)
         jitter = rng.randint(-min(60, span // 20), min(60, span // 20))
         return max(lo, min(hi, base + jitter))
@@ -117,7 +110,6 @@ def _make_scope(rng: random.Random, context: dict[str, str], match: bool, specif
         spec = specificity if specificity is not None else rng.randint(0, 3)
         chosen = set(rng.sample(keys, spec))
         return {k: (context[k] if k in chosen else "*") for k in keys}
-    # Non-matching scope: match 1 or 2 keys and mismatch 1 key (hard distractor!)
     mismatch_key = rng.choice(keys)
     scope: dict[str, str] = {}
     for k in keys:
@@ -125,7 +117,7 @@ def _make_scope(rng: random.Random, context: dict[str, str], match: bool, specif
             alts = [v for v in domains[k] if v != context[k]]
             scope[k] = rng.choice(alts)
         else:
-            scope[k] = context[k] if rng.random() < 0.7 else "*"
+            scope[k] = context[k] if rng.random() < 0.75 else "*"
     return scope
 
 
@@ -133,43 +125,32 @@ def _fmt_date(d: date) -> str:
     return d.isoformat()
 
 
-def _make_active_dates(rng: random.Random, eval_d: date, start_offset_days: int | None = None, dur_days: int | None = None) -> tuple[str, str]:
-    if start_offset_days is None:
-        # Include exact boundary eval_date == effective_from ~25% of the time
-        start_offset_days = 0 if rng.random() < 0.25 else rng.randint(1, 240)
-    start = eval_d - timedelta(days=start_offset_days)
-    if dur_days is None:
-        end_offset = rng.randint(1, 240)
-        end = eval_d + timedelta(days=end_offset)
-    else:
-        end = start + timedelta(days=dur_days)
-        if end <= eval_d:
-            end = eval_d + timedelta(days=rng.randint(1, 30))
+def _make_active_dates(rng: random.Random, eval_d: date) -> tuple[str, str]:
+    start_offset = 0 if rng.random() < 0.25 else rng.randint(1, 240)
+    start = eval_d - timedelta(days=start_offset)
+    end = eval_d + timedelta(days=rng.randint(1, 240))
     return _fmt_date(start), _fmt_date(end)
 
 
-def _make_inactive_dates(rng: random.Random, eval_d: date) -> tuple[str, str, str]:
+def _make_inactive_dates(rng: random.Random, eval_d: date) -> tuple[str, str]:
     kind = rng.choice(["exact_expired", "expired", "future_next_day", "future"])
     if kind == "exact_expired":
-        # Boundary trap: effective_until == eval_date (half-open -> EXPIRED!)
         start = eval_d - timedelta(days=rng.randint(30, 180))
-        return _fmt_date(start), _fmt_date(eval_d), "exact_expired"
+        return _fmt_date(start), _fmt_date(eval_d)
     if kind == "expired":
-        end = eval_d - timedelta(days=rng.randint(1, 90))
+        end = eval_d - timedelta(days=rng.randint(1, 60))
         start = end - timedelta(days=rng.randint(30, 180))
-        return _fmt_date(start), _fmt_date(end), "expired"
+        return _fmt_date(start), _fmt_date(end)
     if kind == "future_next_day":
-        # Boundary trap: effective_from == eval_date + 1 day (NOT YET EFFECTIVE!)
         start = eval_d + timedelta(days=1)
         end = start + timedelta(days=rng.randint(30, 180))
-        return _fmt_date(start), _fmt_date(end), "future_next_day"
-    start = eval_d + timedelta(days=rng.randint(2, 90))
+        return _fmt_date(start), _fmt_date(end)
+    start = eval_d + timedelta(days=rng.randint(2, 60))
     end = start + timedelta(days=rng.randint(30, 180))
-    return _fmt_date(start), _fmt_date(end), "future"
+    return _fmt_date(start), _fmt_date(end)
 
 
 def _make_conflicting_pair(spec: dict[str, Any], rng: random.Random) -> tuple[dict[str, Any], dict[str, Any], str, str]:
-    """Pick a group from `spec` that has two mutually unsatisfiable constraint variants."""
     schema = spec["schema"]
     candidates = []
     for g in spec["groups"]:
@@ -177,55 +158,46 @@ def _make_conflicting_pair(spec: dict[str, Any], rng: random.Random) -> tuple[di
         for i in range(len(vs)):
             for j in range(i + 1, len(vs)):
                 c1, c2 = vs[i], vs[j]
-                if c1["op"] == "rel_lte" or c2["op"] == "rel_lte":
+                if c1["op"] in ("rel_lte", "linear_lte") or c2["op"] in ("rel_lte", "linear_lte"):
                     continue
                 if c1["op"].startswith("cond_") or c2["op"].startswith("cond_"):
                     continue
                 if c1["path"] != c2["path"]:
                     continue
-                # Test unsatisfiability using engine.find_conflicts
-                fake = [
-                    {"clause_id": "A", "constraint": c1},
-                    {"clause_id": "B", "constraint": c2},
-                ]
+                fake = [{"clause_id": "A", "constraint": c1}, {"clause_id": "B", "constraint": c2}]
                 if find_conflicts(fake, schema):
                     candidates.append((c1, c2, g["group"], g["section"]))
     if not candidates:
-        # Synthesize an exact boolean/int/enum contradiction on the first group's primary path
         g0 = spec["groups"][0]
         p = constraint_paths(g0["variants"][0])[0]
         fs = schema[p]
         if fs["type"] == "bool":
-            return (
-                {"op": "eq", "path": p, "value": True},
-                {"op": "eq", "path": p, "value": False},
-                g0["group"],
-                g0["section"],
-            )
+            return ({"op": "eq", "path": p, "value": True}, {"op": "eq", "path": p, "value": False}, g0["group"], g0["section"])
         if fs["type"] == "enum":
-            return (
-                {"op": "eq", "path": p, "value": fs["values"][0]},
-                {"op": "eq", "path": p, "value": fs["values"][1]},
-                g0["group"],
-                g0["section"],
-            )
+            return ({"op": "eq", "path": p, "value": fs["values"][0]}, {"op": "eq", "path": p, "value": fs["values"][1]}, g0["group"], g0["section"])
         if fs["type"] == "int":
             mid = (fs["min"] + fs["max"]) // 2
-            return (
-                {"op": "gte", "path": p, "value": mid + 10},
-                {"op": "lte", "path": p, "value": max(fs["min"], mid - 10)},
-                g0["group"],
-                g0["section"],
-            )
-        if fs["type"] == "list":
-            v = fs["values"][0]
-            return (
-                {"op": "contains", "path": p, "value": v},
-                {"op": "excludes", "path": p, "value": v},
-                g0["group"],
-                g0["section"],
-            )
+            return ({"op": "gte", "path": p, "value": mid + 10}, {"op": "lte", "path": p, "value": max(fs["min"], mid - 10)}, g0["group"], g0["section"])
+        v = fs["values"][0]
+        return ({"op": "contains", "path": p, "value": v}, {"op": "excludes", "path": p, "value": v}, g0["group"], g0["section"])
     return rng.choice(candidates)
+
+
+def _upgrade_rel_constraint(c: dict[str, Any], schema: dict[str, dict[str, Any]], rng: random.Random) -> dict[str, Any]:
+    """Optionally turn a `rel_lte` into an exact arithmetic `linear_lte` invariant."""
+    if c["op"] != "rel_lte" or rng.random() < 0.35:
+        return c
+    lp, rp = c["left_path"], c["right_path"]
+    l_min, r_max = schema[lp]["min"], schema[rp]["max"]
+    span = r_max - l_min
+    if span >= 200 and rng.random() < 0.5:
+        mult = 2 if (2 * l_min < r_max) else 1
+        offset = 0 if mult == 2 else max(10, min(120, span // 20))
+        return {"op": "linear_lte", "left_path": lp, "right_path": rp, "mult": mult, "offset": offset}
+    offset = max(1, min(60, span // 15)) if span >= 30 else 0
+    if offset > 0 and l_min + offset < r_max:
+        return {"op": "linear_lte", "left_path": lp, "right_path": rp, "mult": 1, "offset": offset}
+    return c
 
 
 def _precedence_rules_for_split(split: str) -> list[str]:
@@ -239,7 +211,8 @@ def _precedence_rules_for_split(split: str) -> list[str]:
 
 
 def _make_clause(
-    clause_id: str,
+    tag: str,
+    section: str,
     group: str,
     eff_from: str,
     eff_until: str,
@@ -247,15 +220,21 @@ def _make_clause(
     priority: int,
     severity: str,
     constraint: dict[str, Any],
+    supersedes_tags: list[str] | None = None,
+    revokes_tags: list[str] | None = None,
 ) -> dict[str, Any]:
     return {
-        "clause_id": clause_id,
+        "_tag": tag,
+        "_section": section,
+        "clause_id": "",
         "rule_group": group,
         "effective_from": eff_from,
         "effective_until": eff_until,
         "scope": scope,
         "priority": priority,
         "severity": severity,
+        "supersedes": list(supersedes_tags or []),
+        "revokes": list(revokes_tags or []),
         "constraint": constraint,
         "text": _render_constraint_prose(constraint),
     }
@@ -268,12 +247,13 @@ def generate_item(
     precedence_rule: str,
     target_verdict: str,
 ) -> dict[str, Any]:
-    """Procedurally generate one verified SpecPatch item with exact `target_verdict`."""
+    """Generate one verified SpecPatch v2 item (15-20 clauses with multi-hop DAG chains)."""
     spec = SPEC_FAMILIES[family_id]
     schema = spec["schema"]
     spec_code = spec["spec_code"]
+    prio_pool = [10, 20, 30, 40, 50, 60, 70, 80, 90]
 
-    for _attempt in range(80):
+    for _attempt in range(90):
         eval_d = date(2026, rng.randint(1, 12), rng.randint(1, 28))
         eval_date = _fmt_date(eval_d)
         context = {
@@ -282,11 +262,19 @@ def generate_item(
             "region": rng.choice(REGIONS),
         }
 
-        raw_clauses: list[tuple[str, dict[str, Any]]] = []
-        prio_pool = [10, 20, 30, 40, 50, 60, 70, 80, 90]
+        raw_clauses: list[dict[str, Any]] = []
+        tag_counter = 0
+
+        def new_tag() -> str:
+            nonlocal tag_counter
+            tag_counter += 1
+            return f"T{tag_counter}"
 
         groups = list(spec["groups"])
         conflict_group_idx = rng.randrange(len(groups)) if target_verdict == "CONFLICTING_RULES" else -1
+
+        # Track anchor tags per group so we can wire 2-hop and 3-hop DAG chains cleanly (acyclic by level!)
+        group_anchors: list[tuple[int, str, dict[str, Any]]] = []
 
         for g_idx, g in enumerate(groups):
             gname = g["group"]
@@ -296,68 +284,152 @@ def generate_item(
             if g_idx == conflict_group_idx:
                 c1, c2, gname, sec = _make_conflicting_pair(spec, rng)
                 eff_from, eff_until = _make_active_dates(rng, eval_d)
-                spec_level = rng.randint(1, 2)
-                sc1 = _make_scope(rng, context, match=True, specificity=spec_level)
-                sc2 = _make_scope(rng, context, match=True, specificity=spec_level)
+                sp_lvl = rng.randint(1, 2)
+                sc1 = _make_scope(rng, context, match=True, specificity=sp_lvl)
+                sc2 = _make_scope(rng, context, match=True, specificity=sp_lvl)
                 prio = rng.choice(prio_pool)
                 sev = rng.choice(SEVERITIES)
-                cl1 = _make_clause("TMP1", gname, eff_from, eff_until, sc1, prio, sev, c1)
-                cl2 = _make_clause("TMP2", gname, eff_from, eff_until, sc2, prio, sev, c2)
+                cl1 = _make_clause(new_tag(), sec, gname, eff_from, eff_until, sc1, prio, sev, c1)
+                cl2 = _make_clause(new_tag(), sec, gname, eff_from, eff_until, sc2, prio, sev, c2)
                 if precedence_rank_key(cl1, precedence_rule) != precedence_rank_key(cl2, precedence_rule):
                     continue
-                raw_clauses.append((sec, cl1))
-                raw_clauses.append((sec, cl2))
+                raw_clauses.extend([cl1, cl2])
+                # Also add a competing loser + an inactive revoker trap targeting cl1 (broken revoker!)
+                if rng.random() < 0.7:
+                    f_tr, u_tr = _make_inactive_dates(rng, eval_d)
+                    sc_tr = _make_scope(rng, context, match=True)
+                    raw_clauses.append(_make_clause(
+                        new_tag(), sec, gname, f_tr, u_tr, sc_tr,
+                        rng.choice(prio_pool), rng.choice(SEVERITIES), c1,
+                        revokes_tags=[cl1["_tag"]],
+                    ))
                 continue
 
-            v_win = rng.choice(variants)
-            f_win, u_win = _make_active_dates(rng, eval_d)
-            sc_win = _make_scope(rng, context, match=True)
-            p_win = rng.choice(prio_pool)
-            s_win = rng.choice(SEVERITIES)
-            cl_win = _make_clause("TMP", gname, f_win, u_win, sc_win, p_win, s_win, v_win)
-            raw_clauses.append((sec, cl_win))
+            # Primary clause A
+            v_a = _upgrade_rel_constraint(rng.choice(variants), schema, rng)
+            f_a, u_a = _make_active_dates(rng, eval_d)
+            sc_a = _make_scope(rng, context, match=True)
+            t_a = new_tag()
+            cl_a = _make_clause(t_a, sec, gname, f_a, u_a, sc_a, rng.choice(prio_pool), rng.choice(SEVERITIES), v_a)
+            raw_clauses.append(cl_a)
+            group_anchors.append((g_idx, t_a, g))
 
-            # Add competing active clause in same group (non-tie for non-conflict targets)
-            if len(variants) >= 2 and rng.random() < 0.7:
-                other_vs = [v for v in variants if v != v_win]
-                v_alt = rng.choice(other_vs)
-                f_alt, u_alt = _make_active_dates(rng, eval_d)
-                sc_alt = _make_scope(rng, context, match=True)
-                p_alt = rng.choice(prio_pool)
-                s_alt = rng.choice(SEVERITIES)
-                cl_alt = _make_clause("TMP", gname, f_alt, u_alt, sc_alt, p_alt, s_alt, v_alt)
-                if precedence_rank_key(cl_alt, precedence_rule) != precedence_rank_key(cl_win, precedence_rule):
-                    raw_clauses.append((sec, cl_alt))
+            # Competing active clause B in same group (~85% of groups)
+            if len(variants) >= 2 and rng.random() < 0.85:
+                other_vs = [v for v in variants if v != v_a]
+                v_b = _upgrade_rel_constraint(rng.choice(other_vs), schema, rng)
+                f_b, u_b = _make_active_dates(rng, eval_d)
+                sc_b = _make_scope(rng, context, match=True)
+                cl_b = _make_clause(new_tag(), sec, gname, f_b, u_b, sc_b, rng.choice(prio_pool), rng.choice(SEVERITIES), v_b)
+                if precedence_rank_key(cl_b, precedence_rule) != precedence_rank_key(cl_a, precedence_rule):
+                    raw_clauses.append(cl_b)
 
-            # Add temporal boundary trap or out-of-scope trap (~55% of groups)
-            # Uses identical priority/severity distribution so traps carry zero metadata tells!
-            if rng.random() < 0.55:
-                v_trap = rng.choice(variants)
-                if rng.random() < 0.6:
-                    f_tr, u_tr, _ = _make_inactive_dates(rng, eval_d)
+            # Temporal boundary trap or out-of-scope trap (~75% of groups)
+            if rng.random() < 0.75:
+                v_tr = _upgrade_rel_constraint(rng.choice(variants), schema, rng)
+                if rng.random() < 0.55:
+                    f_tr, u_tr = _make_inactive_dates(rng, eval_d)
                     sc_tr = _make_scope(rng, context, match=True)
                 else:
                     f_tr, u_tr = _make_active_dates(rng, eval_d)
                     sc_tr = _make_scope(rng, context, match=False)
-                p_tr = rng.choice(prio_pool)
-                s_tr = rng.choice(SEVERITIES)
-                raw_clauses.append((sec, _make_clause("TMP", gname, f_tr, u_tr, sc_tr, p_tr, s_tr, v_trap)))
+                raw_clauses.append(_make_clause(
+                    new_tag(), sec, gname, f_tr, u_tr, sc_tr,
+                    rng.choice(prio_pool), rng.choice(SEVERITIES), v_tr,
+                ))
 
-        # Keep clause count crisp: 7 to 12 clauses
-        if not (7 <= len(raw_clauses) <= 12):
+        # --- Inject 2 to 3 realistic multi-hop DAG chains (strictly acyclic!) ---
+        # Pattern 1: 3-hop RESTORATION chain: C (live) revokes B, B (surviving) supersedes A -> A RESTORED!
+        # Pattern 2: 3-hop BROKEN-REVOKER chain: C (expired/out-of-scope) revokes B, B (live) supersedes A -> A DEACTIVATED!
+        # Pattern 3: 2-hop ACTIVE SUPERSEDE: B (live, possibly from another group!) supersedes A -> A DEACTIVATED!
+        if len(group_anchors) >= 3:
+            chosen_anchors = rng.sample(group_anchors, 3)
+            chain_patterns = ["restore_3hop", "broken_revoker_3hop", "active_supersede_2hop"]
+            rng.shuffle(chain_patterns)
+
+            for (g_idx, target_tag, g), pat in zip(chosen_anchors, chain_patterns):
+                gname = g["group"]
+                sec = g["section"]
+                variants = g["variants"]
+                # Attacker B supersedes target_tag
+                v_b = _upgrade_rel_constraint(rng.choice(variants), schema, rng)
+                f_b, u_b = _make_active_dates(rng, eval_d)
+                sc_b = _make_scope(rng, context, match=True)
+                t_b = new_tag()
+                cl_b = _make_clause(
+                    t_b, sec, gname, f_b, u_b, sc_b,
+                    rng.choice(prio_pool), rng.choice(SEVERITIES), v_b,
+                    supersedes_tags=[target_tag],
+                )
+                raw_clauses.append(cl_b)
+
+                if pat == "restore_3hop":
+                    # Live C (possibly in another group!) revokes B -> restores target_tag!
+                    other_g = groups[(g_idx + 1) % len(groups)]
+                    v_c = _upgrade_rel_constraint(rng.choice(other_g["variants"]), schema, rng)
+                    f_c, u_c = _make_active_dates(rng, eval_d)
+                    sc_c = _make_scope(rng, context, match=True)
+                    cl_c = _make_clause(
+                        new_tag(), other_g["section"], other_g["group"], f_c, u_c, sc_c,
+                        rng.choice(prio_pool), rng.choice(SEVERITIES), v_c,
+                        revokes_tags=[t_b],
+                    )
+                    raw_clauses.append(cl_c)
+                elif pat == "broken_revoker_3hop":
+                    # Inactive C (exact boundary expired or scope mismatch) tries to revoke B -> FAILS, so B stays live & deactivates target_tag!
+                    other_g = groups[(g_idx + 2) % len(groups)]
+                    v_c = _upgrade_rel_constraint(rng.choice(other_g["variants"]), schema, rng)
+                    if rng.random() < 0.6:
+                        f_c, u_c = _make_inactive_dates(rng, eval_d)
+                        sc_c = _make_scope(rng, context, match=True)
+                    else:
+                        f_c, u_c = _make_active_dates(rng, eval_d)
+                        sc_c = _make_scope(rng, context, match=False)
+                    cl_c = _make_clause(
+                        new_tag(), other_g["section"], other_g["group"], f_c, u_c, sc_c,
+                        rng.choice(prio_pool), rng.choice(SEVERITIES), v_c,
+                        revokes_tags=[t_b],
+                    )
+                    raw_clauses.append(cl_c)
+
+        # Keep dense realistic scale: 15 to 21 clauses
+        if not (15 <= len(raw_clauses) <= 21):
             continue
 
-        # Shuffle FIRST, then assign neutral sequential section-scoped clause IDs (R1, R2, ...)
-        # so clause IDs carry ZERO shortcut signal about whether a clause is active, overridden, or dropped.
+        # Shuffle FIRST, then assign neutral section-scoped IDs (R1, R2, ...) and remap supersedes/revokes!
         rng.shuffle(raw_clauses)
         sec_counters: dict[str, int] = {}
-        clauses: list[dict[str, Any]] = []
-        for sec, cl in raw_clauses:
+        tag_to_cid: dict[str, str] = {}
+        for cl in raw_clauses:
+            sec = cl["_section"]
             sec_counters[sec] = sec_counters.get(sec, 0) + 1
-            cl["clause_id"] = f"{spec_code}-{sec}-R{sec_counters[sec]}"
-            clauses.append(cl)
-        active = resolve_active_clauses(clauses, eval_date, context, precedence_rule)
-        if len(active) < 3:
+            cid = f"{spec_code}-{sec}-R{sec_counters[sec]}"
+            cl["clause_id"] = cid
+            tag_to_cid[cl["_tag"]] = cid
+
+        clauses: list[dict[str, Any]] = []
+        for cl in raw_clauses:
+            clean = {
+                "clause_id": cl["clause_id"],
+                "rule_group": cl["rule_group"],
+                "effective_from": cl["effective_from"],
+                "effective_until": cl["effective_until"],
+                "scope": cl["scope"],
+                "priority": cl["priority"],
+                "severity": cl["severity"],
+                "supersedes": sorted(tag_to_cid[t] for t in cl["supersedes"] if t in tag_to_cid),
+                "revokes": sorted(tag_to_cid[t] for t in cl["revokes"] if t in tag_to_cid),
+                "constraint": cl["constraint"],
+                "text": cl["text"],
+            }
+            clauses.append(clean)
+
+        # Verify DAG acyclic and resolve active clauses
+        try:
+            active = resolve_active_clauses(clauses, eval_date, context, precedence_rule)
+        except Exception:
+            continue
+        if len(active) < 4:
             continue
 
         conflicts = find_conflicts(active, schema)
@@ -381,14 +453,13 @@ def generate_item(
             if gold["verdict"] != "CONFLICTING_RULES":
                 continue
             item["gold"] = gold
-            assert verify_prediction(item, json.dumps(gold))["strict_pass"]
-            return item
+            if verify_prediction(item, json.dumps(gold))["strict_pass"]:
+                return item
+            continue
 
-        # Non-conflict target: ensure active clauses are jointly satisfiable
         if conflicts:
             continue
 
-        # Construct a compliant config first using our exact solver!
         raw_cfg = _make_base_config(rng, schema)
         try:
             init_patch = []
@@ -409,28 +480,21 @@ def generate_item(
             continue
 
         config = copy.deepcopy(compliant_cfg)
-
         if target_verdict == "COMPLIANT":
-            # Optional realistic distractor: set an UNREFERENCED field (not read by any active clause)
-            # to null ~30% of the time so model cannot shortcut null -> INSUFFICIENT_EVIDENCE
             active_paths = {p for cl in active for p in constraint_paths(cl["constraint"])}
             unused_paths = [p for p in schema if p not in active_paths]
-            if unused_paths and rng.random() < 0.4:
+            if unused_paths and rng.random() < 0.45:
                 _set_by_pointer(config, rng.choice(unused_paths), rng.choice([None, "UNVERIFIED"]))
         elif target_verdict == "INSUFFICIENT_EVIDENCE":
-            # Pick 1 or 2 paths actually read by active clauses and null/UNVERIFIED them
-            # Also optionally fail another active clause (~40%) so verdict priority is tested!
             active_paths = sorted({p for cl in active for p in constraint_paths(cl["constraint"])})
             n_missing = rng.choice([1, 1, 2])
             for mp in rng.sample(active_paths, min(n_missing, len(active_paths))):
                 _set_by_pointer(config, mp, rng.choice([None, "UNVERIFIED"]))
         elif target_verdict == "NON_COMPLIANT":
-            # Deliberately perturb 1 to 3 active-clause paths (preferring multi-violation & coupled cases!)
             active_paths = sorted({p for cl in active for p in constraint_paths(cl["constraint"])})
-            n_perturb = rng.choice([1, 2, 2, 3])
+            n_perturb = rng.choice([2, 2, 3])
             for pp in rng.sample(active_paths, min(n_perturb, len(active_paths))):
                 _set_by_pointer(config, pp, _random_value(rng, schema[pp]))
-            # Ensure it is genuinely NON_COMPLIANT and solvable with minimal patch
             try:
                 tmp = solve_item({
                     "eval_date": eval_date,
@@ -444,8 +508,7 @@ def generate_item(
                 continue
             if tmp["verdict"] != "NON_COMPLIANT":
                 continue
-            # Prefer >=2 violations or coupled patch in ~55% of NON_COMPLIANT items for real depth
-            if len(tmp["triggered_clauses"]) == 1 and len(tmp["patch"]) == 1 and rng.random() < 0.45:
+            if len(tmp["triggered_clauses"]) == 1 and len(tmp["patch"]) == 1 and rng.random() < 0.55:
                 continue
 
         item = {
@@ -467,23 +530,13 @@ def generate_item(
         if gold["verdict"] != target_verdict:
             continue
         item["gold"] = gold
-        grade = verify_prediction(item, json.dumps(gold))
-        if not grade["strict_pass"]:
-            continue
-        return item
+        if verify_prediction(item, json.dumps(gold))["strict_pass"]:
+            return item
 
-    raise RuntimeError(f"Failed to generate {target_verdict} for {family_id} / {precedence_rule}")
+    raise RuntimeError(f"Failed to generate v2 {target_verdict} for {family_id} / {precedence_rule}")
 
 
 def generate_instruction_swap_pairs(seed: int, num_pairs: int = 60) -> list[dict[str, Any]]:
-    """Generate paired fresh-family items where ONLY the precedence rule swaps and changes gold output.
-
-    Every pair shares identical spec, eval_date, context, clauses, and config.
-    Reading A uses `most_specific_then_latest_start` (or `latest_start_then_highest_priority`);
-    Reading B uses an unseen opposite rule (`least_specific_then_latest_start` or
-    `earliest_start_then_lowest_priority_num` or `shortest_window_then_highest_priority`).
-    Both readings MUST have strictly different `active_clauses` AND different `(verdict, triggered_clauses, patch)`.
-    """
     rng = random.Random(seed)
     fresh_fams = families_for_split("fresh")
     swap_rule_pairs = [
@@ -515,7 +568,6 @@ def generate_instruction_swap_pairs(seed: int, num_pairs: int = 60) -> list[dict
         except Exception:
             continue
         gold_a = base_item["gold"]
-        # Require BOTH active_clauses AND (verdict or triggered_clauses or patch) to differ!
         if gold_a["active_clauses"] == gold_b["active_clauses"]:
             continue
         if (
@@ -541,7 +593,6 @@ def generate_instruction_swap_pairs(seed: int, num_pairs: int = 60) -> list[dict
 
 
 def format_user_prompt(item: dict[str, Any]) -> str:
-    """Render a SpecPatch item into a clean, readable user prompt."""
     lines = [
         f"Specification: {item['spec_title']}",
         f"Audit date (eval_date): {item['eval_date']}",
@@ -560,17 +611,20 @@ def format_user_prompt(item: dict[str, Any]) -> str:
         elif fs["type"] == "list":
             lines.append(f"- {path}: list of {fs['values']}")
 
-    lines.extend([
-        "",
-        "Candidate clauses and amendments:",
-    ])
+    lines.extend(["", "Candidate clauses and amendments:"])
     for cl in item["clauses"]:
         sc = cl["scope"]
+        dag_parts = []
+        if cl.get("supersedes"):
+            dag_parts.append(f"supersedes={cl['supersedes']}")
+        if cl.get("revokes"):
+            dag_parts.append(f"revokes={cl['revokes']}")
+        dag_str = (" | " + " | ".join(dag_parts)) if dag_parts else ""
         lines.append(
             f"- [{cl['clause_id']}] group={cl['rule_group']} | "
             f"effective=[{cl['effective_from']}, {cl['effective_until']}) | "
             f"scope=(env={sc['env']}, tier={sc['tier']}, region={sc['region']}) | "
-            f"priority={cl['priority']} | severity={cl['severity']} | "
+            f"priority={cl['priority']} | severity={cl['severity']}{dag_str} | "
             f"requirement: {cl['text']}"
         )
 
@@ -579,7 +633,7 @@ def format_user_prompt(item: dict[str, Any]) -> str:
         "Current service configuration (JSON):",
         json.dumps(item["config"], indent=2, sort_keys=True),
         "",
-        "Audit the configuration under the active governing clauses and return ONLY the single JSON result object.",
+        "Audit the configuration under Stages 1-4 and return ONLY the single JSON result object.",
     ])
     return "\n".join(lines)
 
@@ -599,48 +653,52 @@ def _human_rank_label(cl: dict[str, Any], rule_id: str) -> str:
     if rule_id == "highest_severity_then_most_specific":
         return f"(sev={sev}, spec={sp})"
     if rule_id == "lowest_priority_num_then_most_specific":
-        return f"(prio={prio} [lower wins], spec={sp})"
+        return f"(prio={prio} [low], spec={sp})"
     if rule_id == "earliest_start_then_highest_severity":
-        return f"(start={start} [earlier wins], sev={sev})"
+        return f"(start={start} [early], sev={sev})"
     if rule_id == "earliest_start_then_lowest_priority_num":
-        return f"(start={start} [earlier wins], prio={prio} [lower wins])"
+        return f"(start={start} [early], prio={prio} [low])"
     if rule_id == "least_specific_then_latest_start":
-        return f"(spec={sp} [lower wins], start={start})"
+        return f"(spec={sp} [low], start={start})"
     if rule_id == "shortest_window_then_highest_priority":
-        return f"(dur={dur}d [shorter wins], prio={prio})"
+        return f"(dur={dur}d [short], prio={prio})"
     return f"(spec={sp}, start={start}, prio={prio}, sev={sev})"
 
 
 def build_gold_reasoning_trace(item: dict[str, Any]) -> str:
-    """Build a crisp, human-readable verification trace for `reasoning_content` (to=self)."""
+    """Build a compact, algorithmic 4-stage verification trace for `reasoning_content` (to=self)."""
     eval_date = item["eval_date"]
     ctx = item["context"]
     rule_id = item["precedence_rule"]
     gold = item["gold"]
 
-    lines = [f"1. Date/scope filter (eval_date={eval_date}, ctx={ctx['env']}/{ctx['tier']}/{ctx['region']}):"]
-    kept: list[dict[str, Any]] = []
+    lines = [f"Stage 1 (date={eval_date}, ctx={ctx['env']}/{ctx['tier']}/{ctx['region']}):"]
+    surviving: list[dict[str, Any]] = []
+    dropped_notes: list[str] = []
     for cl in item["clauses"]:
         cid = cl["clause_id"]
-        d_ok = is_effective(cl, eval_date)
-        s_ok = scope_matches(cl["scope"], ctx)
-        if not d_ok:
-            reason = "expired (eval_date >= effective_until)" if eval_date >= cl["effective_until"] else "future (eval_date < effective_from)"
-            lines.append(f"  - {cid}: DROP {reason} [{cl['effective_from']}, {cl['effective_until']})")
-        elif not s_ok:
-            lines.append(f"  - {cid}: DROP scope mismatch {cl['scope']}")
+        if not is_effective(cl, eval_date):
+            why = "exp" if eval_date >= cl["effective_until"] else "fut"
+            dropped_notes.append(f"{cid}({why})")
+        elif not scope_matches(cl["scope"], ctx):
+            dropped_notes.append(f"{cid}(scope)")
         else:
-            sp = scope_specificity(cl["scope"])
-            dur = clause_window_days(cl)
-            lines.append(
-                f"  - {cid}: KEEP group={cl['rule_group']} spec={sp} start={cl['effective_from']} "
-                f"dur={dur}d prio={cl['priority']} sev={cl['severity']}"
-            )
-            kept.append(cl)
+            surviving.append(cl)
+    lines.append(f"  Dropped: {', '.join(dropped_notes) if dropped_notes else 'none'}")
+    lines.append(f"  Surviving ({len(surviving)}): {[c['clause_id'] for c in surviving]}")
 
-    lines.append(f"2. Precedence resolution ({rule_id}):")
+    live, deactivated_by = resolve_dag_liveness(surviving)
+    lines.append("Stage 2 (DAG supersedes/revokes):")
+    if deactivated_by:
+        deact_str = ", ".join(f"{k}<-{v}" for k, v in sorted(deactivated_by.items()))
+        lines.append(f"  Deactivated: {deact_str}")
+    else:
+        lines.append("  Deactivated: none")
+    lines.append(f"  Live ({len(live)}): {[c['clause_id'] for c in live]}")
+
+    lines.append(f"Stage 3 (precedence={rule_id}):")
     by_group: dict[str, list[dict[str, Any]]] = {}
-    for cl in kept:
+    for cl in live:
         by_group.setdefault(cl["rule_group"], []).append(cl)
     active: list[dict[str, Any]] = []
     for grp in sorted(by_group):
@@ -650,37 +708,30 @@ def build_gold_reasoning_trace(item: dict[str, Any]) -> str:
         winners = [cl for k, cl in scored if k == best]
         w_ids = sorted(cl["clause_id"] for cl in winners)
         if len(glist) == 1:
-            lines.append(f"  - {grp}: sole active {w_ids[0]}")
+            lines.append(f"  {grp}: {w_ids[0]}")
         else:
             detail = ", ".join(f"{cl['clause_id']}{_human_rank_label(cl, rule_id)}" for _, cl in scored)
-            lines.append(f"  - {grp}: {detail} -> winner(s) {w_ids}")
+            lines.append(f"  {grp}: {detail} => {w_ids}")
         active.extend(winners)
     active.sort(key=lambda cl: cl["clause_id"])
     lines.append(f"  active_clauses = {gold['active_clauses']}")
 
-    lines.append("3. Conflict & constraint check:")
+    lines.append("Stage 4 (conflicts, eval, patch):")
     if gold["verdict"] == "CONFLICTING_RULES":
-        lines.append(f"  - Unsatisfiable conflict among active clauses: {gold['triggered_clauses']}.")
-        lines.append("  - Verdict = CONFLICTING_RULES, patch = [].")
+        lines.append(f"  Conflict: {gold['triggered_clauses']} -> CONFLICTING_RULES, patch=[]")
     else:
-        for cl in active:
-            st = evaluate_constraint(cl["constraint"], item["config"])
-            lines.append(f"  - {cl['clause_id']}: {st}")
-        lines.append(f"  - Verdict = {gold['verdict']}, triggered_clauses = {gold['triggered_clauses']}.")
+        evals = ", ".join(f"{cl['clause_id']}={evaluate_constraint(cl['constraint'], item['config'])}" for cl in active)
+        lines.append(f"  Checks: {evals}")
+        lines.append(f"  Verdict={gold['verdict']}, triggered={gold['triggered_clauses']}")
         if gold["verdict"] == "NON_COMPLIANT":
-            lines.append(f"4. Minimal verified RFC 6902 patch: {json.dumps(gold['patch'])}")
-            lines.append("  - Re-checked all active clauses post-patch: all PASS, minimal, no collateral edits.")
+            lines.append(f"  Minimal patch: {json.dumps(gold['patch'])} (verified all active PASS)")
         else:
-            lines.append("4. Patch: [] (no remediation emitted for non-NON_COMPLIANT verdict).")
+            lines.append("  Patch: []")
 
     return "\n".join(lines)
 
 
 def item_to_sft_row(item: dict[str, Any], reasoning_effort: str = "low") -> dict[str, Any]:
-    """Convert a SpecPatch item into a Halo Muse-Glimmer SFT conversation row."""
-    user_text = format_user_prompt(item)
-    reasoning = build_gold_reasoning_trace(item)
-    answer = json.dumps(item["gold"], separators=(",", ": "))
     return {
         "item_id": item["item_id"],
         "family_id": item["family_id"],
@@ -689,8 +740,12 @@ def item_to_sft_row(item: dict[str, Any], reasoning_effort: str = "low") -> dict
         "reasoning_effort": reasoning_effort,
         "messages": [
             {"role": "system", "content": SYSTEM_PROMPT},
-            {"role": "user", "content": user_text},
-            {"role": "assistant", "reasoning_content": reasoning, "content": answer},
+            {"role": "user", "content": format_user_prompt(item)},
+            {
+                "role": "assistant",
+                "reasoning_content": build_gold_reasoning_trace(item),
+                "content": json.dumps(item["gold"], separators=(",", ": ")),
+            },
         ],
     }
 
@@ -701,7 +756,6 @@ def generate_split(
     seed: int,
     verdict_weights: dict[str, float] | None = None,
 ) -> list[dict[str, Any]]:
-    """Generate `count` deterministic items for `split` (`train`, `dev`, `test`, `fresh`)."""
     rng = random.Random(seed)
     fams = families_for_split(split)
     rules = _precedence_rules_for_split(split)
@@ -711,12 +765,8 @@ def generate_split(
         "INSUFFICIENT_EVIDENCE": 0.15,
         "CONFLICTING_RULES": 0.15,
     }
-    verdict_choices = list(weights.keys())
-    verdict_probs = [weights[v] for v in verdict_choices]
-
-    # Exact stratified counts for clean balance across verdicts
     target_verdicts: list[str] = []
-    for v, p in zip(verdict_choices, verdict_probs):
+    for v, p in weights.items():
         target_verdicts.extend([v] * int(round(count * p)))
     while len(target_verdicts) < count:
         target_verdicts.append("NON_COMPLIANT")

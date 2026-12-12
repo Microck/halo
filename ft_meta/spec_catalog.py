@@ -39,6 +39,15 @@ def _render_constraint_prose(constraint: dict[str, Any]) -> str:
         return f"List `{constraint['path']}` MUST NOT include `{json.dumps(constraint['value'])}`."
     if op == "rel_lte":
         return f"Cross-field invariant: `{constraint['left_path']}` MUST be <= `{constraint['right_path']}`."
+    if op == "linear_lte":
+        mult = int(constraint.get("mult", 1))
+        offset = int(constraint.get("offset", 0))
+        lhs = f"`{mult} * {constraint['left_path']}`" if mult != 1 else f"`{constraint['left_path']}`"
+        if offset > 0:
+            lhs = f"{lhs} + `{offset}`"
+        elif offset < 0:
+            lhs = f"{lhs} - `{abs(offset)}`"
+        return f"Arithmetic invariant: {lhs} MUST be <= `{constraint['right_path']}`."
     if op.startswith("cond_"):
         sub = op[len("cond_"):]
         sub_text = _render_constraint_prose({

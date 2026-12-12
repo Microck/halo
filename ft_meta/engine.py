@@ -1,16 +1,23 @@
-"""Deterministic SpecPatch compliance engine, RFC 6902 JSON Patch executor, and verifier.
+"""Deterministic SpecPatch v2 compliance engine, DAG resolver, RFC 6902 executor, and verifier.
 
-Every item in SpecPatch has a unique, machine-verifiable ground truth:
-1. Filter clauses by half-open date interval `effective_from <= eval_date < effective_until`
-   and deployment context scope match (`"*"` matches any value).
-2. Resolve precedence per `rule_group` using the item's stated `precedence_rule`.
-   Tied top-ranked clauses in a group both remain active.
-3. Detect unsatisfiable rule conflicts among active clauses (`CONFLICTING_RULES`).
-4. Evaluate active clauses against `config` (`PASS`, `FAIL`, `UNKNOWN`).
-   Verdict priority: CONFLICTING_RULES > INSUFFICIENT_EVIDENCE > NON_COMPLIANT > COMPLIANT.
-5. Verify RFC 6902 JSON Patch executably for `NON_COMPLIANT` items (empty `[]` otherwise):
-   must apply cleanly, satisfy 100% of active clauses, preserve schema types, touch only
-   violated/coupled paths, and contain zero redundant operations.
+Resolution pipeline (100% deterministic, zero ambiguity):
+1. Date & Scope filter: keep clauses with `effective_from <= eval_date < effective_until`
+   and matching context scope (`"*"` matches any value). Dropped clauses have no effect.
+2. Acyclic DAG revocation & superseding: each clause may specify `supersedes` or `revokes`
+   referencing other clauses (strictly acyclic). Evaluate in reverse topological order:
+   a surviving clause is DEACTIVATED iff at least one surviving, non-deactivated clause
+   lists it in `supersedes` or `revokes`. (If C revokes B and B supersedes A, C deactivates
+   B so A is restored!)
+3. Per-group precedence resolution: group all live (non-deactivated) clauses by `rule_group`
+   and keep ONLY the top-ranked winner(s) under the stated `precedence_rule`. Exact ties
+   remain jointly active.
+4. Conflict detection: detect unsatisfiable active constraints (`CONFLICTING_RULES`).
+5. Clause evaluation & verdict priority:
+   `CONFLICTING_RULES > INSUFFICIENT_EVIDENCE > NON_COMPLIANT > COMPLIANT`.
+6. Executable RFC 6902 JSON Patch verification (including array `-` and index pointers):
+   empty `[]` unless `NON_COMPLIANT`; for `NON_COMPLIANT`, must apply cleanly, make 100%
+   of active clauses PASS (including coupled conditional and arithmetic invariants),
+   preserve schema types, touch only violated/coupled paths, and contain zero redundant ops.
 """
 
 from __future__ import annotations
@@ -20,6 +27,7 @@ import json
 import re
 from dataclasses import dataclass
 from datetime import date
+from itertools import combinations, product
 from typing import Any
 
 
@@ -51,7 +59,7 @@ PRECEDENCE_RULES: dict[str, PrecedenceSpec] = {
         rule_id="most_specific_then_latest_start",
         split_tier="train",
         description=(
-            "Within each rule_group, the clause with the highest scope specificity "
+            "Within each rule_group, the live clause with the highest scope specificity "
             "(count of non-wildcard scope fields matched) wins; ties are broken by the "
             "latest effective_from date; remaining ties stay jointly active."
         ),
@@ -60,7 +68,7 @@ PRECEDENCE_RULES: dict[str, PrecedenceSpec] = {
         rule_id="highest_priority_then_most_specific",
         split_tier="train",
         description=(
-            "Within each rule_group, the clause with the highest numeric priority wins; "
+            "Within each rule_group, the live clause with the highest numeric priority wins; "
             "ties are broken by the highest scope specificity; remaining ties stay jointly active."
         ),
     ),
@@ -68,7 +76,7 @@ PRECEDENCE_RULES: dict[str, PrecedenceSpec] = {
         rule_id="latest_start_then_highest_priority",
         split_tier="train",
         description=(
-            "Within each rule_group, the clause with the latest effective_from date wins; "
+            "Within each rule_group, the live clause with the latest effective_from date wins; "
             "ties are broken by the highest numeric priority; remaining ties stay jointly active."
         ),
     ),
@@ -76,7 +84,7 @@ PRECEDENCE_RULES: dict[str, PrecedenceSpec] = {
         rule_id="highest_severity_then_most_specific",
         split_tier="train",
         description=(
-            "Within each rule_group, the clause with the highest severity "
+            "Within each rule_group, the live clause with the highest severity "
             "(CRITICAL > HIGH > MEDIUM > LOW) wins; ties are broken by the highest scope "
             "specificity; remaining ties stay jointly active."
         ),
@@ -86,7 +94,7 @@ PRECEDENCE_RULES: dict[str, PrecedenceSpec] = {
         rule_id="lowest_priority_num_then_most_specific",
         split_tier="dev_test_unseen",
         description=(
-            "Within each rule_group, the clause with the LOWEST numeric priority number "
+            "Within each rule_group, the live clause with the LOWEST numeric priority number "
             "(e.g. priority 10 beats priority 50) wins; ties are broken by the highest scope "
             "specificity; remaining ties stay jointly active."
         ),
@@ -95,7 +103,7 @@ PRECEDENCE_RULES: dict[str, PrecedenceSpec] = {
         rule_id="earliest_start_then_highest_severity",
         split_tier="dev_test_unseen",
         description=(
-            "Within each rule_group, the grandfathered clause with the EARLIEST effective_from "
+            "Within each rule_group, the grandfathered live clause with the EARLIEST effective_from "
             "date wins; ties are broken by the highest severity (CRITICAL > HIGH > MEDIUM > LOW); "
             "remaining ties stay jointly active."
         ),
@@ -105,7 +113,7 @@ PRECEDENCE_RULES: dict[str, PrecedenceSpec] = {
         rule_id="earliest_start_then_lowest_priority_num",
         split_tier="fresh_unseen",
         description=(
-            "Within each rule_group, the grandfathered clause with the EARLIEST effective_from "
+            "Within each rule_group, the grandfathered live clause with the EARLIEST effective_from "
             "date wins; ties are broken by the LOWEST numeric priority number (e.g. 10 beats 50); "
             "remaining ties stay jointly active."
         ),
@@ -114,7 +122,7 @@ PRECEDENCE_RULES: dict[str, PrecedenceSpec] = {
         rule_id="least_specific_then_latest_start",
         split_tier="fresh_unseen",
         description=(
-            "Within each rule_group, the global baseline clause with the LOWEST scope specificity "
+            "Within each rule_group, the global baseline live clause with the LOWEST scope specificity "
             "(fewest non-wildcard scope fields) overrides local rules; ties are broken by the "
             "latest effective_from date; remaining ties stay jointly active."
         ),
@@ -123,7 +131,7 @@ PRECEDENCE_RULES: dict[str, PrecedenceSpec] = {
         rule_id="shortest_window_then_highest_priority",
         split_tier="fresh_unseen",
         description=(
-            "Within each rule_group, the emergency clause with the SHORTEST active window "
+            "Within each rule_group, the emergency live clause with the SHORTEST active window "
             "duration in days (effective_until minus effective_from) wins; ties are broken by "
             "the highest numeric priority; remaining ties stay jointly active."
         ),
@@ -185,7 +193,57 @@ def precedence_rank_key(clause: dict[str, Any], rule_id: str) -> tuple[int, int]
     raise ValueError(f"Unknown precedence rule: {rule_id}")
 
 
-# --- JSON Pointer & RFC 6902 JSON Patch ---
+# --- Acyclic DAG Revocation / Superseding Resolver ---
+
+def resolve_dag_liveness(surviving_clauses: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], dict[str, str]]:
+    """Resolve `supersedes` and `revokes` edges over date/scope-surviving clauses.
+
+    Returns `(live_clauses, deactivated_by)` where `deactivated_by[cid]` names the live
+    clause that superseded or revoked `cid`.
+    Raises ValueError if the graph among surviving clauses has a cycle.
+    """
+    by_id = {cl["clause_id"]: cl for cl in surviving_clauses}
+    # Build incoming attack edges: attacker -> target
+    attackers_of: dict[str, list[str]] = {cid: [] for cid in by_id}
+    targets_of: dict[str, list[str]] = {cid: [] for cid in by_id}
+    for cid, cl in by_id.items():
+        targets = list(cl.get("supersedes") or []) + list(cl.get("revokes") or [])
+        for t in targets:
+            if t in by_id:
+                attackers_of[t].append(cid)
+                targets_of[cid].append(t)
+
+    # Topological order: nodes with 0 attackers (roots of attack chains) first!
+    in_deg = {cid: len(attackers_of[cid]) for cid in by_id}
+    queue = sorted(cid for cid, d in in_deg.items() if d == 0)
+    topo: list[str] = []
+    while queue:
+        u = queue.pop(0)
+        topo.append(u)
+        for v in sorted(targets_of[u]):
+            in_deg[v] -= 1
+            if in_deg[v] == 0:
+                queue.append(v)
+                queue.sort()
+
+    if len(topo) != len(by_id):
+        raise ValueError("Cycle detected in supersedes/revokes graph")
+
+    is_live: dict[str, bool] = {}
+    deactivated_by: dict[str, str] = {}
+    for cid in topo:
+        live_attackers = sorted(a for a in attackers_of[cid] if is_live.get(a, False))
+        if live_attackers:
+            is_live[cid] = False
+            deactivated_by[cid] = live_attackers[0]
+        else:
+            is_live[cid] = True
+
+    live = [cl for cl in surviving_clauses if is_live[cl["clause_id"]]]
+    return live, deactivated_by
+
+
+# --- JSON Pointer & Full RFC 6902 JSON Patch (Object + Array ops) ---
 
 def split_pointer(path: str) -> list[str]:
     if not isinstance(path, str) or not path.startswith("/"):
@@ -200,13 +258,33 @@ def get_by_pointer(doc: dict[str, Any], path: str) -> tuple[bool, Any]:
     for part in parts:
         if isinstance(cur, dict) and part in cur:
             cur = cur[part]
+        elif isinstance(cur, list):
+            try:
+                idx = int(part)
+                cur = cur[idx]
+            except (ValueError, IndexError):
+                return False, None
         else:
             return False, None
     return True, cur
 
 
+def canonical_schema_path(path: str, schema: dict[str, dict[str, Any]]) -> str | None:
+    """Map an RFC 6902 pointer (including `/sec/list/-` or `/sec/list/2`) to its schema field path."""
+    if path in schema:
+        return path
+    parts = split_pointer(path)
+    if len(parts) >= 3:
+        parent_path = "/" + "/".join(parts[:-1])
+        if parent_path in schema and schema[parent_path]["type"] == "list":
+            leaf = parts[-1]
+            if leaf == "-" or leaf.isdigit():
+                return parent_path
+    return None
+
+
 def apply_json_patch(doc: dict[str, Any], patch: list[dict[str, Any]]) -> dict[str, Any]:
-    """Execute RFC 6902 JSON Patch (`add`, `replace`, `remove`) on a deep copy of `doc`."""
+    """Execute RFC 6902 JSON Patch (`add`, `replace`, `remove`) on objects and arrays."""
     if not isinstance(patch, list):
         raise ValueError("patch must be a list")
     out = copy.deepcopy(doc)
@@ -222,26 +300,52 @@ def apply_json_patch(doc: dict[str, Any], patch: list[dict[str, Any]]) -> dict[s
             raise ValueError(f"Empty path at index {idx}")
         parent: Any = out
         for p in parts[:-1]:
-            if not isinstance(parent, dict) or p not in parent:
+            if isinstance(parent, dict) and p in parent:
+                parent = parent[p]
+            elif isinstance(parent, list) and p.isdigit() and int(p) < len(parent):
+                parent = parent[int(p)]
+            else:
                 raise ValueError(f"Parent path missing for {path!r} at index {idx}")
-            parent = parent[p]
-        if not isinstance(parent, dict):
-            raise ValueError(f"Parent of {path!r} is not an object")
         leaf = parts[-1]
-        if op == "replace":
-            if leaf not in parent:
-                raise ValueError(f"Cannot replace missing path {path!r}")
-            if "value" not in op_obj:
-                raise ValueError(f"Missing 'value' for replace at {path!r}")
-            parent[leaf] = copy.deepcopy(op_obj["value"])
-        elif op == "add":
-            if "value" not in op_obj:
-                raise ValueError(f"Missing 'value' for add at {path!r}")
-            parent[leaf] = copy.deepcopy(op_obj["value"])
-        elif op == "remove":
-            if leaf not in parent:
-                raise ValueError(f"Cannot remove missing path {path!r}")
-            del parent[leaf]
+        if isinstance(parent, dict):
+            if op == "replace":
+                if leaf not in parent:
+                    raise ValueError(f"Cannot replace missing path {path!r}")
+                if "value" not in op_obj:
+                    raise ValueError(f"Missing 'value' for replace at {path!r}")
+                parent[leaf] = copy.deepcopy(op_obj["value"])
+            elif op == "add":
+                if "value" not in op_obj:
+                    raise ValueError(f"Missing 'value' for add at {path!r}")
+                parent[leaf] = copy.deepcopy(op_obj["value"])
+            elif op == "remove":
+                if leaf not in parent:
+                    raise ValueError(f"Cannot remove missing path {path!r}")
+                del parent[leaf]
+        elif isinstance(parent, list):
+            if op == "add":
+                if "value" not in op_obj:
+                    raise ValueError(f"Missing 'value' for array add at {path!r}")
+                if leaf == "-":
+                    parent.append(copy.deepcopy(op_obj["value"]))
+                elif leaf.isdigit() and 0 <= int(leaf) <= len(parent):
+                    parent.insert(int(leaf), copy.deepcopy(op_obj["value"]))
+                else:
+                    raise ValueError(f"Invalid array index {leaf!r} for add at {path!r}")
+            elif op == "replace":
+                if "value" not in op_obj:
+                    raise ValueError(f"Missing 'value' for array replace at {path!r}")
+                if leaf.isdigit() and 0 <= int(leaf) < len(parent):
+                    parent[int(leaf)] = copy.deepcopy(op_obj["value"])
+                else:
+                    raise ValueError(f"Invalid array index {leaf!r} for replace at {path!r}")
+            elif op == "remove":
+                if leaf.isdigit() and 0 <= int(leaf) < len(parent):
+                    parent.pop(int(leaf))
+                else:
+                    raise ValueError(f"Invalid array index {leaf!r} for remove at {path!r}")
+        else:
+            raise ValueError(f"Parent of {path!r} is neither object nor list")
     return out
 
 
@@ -261,7 +365,9 @@ def _is_int(val: Any) -> bool:
 
 def constraint_paths(constraint: dict[str, Any]) -> list[str]:
     op = constraint["op"]
-    if op == "rel_lte":
+    if op == "none":
+        return []
+    if op in ("rel_lte", "linear_lte"):
         return [constraint["left_path"], constraint["right_path"]]
     if op.startswith("cond_"):
         return [constraint["if_path"], constraint["then_path"]]
@@ -294,6 +400,10 @@ def evaluate_simple_op(op: str, val: Any, target: Any) -> bool:
 def evaluate_constraint(constraint: dict[str, Any], config: dict[str, Any]) -> str:
     """Return 'PASS', 'FAIL', or 'UNKNOWN'."""
     op = constraint["op"]
+    if op == "none":
+        # Pure revocation/administrative directive with no direct field requirement
+        return "PASS"
+
     if op == "rel_lte":
         p1, v1 = get_by_pointer(config, constraint["left_path"])
         p2, v2 = get_by_pointer(config, constraint["right_path"])
@@ -302,6 +412,18 @@ def evaluate_constraint(constraint: dict[str, Any], config: dict[str, Any]) -> s
         if not (_is_int(v1) and _is_int(v2)):
             return "FAIL"
         return "PASS" if v1 <= v2 else "FAIL"
+
+    if op == "linear_lte":
+        # mult * left + offset <= right
+        p1, v1 = get_by_pointer(config, constraint["left_path"])
+        p2, v2 = get_by_pointer(config, constraint["right_path"])
+        if _is_missing(p1, v1) or _is_missing(p2, v2):
+            return "UNKNOWN"
+        if not (_is_int(v1) and _is_int(v2)):
+            return "FAIL"
+        mult = int(constraint.get("mult", 1))
+        offset = int(constraint.get("offset", 0))
+        return "PASS" if (mult * v1 + offset) <= v2 else "FAIL"
 
     if op.startswith("cond_"):
         p_if, v_if = get_by_pointer(config, constraint["if_path"])
@@ -346,14 +468,13 @@ def check_field_type(val: Any, field_schema: dict[str, Any]) -> bool:
     return False
 
 
-# --- Exact Satisfiability / Conflict Detector & Minimal Gold Patch Solver ---
+# --- Satisfiability / Conflict Detector & Minimal Gold Patch Solver ---
 
 def _valid_single_field_candidates(
     path: str,
     field_schema: dict[str, Any],
     constraints: list[dict[str, Any]],
 ) -> list[Any]:
-    """Return representative valid domain values for `path` satisfying all single-path `constraints`."""
     ftype = field_schema["type"]
     if ftype == "bool":
         domain: list[Any] = [False, True]
@@ -362,7 +483,6 @@ def _valid_single_field_candidates(
     elif ftype == "int":
         lo = int(field_schema["min"])
         hi = int(field_schema["max"])
-        # Exact interval & boundary points cover all int constraints cleanly
         pts = {lo, hi}
         for c in constraints:
             op = c["op"]
@@ -382,7 +502,6 @@ def _valid_single_field_candidates(
                             pts.add(b + delta)
         domain = sorted(pts)
     elif ftype == "list":
-        # Generate subsets around required/excluded items
         all_vals = list(field_schema["values"])
         req = {c["value"] for c in constraints if c["op"] == "contains"}
         exc = {c["value"] for c in constraints if c["op"] == "excludes"}
@@ -401,12 +520,7 @@ def _valid_single_field_candidates(
 
     valid = []
     for cand in domain:
-        ok = True
-        for c in constraints:
-            if not evaluate_simple_op(c["op"], cand, c["value"]):
-                ok = False
-                break
-        if ok:
+        if all(evaluate_simple_op(c["op"], cand, c["value"]) for c in constraints):
             valid.append(cand)
     return valid
 
@@ -415,42 +529,29 @@ def find_conflicts(
     active_clauses: list[dict[str, Any]],
     schema: dict[str, dict[str, Any]],
 ) -> list[str]:
-    """Detect all clauses participating in an unsatisfiable constraint conflict.
-
-    Checks:
-    1. Per-path conflicts across all unary active constraints on the same path.
-    2. Coupled conflicts where a forced unary value triggers a conditional constraint
-       that contradicts another unary constraint on `then_path`.
-    3. Cross-field `rel_lte` conflicts where min(left_path) > max(right_path).
-    """
+    """Detect all clauses participating in an unsatisfiable constraint conflict."""
     conflicting_ids: set[str] = set()
 
-    # Group unary constraints by path
     unary_by_path: dict[str, list[dict[str, Any]]] = {}
     for cl in active_clauses:
         c = cl["constraint"]
-        if c["op"] not in ("rel_lte",) and not c["op"].startswith("cond_"):
+        if c["op"] not in ("none", "rel_lte", "linear_lte") and not c["op"].startswith("cond_"):
             unary_by_path.setdefault(c["path"], []).append(cl)
 
     valid_by_path: dict[str, list[Any]] = {}
     for path, clist in unary_by_path.items():
-        if len(clist) >= 2:
-            cands = _valid_single_field_candidates(path, schema[path], [x["constraint"] for x in clist])
-            valid_by_path[path] = cands
-            if not cands:
-                for x in clist:
-                    conflicting_ids.add(x["clause_id"])
-        else:
-            valid_by_path[path] = _valid_single_field_candidates(path, schema[path], [clist[0]["constraint"]])
+        cands = _valid_single_field_candidates(path, schema[path], [x["constraint"] for x in clist])
+        valid_by_path[path] = cands
+        if len(clist) >= 2 and not cands:
+            for x in clist:
+                conflicting_ids.add(x["clause_id"])
 
     # Check forced conditional conflicts
     for cl in active_clauses:
         c = cl["constraint"]
         if not c["op"].startswith("cond_"):
             continue
-        if_path = c["if_path"]
-        then_path = c["then_path"]
-        # Is if_path forced to equal if_value by unary constraints?
+        if_path, then_path = c["if_path"], c["then_path"]
         if if_path in valid_by_path and len(valid_by_path[if_path]) == 1 and valid_by_path[if_path][0] == c["if_value"]:
             sub_c = {"op": c["op"][len("cond_"):], "path": then_path, "value": c["then_value"]}
             existing = [x["constraint"] for x in unary_by_path.get(then_path, [])]
@@ -462,15 +563,17 @@ def find_conflicts(
                 for x in unary_by_path.get(then_path, []):
                     conflicting_ids.add(x["clause_id"])
 
-    # Check rel_lte conflicts (min feasible left > max feasible right)
+    # Check rel_lte / linear_lte conflicts
     for cl in active_clauses:
         c = cl["constraint"]
-        if c["op"] != "rel_lte":
+        if c["op"] not in ("rel_lte", "linear_lte"):
             continue
         lp, rp = c["left_path"], c["right_path"]
+        mult = int(c.get("mult", 1))
+        offset = int(c.get("offset", 0))
         lcands = valid_by_path.get(lp) or [schema[lp]["min"], schema[lp]["max"]]
         rcands = valid_by_path.get(rp) or [schema[rp]["min"], schema[rp]["max"]]
-        if lcands and rcands and min(lcands) > max(rcands):
+        if lcands and rcands and (mult * min(lcands) + offset) > max(rcands):
             conflicting_ids.add(cl["clause_id"])
             for x in unary_by_path.get(lp, []):
                 conflicting_ids.add(x["clause_id"])
@@ -486,13 +589,22 @@ def resolve_active_clauses(
     context: dict[str, str],
     precedence_rule: str,
 ) -> list[dict[str, Any]]:
-    """Filter by date & scope, then pick winner(s) per rule_group under `precedence_rule`."""
-    applicable = [
+    """Step 1: Date & scope filter -> Step 2: DAG revocation -> Step 3: Per-group precedence."""
+    surviving = [
         cl for cl in clauses
         if is_effective(cl, eval_date) and scope_matches(cl["scope"], context)
     ]
+    live, _ = resolve_dag_liveness(surviving)
+    # Exclude pure administrative revocation-only clauses (op == "none") from governing active_clauses?
+    # NO: include every live winning clause in its rule_group so revokers in group="revocation_directive"
+    # are cleanly tracked — OR even cleaner: revokers live in their own real rule_group with real constraints
+    # or `op == "none"` administrative revocation clauses that are NOT included in `active_clauses`!
+    # Let's make revokers carry `kind: "directive"` (pure revocation/superseding notices are NOT compliance
+    # requirements; or even cleaner, EVERY clause has a real compliance requirement and `rule_group`!).
+    # Making EVERY clause a real compliance clause with a `rule_group` keeps the schema 100% uniform:
+    # every surviving, non-deactivated winning clause per `rule_group` is in `active_clauses`!
     by_group: dict[str, list[dict[str, Any]]] = {}
-    for cl in applicable:
+    for cl in live:
         by_group.setdefault(cl["rule_group"], []).append(cl)
 
     active: list[dict[str, Any]] = []
@@ -511,7 +623,6 @@ def solve_minimal_patch(
     schema: dict[str, dict[str, Any]],
 ) -> list[dict[str, Any]]:
     """Compute a minimal valid RFC 6902 JSON Patch making all `active_clauses` PASS."""
-    # Identify paths touched by failed clauses and any coupled clauses
     failed = [cl for cl in active_clauses if evaluate_constraint(cl["constraint"], config) == "FAIL"]
     if not failed:
         return []
@@ -520,7 +631,6 @@ def solve_minimal_patch(
     for cl in failed:
         candidate_paths.update(constraint_paths(cl["constraint"]))
 
-    # Expand one hop for coupled clauses touching those paths
     changed = True
     while changed:
         changed = False
@@ -530,18 +640,16 @@ def solve_minimal_patch(
                 candidate_paths.update(cpaths)
                 changed = True
 
-    # Build small candidate value lists per candidate path
     unary_by_path: dict[str, list[dict[str, Any]]] = {}
     for cl in active_clauses:
         c = cl["constraint"]
-        if c["op"] != "rel_lte" and not c["op"].startswith("cond_"):
+        if c["op"] not in ("none", "rel_lte", "linear_lte") and not c["op"].startswith("cond_"):
             unary_by_path.setdefault(c["path"], []).append(c)
 
     options_by_path: dict[str, list[Any]] = {}
     for path in sorted(candidate_paths):
         present, cur_val = get_by_pointer(config, path)
         fschema = schema[path]
-        # Gather unary constraints + implied values from conditional/rel constraints
         c_list = list(unary_by_path.get(path, []))
         extra_vals: list[Any] = []
         if present and not _is_missing(present, cur_val):
@@ -551,17 +659,20 @@ def solve_minimal_patch(
             if c["op"].startswith("cond_") and c["then_path"] == path:
                 sub_op = c["op"][len("cond_"):]
                 extra_vals.extend(_valid_single_field_candidates(path, fschema, c_list + [{"op": sub_op, "path": path, "value": c["then_value"]}]))
-            elif c["op"] == "rel_lte":
+            elif c["op"] in ("rel_lte", "linear_lte"):
+                mult = int(c.get("mult", 1))
+                offset = int(c.get("offset", 0))
                 if c["left_path"] == path:
                     _, rval = get_by_pointer(config, c["right_path"])
                     if _is_int(rval):
-                        extra_vals.append(rval)
+                        target_l = (rval - offset) // mult
+                        extra_vals.append(max(fschema["min"], min(fschema["max"], target_l)))
                 elif c["right_path"] == path:
                     _, lval = get_by_pointer(config, c["left_path"])
                     if _is_int(lval):
-                        extra_vals.append(lval)
+                        target_r = mult * lval + offset
+                        extra_vals.append(max(fschema["min"], min(fschema["max"], target_r)))
         base_cands = _valid_single_field_candidates(path, fschema, c_list)
-        # For list fields, also try minimally editing current list (add required, drop excluded)
         if fschema["type"] == "list" and isinstance(cur_val, list):
             edited = list(cur_val)
             for c in c_list:
@@ -577,12 +688,10 @@ def solve_minimal_patch(
                     edited = [x for x in edited if x != c["then_value"]]
             extra_vals.insert(0, edited)
 
-        # Deduplicate while preserving preference: current value first, then closest/cleanest
         dedup: list[Any] = []
         for v in extra_vals + base_cands:
             if check_field_type(v, fschema) and not any(v == e and type(v) is type(e) for e in dedup):
                 dedup.append(v)
-        # Sort non-current int values by proximity to current value for clean minimal changes
         if fschema["type"] == "int" and _is_int(cur_val) and len(dedup) > 1:
             first = [v for v in dedup if v == cur_val]
             rest = sorted([v for v in dedup if v != cur_val], key=lambda x: abs(x - cur_val))
@@ -591,10 +700,7 @@ def solve_minimal_patch(
             dedup = dedup[:8]
         options_by_path[path] = dedup
 
-    # Breadth-first search by patch size k = 1, 2, 3, 4 so the returned patch is guaranteed minimal
     paths = sorted(candidate_paths)
-    from itertools import combinations, product
-
     for k in range(1, min(len(paths), 4) + 1):
         for chosen_paths in combinations(paths, k):
             val_lists = []
@@ -620,7 +726,7 @@ def solve_minimal_patch(
 
 
 def solve_item(item: dict[str, Any]) -> dict[str, Any]:
-    """Compute exact ground truth for a SpecPatch item."""
+    """Compute exact ground truth for a SpecPatch v2 item."""
     active = resolve_active_clauses(
         clauses=item["clauses"],
         eval_date=item["eval_date"],
@@ -671,14 +777,11 @@ def solve_item(item: dict[str, Any]) -> dict[str, Any]:
 # --- Independent Parser & Verifier ---
 
 def extract_json_object(raw_text: str) -> tuple[dict[str, Any] | None, str | None]:
-    """Extract a single JSON object from assistant text (raw or fenced ```json)."""
     if not isinstance(raw_text, str) or not raw_text.strip():
         return None, "empty_response"
     txt = raw_text.strip()
-    # Try fenced json block first if present
     fenced = re.findall(r"```(?:json)?\s*(\{.*?\})\s*```", txt, flags=re.S | re.I)
     candidates = fenced[-1:] + [txt] if fenced else [txt]
-    # Also try last balanced {...} substring if leading/trailing prose exists
     if "{" in txt and "}" in txt:
         start = txt.find("{")
         end = txt.rfind("}")
@@ -699,7 +802,6 @@ def _allowed_patch_paths(
     config: dict[str, Any],
     active_clauses: list[dict[str, Any]],
 ) -> set[str]:
-    """Paths touched by failed clauses plus coupled clauses (transitive closure)."""
     failed = [cl for cl in active_clauses if evaluate_constraint(cl["constraint"], config) == "FAIL"]
     allowed: set[str] = set()
     for cl in failed:
@@ -793,23 +895,24 @@ def verify_prediction(item: dict[str, Any], raw_text: str) -> dict[str, Any]:
                     item["clauses"], item["eval_date"], item["context"], item["precedence_rule"]
                 )
                 allowed_paths = _allowed_patch_paths(item["config"], active)
-                seen_paths: set[str] = set()
+                touched_schema_paths: set[str] = set()
+                seen_exact_paths: set[str] = set()
                 for op_obj in pred_patch:
                     if not isinstance(op_obj, dict) or "path" not in op_obj:
                         raise ValueError("malformed_patch_op")
-                    p = op_obj["path"]
-                    if p not in allowed_paths:
-                        raise ValueError(f"collateral_path_edit:{p}")
-                    if p in seen_paths:
-                        raise ValueError(f"duplicate_path_edit:{p}")
-                    seen_paths.add(p)
+                    raw_p = op_obj["path"]
+                    canon_p = canonical_schema_path(raw_p, item["schema"])
+                    if canon_p is None or canon_p not in allowed_paths:
+                        raise ValueError(f"collateral_path_edit:{raw_p}")
+                    if raw_p in seen_exact_paths and not raw_p.endswith("/-"):
+                        raise ValueError(f"duplicate_path_edit:{raw_p}")
+                    seen_exact_paths.add(raw_p)
+                    touched_schema_paths.add(canon_p)
                 patched = apply_json_patch(item["config"], pred_patch)
-                # Verify schema types on all patched paths
-                for p in seen_paths:
+                for p in touched_schema_paths:
                     present, val = get_by_pointer(patched, p)
                     if not present or not check_field_type(val, item["schema"][p]):
                         raise ValueError(f"invalid_patched_value:{p}")
-                # Verify 100% active clause compliance post-patch
                 still_failing = [
                     cl["clause_id"]
                     for cl in active
@@ -817,10 +920,13 @@ def verify_prediction(item: dict[str, Any], raw_text: str) -> dict[str, Any]:
                 ]
                 if still_failing:
                     raise ValueError(f"post_patch_violations:{still_failing}")
-                # Verify strict minimality: removing any single op must fail at least one clause
+                # Strict minimality: removing any single op must leave >=1 failing clause or fail apply
                 for drop_idx in range(len(pred_patch)):
                     sub_patch = pred_patch[:drop_idx] + pred_patch[drop_idx + 1 :]
-                    sub_patched = apply_json_patch(item["config"], sub_patch)
+                    try:
+                        sub_patched = apply_json_patch(item["config"], sub_patch)
+                    except Exception:
+                        continue
                     if all(evaluate_constraint(cl["constraint"], sub_patched) == "PASS" for cl in active):
                         raise ValueError(f"redundant_patch_op:{pred_patch[drop_idx]['path']}")
                 patch_ok = True

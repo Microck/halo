@@ -10,6 +10,7 @@ from ft_meta.engine import (
     PRECEDENCE_RULES,
     apply_json_patch,
     is_effective,
+    resolve_dag_liveness,
     solve_item,
     verify_prediction,
 )
@@ -157,11 +158,37 @@ def test_no_shortcut_tells_in_clause_ids_or_metadata() -> None:
                 active_prios.add(cl["priority"])
             else:
                 trap_prios.add(cl["priority"])
-    # No suffix like -X exists; R1 and R2 both have substantial active rates
+    # No suffix like -X exists; R1 and R2 have matched uniform active rates (zero ID shortcut!)
     assert all(s.startswith("R") for s in suffix_total)
-    for suf in ("R1", "R2"):
-        rate = suffix_active.get(suf, 0) / suffix_total[suf]
-        assert 0.35 <= rate <= 0.85, f"Suspicious active rate for {suf}: {rate:.2f}"
+    r1_rate = suffix_active.get("R1", 0) / suffix_total["R1"]
+    r2_rate = suffix_active.get("R2", 0) / suffix_total["R2"]
+    assert 0.15 <= r1_rate <= 0.65 and 0.15 <= r2_rate <= 0.65
+    assert abs(r1_rate - r2_rate) <= 0.10, f"ID bias: R1={r1_rate:.2f} vs R2={r2_rate:.2f}"
     # Priority domain identical for traps and active clauses
     assert trap_prios == active_prios
+
+
+def test_dag_revocation_restoration_and_array_patch() -> None:
+    # 3-hop chain: C revokes B, B supersedes A -> C live deactivates B, so A is RESTORED!
+    clauses = [
+        {"clause_id": "A", "supersedes": [], "revokes": []},
+        {"clause_id": "B", "supersedes": ["A"], "revokes": []},
+        {"clause_id": "C", "supersedes": [], "revokes": ["B"]},
+    ]
+    live, deact = resolve_dag_liveness(clauses)
+    assert sorted(c["clause_id"] for c in live) == ["A", "C"]
+    assert deact == {"B": "C"}
+
+    # If C was dropped in Stage 1 (not in surviving), B stays live and deactivates A!
+    live2, deact2 = resolve_dag_liveness(clauses[:2])
+    assert [c["clause_id"] for c in live2] == ["B"]
+    assert deact2 == {"A": "B"}
+
+    # RFC 6902 array add / remove support
+    doc = {"sec": {"tags": ["a", "b"]}}
+    p1 = apply_json_patch(doc, [{"op": "add", "path": "/sec/tags/-", "value": "c"}])
+    assert p1["sec"]["tags"] == ["a", "b", "c"]
+    p2 = apply_json_patch(p1, [{"op": "remove", "path": "/sec/tags/1"}])
+    assert p2["sec"]["tags"] == ["a", "c"]
+
 
