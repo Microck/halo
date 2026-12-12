@@ -13,6 +13,7 @@ import hashlib
 import json
 import random
 from datetime import date, timedelta
+from pathlib import Path
 from typing import Any
 
 from ft_meta.engine import (
@@ -338,20 +339,20 @@ def generate_item(
                     rng.choice(prio_pool), rng.choice(SEVERITIES), v_tr,
                 ))
 
-        # --- Inject 2 to 3 realistic multi-hop DAG chains (strictly acyclic!) ---
-        # Pattern 1: 3-hop RESTORATION chain: C (live) revokes B, B (surviving) supersedes A -> A RESTORED!
-        # Pattern 2: 3-hop BROKEN-REVOKER chain: C (expired/out-of-scope) revokes B, B (live) supersedes A -> A DEACTIVATED!
-        # Pattern 3: 2-hop ACTIVE SUPERSEDE: B (live, possibly from another group!) supersedes A -> A DEACTIVATED!
-        if len(group_anchors) >= 3:
-            chosen_anchors = rng.sample(group_anchors, 3)
-            chain_patterns = ["restore_3hop", "broken_revoker_3hop", "active_supersede_2hop"]
+        # --- Inject 4 realistic multi-hop DAG chains (strictly acyclic, 2 to 4 hops!) ---
+        # Pattern 1 (4-hop DOUBLE RESTORE): D(live) revokes C -> C(surv) revokes B -> B(surv) supersedes A => B restored, A deactivated!
+        # Pattern 2 (3-hop RESTORE): C(live) revokes B -> B(surv) supersedes A => A RESTORED!
+        # Pattern 3 (3-hop BROKEN REVOKER): C(expired/oos) revokes B -> B(live) supersedes A => A DEACTIVATED!
+        # Pattern 4 (2-hop ACTIVE SUPERSEDE): B(live) supersedes A => A DEACTIVATED!
+        if len(group_anchors) >= 4:
+            chosen_anchors = rng.sample(group_anchors, 4)
+            chain_patterns = ["double_4hop", "restore_3hop", "broken_revoker_3hop", "active_supersede_2hop"]
             rng.shuffle(chain_patterns)
 
             for (g_idx, target_tag, g), pat in zip(chosen_anchors, chain_patterns):
                 gname = g["group"]
                 sec = g["section"]
                 variants = g["variants"]
-                # Attacker B supersedes target_tag
                 v_b = _upgrade_rel_constraint(rng.choice(variants), schema, rng)
                 f_b, u_b = _make_active_dates(rng, eval_d)
                 sc_b = _make_scope(rng, context, match=True)
@@ -363,20 +364,30 @@ def generate_item(
                 )
                 raw_clauses.append(cl_b)
 
-                if pat == "restore_3hop":
-                    # Live C (possibly in another group!) revokes B -> restores target_tag!
+                if pat in ("restore_3hop", "double_4hop"):
                     other_g = groups[(g_idx + 1) % len(groups)]
                     v_c = _upgrade_rel_constraint(rng.choice(other_g["variants"]), schema, rng)
                     f_c, u_c = _make_active_dates(rng, eval_d)
                     sc_c = _make_scope(rng, context, match=True)
+                    t_c = new_tag()
                     cl_c = _make_clause(
-                        new_tag(), other_g["section"], other_g["group"], f_c, u_c, sc_c,
+                        t_c, other_g["section"], other_g["group"], f_c, u_c, sc_c,
                         rng.choice(prio_pool), rng.choice(SEVERITIES), v_c,
                         revokes_tags=[t_b],
                     )
                     raw_clauses.append(cl_c)
+                    if pat == "double_4hop":
+                        other_g2 = groups[(g_idx + 2) % len(groups)]
+                        v_d = _upgrade_rel_constraint(rng.choice(other_g2["variants"]), schema, rng)
+                        f_d, u_d = _make_active_dates(rng, eval_d)
+                        sc_d = _make_scope(rng, context, match=True)
+                        cl_d = _make_clause(
+                            new_tag(), other_g2["section"], other_g2["group"], f_d, u_d, sc_d,
+                            rng.choice(prio_pool), rng.choice(SEVERITIES), v_d,
+                            revokes_tags=[t_c],
+                        )
+                        raw_clauses.append(cl_d)
                 elif pat == "broken_revoker_3hop":
-                    # Inactive C (exact boundary expired or scope mismatch) tries to revoke B -> FAILS, so B stays live & deactivates target_tag!
                     other_g = groups[(g_idx + 2) % len(groups)]
                     v_c = _upgrade_rel_constraint(rng.choice(other_g["variants"]), schema, rng)
                     if rng.random() < 0.6:
@@ -392,8 +403,8 @@ def generate_item(
                     )
                     raw_clauses.append(cl_c)
 
-        # Keep dense realistic scale: 15 to 21 clauses
-        if not (15 <= len(raw_clauses) <= 21):
+        # Keep dense realistic scale: 18 to 26 clauses across Parts 1, 2, and 3
+        if not (18 <= len(raw_clauses) <= 26):
             continue
 
         # Shuffle FIRST, then assign neutral section-scoped IDs (R1, R2, ...) and remap supersedes/revokes!
@@ -592,9 +603,71 @@ def generate_instruction_swap_pairs(seed: int, num_pairs: int = 60) -> list[dict
     return items
 
 
+_EXCERPT_CACHE: dict[str, Any] | None = None
+
+
+def _load_spec_excerpts() -> dict[str, Any]:
+    global _EXCERPT_CACHE
+    if _EXCERPT_CACHE is None:
+        p = Path(__file__).resolve().parent / "corpus" / "spec_excerpts.json"
+        _EXCERPT_CACHE = json.loads(p.read_text(encoding="utf-8"))
+    return _EXCERPT_CACHE
+
+
+def _render_clause_memo(cl: dict[str, Any], style_idx: int) -> str:
+    """Render a clause in realistic RFC/change-control memo prose (100% exact & unambiguous)."""
+    sc = cl["scope"]
+    cid = cl["clause_id"]
+    grp = cl["rule_group"]
+    ef, eu = cl["effective_from"], cl["effective_until"]
+    pr, sv = cl["priority"], cl["severity"]
+    req = cl["text"]
+
+    scope_str = f"env={sc['env']}, tier={sc['tier']}, region={sc['region']}"
+    link_bits = []
+    if cl.get("supersedes"):
+        link_bits.append(f"supersedes {', '.join(cl['supersedes'])}")
+    if cl.get("revokes"):
+        link_bits.append(f"revokes {', '.join(cl['revokes'])}")
+    link_str = (" Action: " + "; ".join(link_bits) + ".") if link_bits else ""
+
+    if style_idx % 3 == 0:
+        return (
+            f"Clause [{cid}] (group `{grp}`, priority {pr}, severity {sv}): "
+            f"Effective from {ef} up to (exclusive) {eu} for scope ({scope_str})."
+            f"{link_str} Normative requirement: {req}"
+        )
+    if style_idx % 3 == 1:
+        return (
+            f"Amendment [{cid}] - Group: `{grp}`. Window: [{ef}, {eu}). "
+            f"Applies to ({scope_str}) at priority {pr} / {sv} severity."
+            f"{link_str} Rule: {req}"
+        )
+    return (
+        f"Policy Bulletin [{cid}] governing `{grp}` | Active window [{ef}, {eu}) | "
+        f"Target scope ({scope_str}) | Priority={pr}, Severity={sv}."
+        f"{link_str} Requirement: {req}"
+    )
+
+
 def format_user_prompt(item: dict[str, Any]) -> str:
+    """Render a SpecPatch v3 long-context RFC handbook prompt (>3,200 tokens across 2,048 window).
+
+    Interleaves real Firecrawl-harvested RFC/W3C normative excerpts between three clause
+    ledgers (Baseline, Operational Overrides, Late Errata/Revocations) so multi-hop DAG
+    chains and competing clauses span strictly across Muse Glimmer's 2,048-token sliding window.
+    """
+    excerpts = _load_spec_excerpts().get(item["family_id"], {})
+    blocks = excerpts.get("blocks", [])
+    clauses = item["clauses"]
+    n = len(clauses)
+    c1 = clauses[: n // 3]
+    c2 = clauses[n // 3 : (2 * n) // 3]
+    c3 = clauses[(2 * n) // 3 :]
+
     lines = [
-        f"Specification: {item['spec_title']}",
+        f"Specification Handbook: {item['spec_title']}",
+        f"Source URL: {excerpts.get('url', 'N/A')} | License: {excerpts.get('license', 'Permissive')}",
         f"Audit date (eval_date): {item['eval_date']}",
         f"Deployment context: env={item['context']['env']}, tier={item['context']['tier']}, region={item['context']['region']}",
         f"Active precedence rule ({item['precedence_rule']}): {item['precedence_description']}",
@@ -611,29 +684,42 @@ def format_user_prompt(item: dict[str, Any]) -> str:
         elif fs["type"] == "list":
             lines.append(f"- {path}: list of {fs['values']}")
 
-    lines.extend(["", "Candidate clauses and amendments:"])
-    for cl in item["clauses"]:
-        sc = cl["scope"]
-        dag_parts = []
-        if cl.get("supersedes"):
-            dag_parts.append(f"supersedes={cl['supersedes']}")
-        if cl.get("revokes"):
-            dag_parts.append(f"revokes={cl['revokes']}")
-        dag_str = (" | " + " | ".join(dag_parts)) if dag_parts else ""
-        lines.append(
-            f"- [{cl['clause_id']}] group={cl['rule_group']} | "
-            f"effective=[{cl['effective_from']}, {cl['effective_until']}) | "
-            f"scope=(env={sc['env']}, tier={sc['tier']}, region={sc['region']}) | "
-            f"priority={cl['priority']} | severity={cl['severity']}{dag_str} | "
-            f"requirement: {cl['text']}"
-        )
+    lines.extend(["", "=== PART 1: BASELINE SPECIFICATION PROFILE CLAUSES ==="])
+    for i, cl in enumerate(c1):
+        lines.append(f"- {_render_clause_memo(cl, i)}")
+
+    if len(blocks) >= 2:
+        lines.extend([
+            "",
+            f"=== NORMATIVE REFERENCE EXCERPT A ({item['spec_title']}) ===",
+            blocks[0]["text"],
+            "",
+            blocks[1]["text"],
+        ])
+
+    lines.extend(["", "=== PART 2: OPERATIONAL & REGIONAL AMENDMENTS ==="])
+    for i, cl in enumerate(c2, start=len(c1)):
+        lines.append(f"- {_render_clause_memo(cl, i)}")
+
+    if len(blocks) >= 4:
+        lines.extend([
+            "",
+            f"=== NORMATIVE REFERENCE EXCERPT B ({item['spec_title']}) ===",
+            blocks[2]["text"],
+            "",
+            blocks[3]["text"],
+        ])
+
+    lines.extend(["", "=== PART 3: LATE ERRATA, WAIVERS & REVOCATION NOTICES ==="])
+    for i, cl in enumerate(c3, start=len(c1) + len(c2)):
+        lines.append(f"- {_render_clause_memo(cl, i)}")
 
     lines.extend([
         "",
-        "Current service configuration (JSON):",
+        "=== TARGET SERVICE CONFIGURATION (JSON) ===",
         json.dumps(item["config"], indent=2, sort_keys=True),
         "",
-        "Audit the configuration under Stages 1-4 and return ONLY the single JSON result object.",
+        "Audit the configuration across ALL clauses from Parts 1, 2, and 3 under Stages 1-4 and return ONLY the single JSON result object.",
     ])
     return "\n".join(lines)
 
