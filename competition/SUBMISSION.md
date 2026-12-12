@@ -1,6 +1,6 @@
 # CSV import repair on Qwen3-4B
 
-Track `ft-hf`, `Qwen/Qwen3-4B-Instruct-2507`. Public-fork branch `ft/hf-qwen3-csv-repair-release`. Team lead @Microck.
+Track `ft-hf`, `Qwen/Qwen3-4B-Instruct-2507`. Public-fork branch [`ft/hf-qwen3-csv-repair-release`](https://github.com/Microck/halo/tree/ft/hf-qwen3-csv-repair-release). Team lead: @Microck.
 
 Halo trained a Qwen LoRA adapter on 2,000 procedural expert traces. The model inspected rows, read source notes, applied edits and ran a validator. It could also report an already valid or irreparable import. Strict success required the correct status, exact tables, an untouched validator and zero unintended edits.
 
@@ -16,16 +16,21 @@ On model-generated trajectories, the grader accepted 123 of 128. Four failures d
 
 ## Reproduction
 
-The single-seed held-out check took 197 seconds, including the base model download. The fixtures and adapter files were already cached. The full evaluation took 489.9 seconds with the base cached. The evaluator allowed the model to edit the Python validator. Use an unprivileged runtime without credentials or host mounts. Anonymous downloads require public Hub files. [Full evaluation, separate arms, seeds and fresh items](artifacts/rerun-evaluation.md)
+Run `finetune.command` from the checkout in `public.ecr.aws/whitecircle/halo:hopper-1.3.0`. The H100 job took 10.21 minutes including startup, with 572.7 seconds of training. For evaluation on H200, run `finetune.eval_command` once. It scores both arms with `--seeds 1 2 3` on both splits and runs the controls.
+
+The optional single-seed held-out check took 197 seconds, including the base model download. The fixtures and adapter files were already cached. The full evaluation took 489.9 seconds with the base cached. The evaluator allowed the model to edit the Python validator. Use an unprivileged runtime without credentials or host mounts. Anonymous downloads require public Hub files. [Full evaluation, separate arms, seeds and fresh items](artifacts/rerun-evaluation.md)
+
+Use `public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0` for this [manifest](submission.yaml) command.
 
 ```bash
 fixtures=$(hf download Microck/csv-import-repair --repo-type dataset --revision d3f3bc79d73244f9a27d0a2175f09913cf53a2c0 --quiet) && adapter=$(hf download Microck/qwen3-4b-csv-repair-lora --revision fd72c1cea90bcb34509fdef366a8d47685a9c554 --quiet) && cd "$fixtures" && python3 -m scripts.csv_repair.run_eval --items eval/test_items.jsonl --adapter "$adapter" --seeds 1 --out "${TMPDIR:-/tmp}/csv-repair-run"
 ```
 
-Modal ran Halo SFT, Colab ran the initial evaluation, and Hugging Face Jobs ran the H200 evaluations. The experiment reused Qwen, Halo and the GSM8K test set.
+Colab ran the initial evaluation, and Hugging Face Jobs ran the H200 evaluations. The experiment reused Qwen, Halo and the GSM8K test set.
 
 ## Platforms used
 
+- Modal ran the 20-step pilot and [two epochs of Halo SFT](artifacts/csv-repair-stage1-training.json) on one H100 using the [CSV repair recipe](../examples/sft/qwen3/qwen3-4b-csv-repair-lora.yaml) and [training script](../scripts/training/sft.py).
 - Lovable generated the results site from two build prompts (the site, then the explorer) and hosts it. Its interactive explorer shows this entry's 7 measured points, each linked to its source file. [Results page](https://white-halo-results-atlas.lovable.app/ft-hf).
 
 ## Acknowledgment
