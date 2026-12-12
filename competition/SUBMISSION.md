@@ -2,7 +2,7 @@
 
 `ft-mistral` · `mistralai/Ministral-3-8B-Instruct-2512-BF16` · Nebius and Modal best use. Team lead: @Microck. Branch: [`ft/mistral-calibrated-cascade-release-v3`](https://github.com/Microck/halo/tree/ft/mistral-calibrated-cascade-release-v3).
 
-On the same Stage 1 answers, reader AUROC rose from 0.656911 for the stronger untrained reader to 0.818917 for the trained check, a gain of 0.162007 (paired 95% interval 0.127525 to 0.197870).
+A second LoRA adapter, the check, reads Ministral's own answer and estimates whether it is right. On the same Stage 1 answers, its AUROC was **0.819**, against 0.657 for the stronger untrained reader, the base model used as reader (Stage 1 as reader scored 0.629). The gain was 0.162 (paired 95% interval 0.128 to 0.198).
 
 ## Method
 
@@ -12,7 +12,7 @@ Stage 1 used Halo SFT and a 1,998-row source. The check stage used one epoch of 
 
 ## Confirmation v3
 
-One H200, 900 new task items and 540 controls, three evaluation seeds. ECE uses ten bins. The AUROC gain interval resamples 900 paired items 2,000 times keeping all three seeds together.
+One H200, 900 new task items and 540 controls, three evaluation seeds. Expected calibration error (ECE) uses ten bins. The AUROC gain interval resamples 900 paired items 2,000 times keeping all three seeds together.
 
 | Measure | Reference | Final |
 |---|---:|---:|
