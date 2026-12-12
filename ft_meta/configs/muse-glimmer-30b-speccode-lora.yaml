@@ -7,9 +7,9 @@ model_name_or_path: meta-models/Muse-Glimmer-30B
 model_revision: 1297fd7dfeac4598948a5d15886968435c81c2b7
 use_liger_kernel: false
 
-# Dataset path (overridden via CLI or pointed at public HF dataset repo in final submission)
+# Dataset hosted on Hugging Face (`default` config = train/arm_a_train.jsonl, 640 rows)
 dataset:
-  - /mnt/halo/ft-meta/speccode_data/halo_train_arm_b_v2.jsonl
+  - Microck/speccode-rfc-dataset
 conversation_field: messages
 reasoning_effort_field: reasoning_effort
 
@@ -49,7 +49,7 @@ packing: false
 seed: 42
 data_seed: 42
 
-output_dir: /mnt/halo/ft-meta/checkpoints/speccode-arm-b-v2
+output_dir: outputs/muse-glimmer-30b-speccode-rfc-lora
 eval_strategy: "no"
 save_strategy: steps
 save_steps: 40
