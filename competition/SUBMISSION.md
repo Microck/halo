@@ -21,7 +21,7 @@ The row filter, the same `rejected_rows.py` as in the Mistral and Nemotron relea
 
 The release merges the measured commit eecc33ca onto the previous release line as f54c9594. The merge adds only that line's competition/ files, so outside competition/ the release is byte-identical to the measured commit.
 
-The rest comes from the previous release (e20a2533). The tables, the encoder and the Parquet page reader load from one prebuilt library, so the clock includes no compiler runs, and the library targets generic x86-64 and links only libc and libgomp. The vocabulary and merge tables are built on all pinned CPUs. Rows with malformed UTF-8 use the Hugging Face path, which raises the same decode error as stock. The kit loads the tokenizer twice in one process, so each tokenizer owns its tables, and per-worker caches are reset when a different tokenizer uses them.
+The rest comes from the previous release (e20a2533). The tables, the encoder and the Parquet page reader load from one prebuilt library, so the clock includes no compiler runs, and the library targets generic x86-64 and links only libc and libgomp. The vocabulary and merge tables are built on min(map workers, pinned CPUs) threads, all 16 on this row. Rows with malformed UTF-8 use the Hugging Face path, which raises the same decode error as stock. The kit loads the tokenizer twice in one process, so each tokenizer owns its tables, and per-worker caches are reset when a different tokenizer uses them.
 
 ## Correctness
 
