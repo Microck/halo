@@ -16,7 +16,7 @@
       "head-5"
     ],
     "recordings": 12,
-    "result_sha256": "e004e5d91c30e59ac60b5e04f4103c8b24ffe34626012da2e40d9d048509af1a"
+    "result_sha256": "b571dbeacb6486e465ddbef8e3dabc818d50e171b5b5c0fde0016c75fbf9c052"
   },
   "same-host-preceding-encoder.json": {
     "invocations": 1,
@@ -35,7 +35,7 @@
       "head-5"
     ],
     "recordings": 12,
-    "result_sha256": "a8ac8617584f1d15433254a4895a8dcdfca7a7ee6857e0ca6dbc465f3c2f410b"
+    "result_sha256": "96adbcc8903aac7b5029a70cbba3c5a4da51e14d114216f9a9b1d9d721e70752"
   },
   "repeat-result.json": {
     "invocations": 1,
@@ -54,7 +54,7 @@
       "head-5"
     ],
     "recordings": 12,
-    "result_sha256": "b16558abadf32ee8078474c6f1de2cc11b48eb0bebb95b4f28295d607420cd2c"
+    "result_sha256": "89a5fbc2fbb085bf64e985c66bb21653bd50ff1b9541d5c14b1e765e06a64421"
   },
   "repeat-preceding-encoder.json": {
     "invocations": 1,
@@ -73,6 +73,6 @@
       "head-5"
     ],
     "recordings": 12,
-    "result_sha256": "addb5628c8970062924bd62e03ad421c719bbf95a1afc4e6bf49dd91f4d418c1"
+    "result_sha256": "c5e2288166ffdd9a69ce94b3cb1854b4bdb8150a0e0c6b5b43639911d0d0d616"
   }
 }

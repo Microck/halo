@@ -1,2 +1,31 @@
-adversarial rows and tokens (4790, 493544)
-corpus rows and tokens (100000, 103527061)
+eecc33ca, library 3367ba11 (the shipped file): adversarial (4790, 493544) and corpus (100000, 103527061), plain and AddressSanitizer and UndefinedBehaviorSanitizer builds, no report
+eecc33ca, generated rows, seed 20261211, shipped and sanitizer builds: rows and tokens (50000, 174832077), 4028 malformed UTF-8 tables raised UnicodeDecodeError, 5 of 5 null tables use Hugging Face
+eecc33ca, class-transition rows, seed 7: rows and tokens (200000, 13000196), IDs and masks exact
+eecc33ca, AddressSanitizer and UndefinedBehaviorSanitizer build: 12,000-row dictionary and labels fixture at map worker limits 1 and 16, exact Arrow, no report; ten randomized 9,000-row Snappy tables matched PyArrow
+eecc33ca, fixture with an 8-CPU affinity: at 16 map workers 8 decoder, 8 merge and 16 encoder threads and 2 Parquet helpers; at 1 map worker every pool uses at most one
+audit web: pass
+audit code: pass
+audit math: pass
+audit chat: pass
+audit markers: pass
+audit logs: pass
+audit unicode: pass
+audit long: pass
+audit empty: pass
+audit all_empty: both-error-match
+audit nulls: pass
+audit late_null: pass
+audit dictionary: pass
+audit dict_plain: pass
+audit dict_null_prefix: pass
+audit multi_rg: pass
+audit v2: pass
+audit delta_length: pass
+audit delta_byte: pass
+audit large_pages: pass
+audit huge_page: pass
+audit required: pass
+audit large_string: pass
+audit zstd: pass
+audit uncompressed: pass
+audit companions: pass

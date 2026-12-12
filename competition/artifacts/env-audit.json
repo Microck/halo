@@ -7,8 +7,8 @@
     "RAYON_NUM_THREADS": null
    },
    "side": "head",
-   "comparison_commit": "e20a2533aaa23a3a60c307619135dfc01567eb90",
-   "recorded_commit": "e20a2533aaa23a3a60c307619135dfc01567eb90"
+   "comparison_commit": "eecc33cadd6cf7be057348615f7073d9d65fa48c",
+   "recorded_commit": "eecc33cadd6cf7be057348615f7073d9d65fa48c"
   },
   {
    "launch": "warm-up-base",
@@ -37,8 +37,8 @@
     "RAYON_NUM_THREADS": null
    },
    "side": "head",
-   "comparison_commit": "e20a2533aaa23a3a60c307619135dfc01567eb90",
-   "recorded_commit": "e20a2533aaa23a3a60c307619135dfc01567eb90"
+   "comparison_commit": "eecc33cadd6cf7be057348615f7073d9d65fa48c",
+   "recorded_commit": "eecc33cadd6cf7be057348615f7073d9d65fa48c"
   },
   {
    "launch": "head-2",
@@ -47,8 +47,8 @@
     "RAYON_NUM_THREADS": null
    },
    "side": "head",
-   "comparison_commit": "e20a2533aaa23a3a60c307619135dfc01567eb90",
-   "recorded_commit": "e20a2533aaa23a3a60c307619135dfc01567eb90"
+   "comparison_commit": "eecc33cadd6cf7be057348615f7073d9d65fa48c",
+   "recorded_commit": "eecc33cadd6cf7be057348615f7073d9d65fa48c"
   },
   {
    "launch": "base-2",
@@ -77,8 +77,8 @@
     "RAYON_NUM_THREADS": null
    },
    "side": "head",
-   "comparison_commit": "e20a2533aaa23a3a60c307619135dfc01567eb90",
-   "recorded_commit": "e20a2533aaa23a3a60c307619135dfc01567eb90"
+   "comparison_commit": "eecc33cadd6cf7be057348615f7073d9d65fa48c",
+   "recorded_commit": "eecc33cadd6cf7be057348615f7073d9d65fa48c"
   },
   {
    "launch": "head-4",
@@ -87,8 +87,8 @@
     "RAYON_NUM_THREADS": null
    },
    "side": "head",
-   "comparison_commit": "e20a2533aaa23a3a60c307619135dfc01567eb90",
-   "recorded_commit": "e20a2533aaa23a3a60c307619135dfc01567eb90"
+   "comparison_commit": "eecc33cadd6cf7be057348615f7073d9d65fa48c",
+   "recorded_commit": "eecc33cadd6cf7be057348615f7073d9d65fa48c"
   },
   {
    "launch": "base-4",
@@ -117,8 +117,8 @@
     "RAYON_NUM_THREADS": null
    },
    "side": "head",
-   "comparison_commit": "e20a2533aaa23a3a60c307619135dfc01567eb90",
-   "recorded_commit": "e20a2533aaa23a3a60c307619135dfc01567eb90"
+   "comparison_commit": "eecc33cadd6cf7be057348615f7073d9d65fa48c",
+   "recorded_commit": "eecc33cadd6cf7be057348615f7073d9d65fa48c"
   }
  ],
  "same-host-preceding-encoder.json": [
@@ -129,8 +129,8 @@
     "RAYON_NUM_THREADS": null
    },
    "side": "head",
-   "comparison_commit": "3972d1f505ce628e8a576421473bd5103f11aa80",
-   "recorded_commit": "3972d1f505ce628e8a576421473bd5103f11aa80"
+   "comparison_commit": "3f3bfa3e2411ccd7f29689a331b4669abdab12c9",
+   "recorded_commit": "3f3bfa3e2411ccd7f29689a331b4669abdab12c9"
   },
   {
    "launch": "warm-up-base",
@@ -159,8 +159,8 @@
     "RAYON_NUM_THREADS": null
    },
    "side": "head",
-   "comparison_commit": "3972d1f505ce628e8a576421473bd5103f11aa80",
-   "recorded_commit": "3972d1f505ce628e8a576421473bd5103f11aa80"
+   "comparison_commit": "3f3bfa3e2411ccd7f29689a331b4669abdab12c9",
+   "recorded_commit": "3f3bfa3e2411ccd7f29689a331b4669abdab12c9"
   },
   {
    "launch": "head-2",
@@ -169,8 +169,8 @@
     "RAYON_NUM_THREADS": null
    },
    "side": "head",
-   "comparison_commit": "3972d1f505ce628e8a576421473bd5103f11aa80",
-   "recorded_commit": "3972d1f505ce628e8a576421473bd5103f11aa80"
+   "comparison_commit": "3f3bfa3e2411ccd7f29689a331b4669abdab12c9",
+   "recorded_commit": "3f3bfa3e2411ccd7f29689a331b4669abdab12c9"
   },
   {
    "launch": "base-2",
@@ -199,8 +199,8 @@
     "RAYON_NUM_THREADS": null
    },
    "side": "head",
-   "comparison_commit": "3972d1f505ce628e8a576421473bd5103f11aa80",
-   "recorded_commit": "3972d1f505ce628e8a576421473bd5103f11aa80"
+   "comparison_commit": "3f3bfa3e2411ccd7f29689a331b4669abdab12c9",
+   "recorded_commit": "3f3bfa3e2411ccd7f29689a331b4669abdab12c9"
   },
   {
    "launch": "head-4",
@@ -209,8 +209,8 @@
     "RAYON_NUM_THREADS": null
    },
    "side": "head",
-   "comparison_commit": "3972d1f505ce628e8a576421473bd5103f11aa80",
-   "recorded_commit": "3972d1f505ce628e8a576421473bd5103f11aa80"
+   "comparison_commit": "3f3bfa3e2411ccd7f29689a331b4669abdab12c9",
+   "recorded_commit": "3f3bfa3e2411ccd7f29689a331b4669abdab12c9"
   },
   {
    "launch": "base-4",
@@ -239,8 +239,8 @@
     "RAYON_NUM_THREADS": null
    },
    "side": "head",
-   "comparison_commit": "3972d1f505ce628e8a576421473bd5103f11aa80",
-   "recorded_commit": "3972d1f505ce628e8a576421473bd5103f11aa80"
+   "comparison_commit": "3f3bfa3e2411ccd7f29689a331b4669abdab12c9",
+   "recorded_commit": "3f3bfa3e2411ccd7f29689a331b4669abdab12c9"
   }
  ],
  "repeat-result.json": [
@@ -251,8 +251,8 @@
     "RAYON_NUM_THREADS": null
    },
    "side": "head",
-   "comparison_commit": "e20a2533aaa23a3a60c307619135dfc01567eb90",
-   "recorded_commit": "e20a2533aaa23a3a60c307619135dfc01567eb90"
+   "comparison_commit": "eecc33cadd6cf7be057348615f7073d9d65fa48c",
+   "recorded_commit": "eecc33cadd6cf7be057348615f7073d9d65fa48c"
   },
   {
    "launch": "warm-up-base",
@@ -281,8 +281,8 @@
     "RAYON_NUM_THREADS": null
    },
    "side": "head",
-   "comparison_commit": "e20a2533aaa23a3a60c307619135dfc01567eb90",
-   "recorded_commit": "e20a2533aaa23a3a60c307619135dfc01567eb90"
+   "comparison_commit": "eecc33cadd6cf7be057348615f7073d9d65fa48c",
+   "recorded_commit": "eecc33cadd6cf7be057348615f7073d9d65fa48c"
   },
   {
    "launch": "head-2",
@@ -291,8 +291,8 @@
     "RAYON_NUM_THREADS": null
    },
    "side": "head",
-   "comparison_commit": "e20a2533aaa23a3a60c307619135dfc01567eb90",
-   "recorded_commit": "e20a2533aaa23a3a60c307619135dfc01567eb90"
+   "comparison_commit": "eecc33cadd6cf7be057348615f7073d9d65fa48c",
+   "recorded_commit": "eecc33cadd6cf7be057348615f7073d9d65fa48c"
   },
   {
    "launch": "base-2",
@@ -321,8 +321,8 @@
     "RAYON_NUM_THREADS": null
    },
    "side": "head",
-   "comparison_commit": "e20a2533aaa23a3a60c307619135dfc01567eb90",
-   "recorded_commit": "e20a2533aaa23a3a60c307619135dfc01567eb90"
+   "comparison_commit": "eecc33cadd6cf7be057348615f7073d9d65fa48c",
+   "recorded_commit": "eecc33cadd6cf7be057348615f7073d9d65fa48c"
   },
   {
    "launch": "head-4",
@@ -331,8 +331,8 @@
     "RAYON_NUM_THREADS": null
    },
    "side": "head",
-   "comparison_commit": "e20a2533aaa23a3a60c307619135dfc01567eb90",
-   "recorded_commit": "e20a2533aaa23a3a60c307619135dfc01567eb90"
+   "comparison_commit": "eecc33cadd6cf7be057348615f7073d9d65fa48c",
+   "recorded_commit": "eecc33cadd6cf7be057348615f7073d9d65fa48c"
   },
   {
    "launch": "base-4",
@@ -361,8 +361,8 @@
     "RAYON_NUM_THREADS": null
    },
    "side": "head",
-   "comparison_commit": "e20a2533aaa23a3a60c307619135dfc01567eb90",
-   "recorded_commit": "e20a2533aaa23a3a60c307619135dfc01567eb90"
+   "comparison_commit": "eecc33cadd6cf7be057348615f7073d9d65fa48c",
+   "recorded_commit": "eecc33cadd6cf7be057348615f7073d9d65fa48c"
   }
  ],
  "repeat-preceding-encoder.json": [
@@ -373,8 +373,8 @@
     "RAYON_NUM_THREADS": null
    },
    "side": "head",
-   "comparison_commit": "3972d1f505ce628e8a576421473bd5103f11aa80",
-   "recorded_commit": "3972d1f505ce628e8a576421473bd5103f11aa80"
+   "comparison_commit": "3f3bfa3e2411ccd7f29689a331b4669abdab12c9",
+   "recorded_commit": "3f3bfa3e2411ccd7f29689a331b4669abdab12c9"
   },
   {
    "launch": "warm-up-base",
@@ -403,8 +403,8 @@
     "RAYON_NUM_THREADS": null
    },
    "side": "head",
-   "comparison_commit": "3972d1f505ce628e8a576421473bd5103f11aa80",
-   "recorded_commit": "3972d1f505ce628e8a576421473bd5103f11aa80"
+   "comparison_commit": "3f3bfa3e2411ccd7f29689a331b4669abdab12c9",
+   "recorded_commit": "3f3bfa3e2411ccd7f29689a331b4669abdab12c9"
   },
   {
    "launch": "head-2",
@@ -413,8 +413,8 @@
     "RAYON_NUM_THREADS": null
    },
    "side": "head",
-   "comparison_commit": "3972d1f505ce628e8a576421473bd5103f11aa80",
-   "recorded_commit": "3972d1f505ce628e8a576421473bd5103f11aa80"
+   "comparison_commit": "3f3bfa3e2411ccd7f29689a331b4669abdab12c9",
+   "recorded_commit": "3f3bfa3e2411ccd7f29689a331b4669abdab12c9"
   },
   {
    "launch": "base-2",
@@ -443,8 +443,8 @@
     "RAYON_NUM_THREADS": null
    },
    "side": "head",
-   "comparison_commit": "3972d1f505ce628e8a576421473bd5103f11aa80",
-   "recorded_commit": "3972d1f505ce628e8a576421473bd5103f11aa80"
+   "comparison_commit": "3f3bfa3e2411ccd7f29689a331b4669abdab12c9",
+   "recorded_commit": "3f3bfa3e2411ccd7f29689a331b4669abdab12c9"
   },
   {
    "launch": "head-4",
@@ -453,8 +453,8 @@
     "RAYON_NUM_THREADS": null
    },
    "side": "head",
-   "comparison_commit": "3972d1f505ce628e8a576421473bd5103f11aa80",
-   "recorded_commit": "3972d1f505ce628e8a576421473bd5103f11aa80"
+   "comparison_commit": "3f3bfa3e2411ccd7f29689a331b4669abdab12c9",
+   "recorded_commit": "3f3bfa3e2411ccd7f29689a331b4669abdab12c9"
   },
   {
    "launch": "base-4",
@@ -483,14 +483,14 @@
     "RAYON_NUM_THREADS": null
    },
    "side": "head",
-   "comparison_commit": "3972d1f505ce628e8a576421473bd5103f11aa80",
-   "recorded_commit": "3972d1f505ce628e8a576421473bd5103f11aa80"
+   "comparison_commit": "3f3bfa3e2411ccd7f29689a331b4669abdab12c9",
+   "recorded_commit": "3f3bfa3e2411ccd7f29689a331b4669abdab12c9"
   }
  ],
  "cold_rehearsal": [
   {
    "launch": 1,
-   "commit": "e20a2533aaa23a3a60c307619135dfc01567eb90",
+   "commit": "eecc33cadd6cf7be057348615f7073d9d65fa48c",
    "env": {
     "OMP_NUM_THREADS": null,
     "RAYON_NUM_THREADS": null
@@ -506,7 +506,7 @@
   },
   {
    "launch": 3,
-   "commit": "e20a2533aaa23a3a60c307619135dfc01567eb90",
+   "commit": "eecc33cadd6cf7be057348615f7073d9d65fa48c",
    "env": {
     "OMP_NUM_THREADS": null,
     "RAYON_NUM_THREADS": null

@@ -1,12 +1,12 @@
 {
   "hardware": "NVIDIA H100 80GB HBM3",
-  "allocation": "One Modal H100 container. Each pair ran the preceding encoder against stock, then this encoder against stock, in that one container pinned to 16 CPUs, with its own comparison output, scratch and model download directories.",
+  "allocation": "One Modal H100 container pinned to 16 CPUs. The first pair ran the previous release first; the second ran this release first. Each comparison had its own output, scratch and model download directories.",
   "pairs": [
     {
       "pair": 1,
       "preceding": {
-        "comparison": "repeat-preceding-encoder.json",
-        "commit": "3972d1f505ce628e8a576421473bd5103f11aa80",
+        "comparison": "same-host-preceding-encoder.json",
+        "commit": "3f3bfa3e2411ccd7f29689a331b4669abdab12c9",
         "stock_commit": "db5cca3f2f529557a50dc9c76d116469dfbbdb32",
         "launches": [
           "warm-up-head",
@@ -22,14 +22,14 @@
           "base-5",
           "head-5"
         ],
-        "result_sha256": "addb5628c8970062924bd62e03ad421c719bbf95a1afc4e6bf49dd91f4d418c1",
-        "stock_tokens_per_second": 3244959.4808675414,
-        "head_tokens_per_second": 267533107.98757744,
-        "gain": 82.44574687757036
+        "result_sha256": "96adbcc8903aac7b5029a70cbba3c5a4da51e14d114216f9a9b1d9d721e70752",
+        "stock_tokens_per_second": 3317898.0245735506,
+        "head_tokens_per_second": 258469187.5721618,
+        "gain": 77.90148631990667
       },
       "head": {
-        "comparison": "repeat-result.json",
-        "commit": "e20a2533aaa23a3a60c307619135dfc01567eb90",
+        "comparison": "result.json",
+        "commit": "eecc33cadd6cf7be057348615f7073d9d65fa48c",
         "stock_commit": "db5cca3f2f529557a50dc9c76d116469dfbbdb32",
         "launches": [
           "warm-up-head",
@@ -45,18 +45,18 @@
           "base-5",
           "head-5"
         ],
-        "result_sha256": "b16558abadf32ee8078474c6f1de2cc11b48eb0bebb95b4f28295d607420cd2c",
-        "stock_tokens_per_second": 2984111.3771656062,
-        "head_tokens_per_second": 262168592.48046407,
-        "gain": 87.85482823683319
+        "result_sha256": "b571dbeacb6486e465ddbef8e3dabc818d50e171b5b5c0fde0016c75fbf9c052",
+        "stock_tokens_per_second": 3227167.3889159644,
+        "head_tokens_per_second": 280554616.6959389,
+        "gain": 86.93525401239872
       },
-      "head_over_preceding": 1.0656077670967692
+      "head_over_preceding": 1.1159639965711872
     },
     {
       "pair": 2,
       "preceding": {
-        "comparison": "same-host-preceding-encoder.json",
-        "commit": "3972d1f505ce628e8a576421473bd5103f11aa80",
+        "comparison": "repeat-preceding-encoder.json",
+        "commit": "3f3bfa3e2411ccd7f29689a331b4669abdab12c9",
         "stock_commit": "db5cca3f2f529557a50dc9c76d116469dfbbdb32",
         "launches": [
           "warm-up-head",
@@ -72,14 +72,14 @@
           "base-5",
           "head-5"
         ],
-        "result_sha256": "a8ac8617584f1d15433254a4895a8dcdfca7a7ee6857e0ca6dbc465f3c2f410b",
-        "stock_tokens_per_second": 3173140.1132835927,
-        "head_tokens_per_second": 271970190.7584773,
-        "gain": 85.71011082048948
+        "result_sha256": "c5e2288166ffdd9a69ce94b3cb1854b4bdb8150a0e0c6b5b43639911d0d0d616",
+        "stock_tokens_per_second": 3191392.5295193987,
+        "head_tokens_per_second": 238555091.3714742,
+        "gain": 74.74952991990583
       },
       "head": {
-        "comparison": "result.json",
-        "commit": "e20a2533aaa23a3a60c307619135dfc01567eb90",
+        "comparison": "repeat-result.json",
+        "commit": "eecc33cadd6cf7be057348615f7073d9d65fa48c",
         "stock_commit": "db5cca3f2f529557a50dc9c76d116469dfbbdb32",
         "launches": [
           "warm-up-head",
@@ -95,12 +95,12 @@
           "base-5",
           "head-5"
         ],
-        "result_sha256": "e004e5d91c30e59ac60b5e04f4103c8b24ffe34626012da2e40d9d048509af1a",
-        "stock_tokens_per_second": 3237776.7385228635,
-        "head_tokens_per_second": 276919145.3491215,
-        "gain": 85.52756033309987
+        "result_sha256": "89a5fbc2fbb085bf64e985c66bb21653bd50ff1b9541d5c14b1e765e06a64421",
+        "stock_tokens_per_second": 3146996.606212819,
+        "head_tokens_per_second": 277396780.37507147,
+        "gain": 88.14651398969835
       },
-      "head_over_preceding": 0.9978701405745241
+      "head_over_preceding": 1.1792249942460828
     }
   ]
 }
