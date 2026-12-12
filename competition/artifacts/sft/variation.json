@@ -1,0 +1,86 @@
+{
+  "loss/before_cache/base": {
+    "count": 36,
+    "max_abs": 0.0,
+    "median_relative": 0.0,
+    "mean_relative": 0.0,
+    "max_relative": 0.0
+  },
+  "loss/before_cache/head": {
+    "count": 36,
+    "max_abs": 0.0,
+    "median_relative": 0.0,
+    "mean_relative": 0.0,
+    "max_relative": 0.0
+  },
+  "loss/before_cache/cross": {
+    "count": 108,
+    "max_abs": 0.0,
+    "median_relative": 0.0,
+    "mean_relative": 0.0,
+    "max_relative": 0.0
+  },
+  "loss/later/base": {
+    "count": 180,
+    "max_abs": 0.08722877502441406,
+    "median_relative": 0.000645482295542849,
+    "mean_relative": 0.001462404590036873,
+    "max_relative": 0.017293860439419776
+  },
+  "loss/later/head": {
+    "count": 180,
+    "max_abs": 0.052912235260009766,
+    "median_relative": 0.0007215759331784383,
+    "mean_relative": 0.001539079407575767,
+    "max_relative": 0.012059746547144458
+  },
+  "loss/later/cross": {
+    "count": 540,
+    "max_abs": 0.08446073532104492,
+    "median_relative": 0.0007474084973344195,
+    "mean_relative": 0.0015753070727139934,
+    "max_relative": 0.015776020710374723
+  },
+  "grad_norm/before_cache/base": {
+    "count": 36,
+    "max_abs": 0.02581310272216797,
+    "median_relative": 0.0001718197363720717,
+    "mean_relative": 0.00028838231734287946,
+    "max_relative": 0.0019016059602247712
+  },
+  "grad_norm/before_cache/head": {
+    "count": 36,
+    "max_abs": 0.020150184631347656,
+    "median_relative": 0.0001549472296019844,
+    "mean_relative": 0.00032007734380780324,
+    "max_relative": 0.0020349444329380156
+  },
+  "grad_norm/before_cache/cross": {
+    "count": 108,
+    "max_abs": 0.023962020874023438,
+    "median_relative": 0.00011706853523446605,
+    "mean_relative": 0.00026259318389131806,
+    "max_relative": 0.001803719036325106
+  },
+  "grad_norm/later/base": {
+    "count": 180,
+    "max_abs": 5.460248947143555,
+    "median_relative": 0.008611301240320827,
+    "mean_relative": 0.02290379598121085,
+    "max_relative": 0.19642823264007428
+  },
+  "grad_norm/later/head": {
+    "count": 180,
+    "max_abs": 17.256980895996094,
+    "median_relative": 0.011061080676697456,
+    "mean_relative": 0.03485880388953223,
+    "max_relative": 0.6573371519740542
+  },
+  "grad_norm/later/cross": {
+    "count": 540,
+    "max_abs": 20.756038665771484,
+    "median_relative": 0.011220583793777106,
+    "mean_relative": 0.030434798259127597,
+    "max_relative": 0.8470700453645938
+  }
+}

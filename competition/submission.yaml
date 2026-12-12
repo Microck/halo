@@ -31,10 +31,10 @@ track: "opt-gpt-oss"
 partner_tracks: ["modal"]
 
 # One line naming what you did, for example "Fused MoE router removes two host syncs per layer".
-title: "Native o200k Harmony tokenization on 16 CPUs"
+title: "Reuse frozen expert projections in GPT-OSS LoRA and accelerate Harmony tokenization"
 
 # What you changed, where, and why it is better. Anyone can read it once you push this file to your public fork.
-description: "Build byte-pair merge tables from the supplied tokenizer and encode packed text directly into Arrow arrays."
+description: "Save frozen expert products within the available memory budget so backward can skip those products during layer replay. Separately, encode packed Harmony text directly into Arrow arrays."
 
 # The commit of whitecircle/halo's competition branch that your work starts from: 40 lowercase hex
 # characters. It has to be a Halo commit, not one of your own. setup.sh fills it in. Everything between it
@@ -54,11 +54,185 @@ base_commit: "db5cca3f2f529557a50dc9c76d116469dfbbdb32"
 # With a reference row, this is its `compare.py measure` command at one point, or the trainer's launch line of
 # an rl or weight-sync row (README, "Measuring an optimization").
 run:
-  command: "python scripts/benchmarks/reference/compare.py measure gpt-oss-20b-tokenization-cpu16"
-  config: "scripts/benchmarks/reference/configs/preparation-fineweb-edu.yaml"        # path of the configuration it uses, if any
-  gpus: 1           # GPUs it needs, 1 to 8, on one node
-  hardware: ""
-  minutes: 2.4
+  command: |-
+    python - <<'PYTHON'
+    import os
+    os.environ["HALO_DATASET_NUM_PROC"] = str(min(4, len(os.sched_getaffinity(0)), int(os.environ.get("HALO_DATASET_NUM_PROC", "4"))))
+
+    import itertools
+    import json
+    import tempfile
+    import time
+    from pathlib import Path
+
+    import halo
+
+    # isort: split
+
+    import numpy as np
+    import torch
+    import yaml
+    from datasets import Dataset, load_dataset
+    from huggingface_hub import snapshot_download
+    from peft import LoraConfig, get_peft_model
+    from transformers import AutoConfig, AutoModelForCausalLM
+    from transformers.models.gpt_oss.modeling_gpt_oss import GptOssDecoderLayer
+
+    from halo.distributed.expert_parallel.config import EPConfig
+    from halo.distributed.expert_parallel.families.gpt_oss import EPGptOssMoELayer
+    from halo.distributed.expert_parallel.parallelize import apply_ep_layers
+    from halo.kernels import grouped_mm
+    from halo.model_loading.liger.dispatch import apply_liger_kernel
+    from halo.models.attention.gpt_oss_sinks import SinksPolicy, apply_sinks_policy
+    from halo.models.gradient_checkpointing import install_recompute_scopes, scoped_checkpoint_func
+    from scripts.benchmarks.reference import canonical, data, recording, rows
+
+    CONFIG = {'base_commit': 'db5cca3f2f529557a50dc9c76d116469dfbbdb32', 'recipe': 'gpt-oss-20b-sft-par-ep1', 'model': 'unsloth/gpt-oss-20b-BF16', 'revision': 'cc89b3e7fd423253264883a80a4fa5abc619649f', 'attention': 'flash_attention_2', 'lora': {'task_type': 'CAUSAL_LM', 'target_modules': ['q_proj', 'k_proj', 'v_proj', 'o_proj'], 'r': 16, 'lora_alpha': 32, 'bias': 'none', 'lora_dropout': 0.0}, 'dataset': 'HuggingFaceH4/ultrachat_200k', 'split': 'train_sft', 'dataset_revision': '8049631c405ae6576f93f445c6b8166f76f5505a', 'source_rows': 2048, 'seed': 42, 'learning_rate': 1e-05, 'steps': 6, 'warmup': 2, 'lengths': [4096, 1024, 2048, 8192, 16384, 32768], 'sides': ['base', 'head', 'head', 'base', 'base', 'head']}
+    GIB = 2**30
+
+
+    def prepare(out, row):
+        """Render the pinned conversations once and use the kit's row joiner at each length."""
+        path = snapshot_download(
+            CONFIG["model"],
+            revision=CONFIG["revision"],
+            allow_patterns=[*canonical.TOKENIZER_FILES, "*.safetensors"],
+            max_workers=min(4, int(os.environ["HALO_DATASET_NUM_PROC"])),
+        )
+        render = yaml.safe_load(Path(row["config"]).read_text())
+        config = canonical.build_preprocessing_config(render, path, max(CONFIG["lengths"]))
+        tokenizer = canonical.load_tokenizer(config)
+        stream = load_dataset(
+            CONFIG["dataset"], split=CONFIG["split"], revision=CONFIG["dataset_revision"], streaming=True
+        )
+        source = Dataset.from_list(list(itertools.islice(stream, CONFIG["source_rows"])))
+        assert len(source) == CONFIG["source_rows"]
+        with tempfile.TemporaryDirectory() as scratch:
+            conversations = list(data.TokenizedConversations(source, tokenizer, config, Path(scratch) / "bake"))
+        if not conversations:
+            raise ValueError("The pinned source yielded no trainable conversations")
+        for seq in CONFIG["lengths"]:
+            count = CONFIG["steps"] * rows.resolve_largest_batch(row, seq)
+            # Cycle only at a conversation boundary if a large batch exhausts the fixed source.
+            packed = data.join_conversations(itertools.cycle(conversations), seq, count)
+            np.save(out / f"{seq}.npy", np.stack([[r["input_ids"], r["labels"]] for r in packed]))
+        (out / "snapshot.txt").write_text(path)
+
+
+    def network(path, config):
+        torch.manual_seed(CONFIG["seed"])
+        applied = apply_liger_kernel(config, {"fused_linear_cross_entropy": True}, needs_ep_layers=True)
+        assert applied and applied["fused_linear_cross_entropy"]
+        attention = CONFIG["attention"]
+        model = AutoModelForCausalLM.from_pretrained(
+            path, config=config, dtype=torch.bfloat16, device_map={"": 0}, attn_implementation=attention
+        )
+        apply_sinks_policy(model, config, policy=SinksPolicy.NEUTRALIZED, attn_implementation=attention)
+        ep = EPConfig(1, stage_world_size=1, nvlink_domain_size=1, experts_fsdp_managed=False)
+        model = apply_ep_layers(model, ep)
+        model = get_peft_model(model, LoraConfig(**CONFIG["lora"]))
+        model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": True})
+        model.enable_input_require_grads()
+        install_recompute_scopes(model)
+        model.train()
+        layers = [m for m in model.modules() if isinstance(m, GptOssDecoderLayer)]
+        assert len(layers) == config.num_hidden_layers
+        assert all(
+            layer.gradient_checkpointing and isinstance(layer.mlp, EPGptOssMoELayer) and layer.mlp._use_grouped_mm
+            for layer in layers
+        )
+        return model, [(layer, layer._gradient_checkpointing_func) for layer in layers]
+
+
+    def measure(model, initial, layers, corpus, batch, steps, side):
+        torch.manual_seed(CONFIG["seed"])
+        params = []
+        with torch.no_grad():
+            for param, value in initial:
+                param.copy_(value)
+                param.grad = None
+                params.append(param)
+        for layer, stock in layers:
+            layer._gradient_checkpointing_func = stock
+        opt = torch.optim.AdamW(params, lr=CONFIG["learning_rate"], weight_decay=0, fused=True)
+        torch.cuda.empty_cache()
+        samples = []
+        policy = None
+        budget = 0
+        for i in range(steps):
+            ids, labels = torch.from_numpy(corpus[i * batch : (i + 1) * batch]).long().unbind(dim=1)
+            batch_hash = recording.batch_digest({"input_ids": ids, "labels": labels})
+            ids, labels = ids.cuda(), labels.cuda()
+            torch.cuda.synchronize()
+            torch.cuda.reset_peak_memory_stats()
+            start = time.perf_counter()
+            opt.zero_grad(set_to_none=True)
+            with torch.autocast("cuda", dtype=torch.bfloat16):
+                loss = model(input_ids=ids, labels=labels, use_cache=False).loss
+            cached = budget - policy.available_bytes if policy else 0
+            loss.backward()
+            norm = torch.nn.utils.clip_grad_norm_(params, 1.0)
+            opt.step()
+            torch.cuda.synchronize()
+            elapsed = time.perf_counter() - start
+            peak = torch.cuda.max_memory_allocated()
+            assert torch.isfinite(loss) and torch.isfinite(norm) and norm > 0
+            assert policy is None or policy.available_bytes == budget
+            samples.append(
+                {
+                    "seconds": elapsed,
+                    "loss": loss.item(),
+                    "grad_norm": norm.item(),
+                    "digest": batch_hash,
+                    "peak_bytes": peak,
+                    "cached_bytes": cached,
+                }
+            )
+            if i == 0 and side == "head":
+                # Adapt to this shape's uncached peak. Leave 4 GiB plus 20% of the remaining slack for workspace.
+                free, _ = torch.cuda.mem_get_info()
+                budget = max(0, int(0.8 * (free + torch.cuda.memory_reserved() - peak - 4 * GIB)))
+                policy = grouped_mm.FrozenExpertCheckpoint(budget)
+                for layer, _ in layers:
+                    layer._gradient_checkpointing_func = scoped_checkpoint_func(policy)
+        timed = samples[CONFIG["warmup"] :]
+        rate = len(timed) * batch * corpus.shape[2] / sum(x["seconds"] for x in timed) if timed else None
+        return {"samples": samples, "tokens_per_second": rate, "budget": budget}
+
+
+    def run(out):
+        assert Path(halo.__file__).resolve().parent == (Path.cwd() / "halo").resolve()
+        assert torch.cuda.device_count() == 1 and torch.cuda.get_device_capability() == (9, 0)
+        row = rows.load_rows()[CONFIG["recipe"]]
+        assert (row["model"]["id"], row["model"]["revision"]) == (CONFIG["model"], CONFIG["revision"])
+        assert (row["dataset"]["id"], row["dataset"]["split"], row["dataset"]["revision"]) == (
+            CONFIG["dataset"],
+            CONFIG["split"],
+            CONFIG["dataset_revision"],
+        )
+        prepare(out, row)
+        path = (out / "snapshot.txt").read_text()
+        config = AutoConfig.from_pretrained(path, output_router_logits=False, use_cache=False)
+        model, layers = network(path, config)
+        trainable = [(name, p) for name, p in model.named_parameters() if p.requires_grad]
+        assert len(trainable) == 8 * model.config.num_hidden_layers and all("lora_" in n for n, _ in trainable)
+        initial = [(p, p.detach().clone()) for _, p in trainable]
+        side = "head" if hasattr(grouped_mm, "FrozenExpertCheckpoint") else "base"
+        initial_digest = recording.digest(trainable)
+        corpus = np.load(out / "4096.npy")
+        trial = measure(model, initial, layers, corpus, 1, CONFIG["steps"], side)
+        updated = recording.digest(trainable)
+        assert updated != initial_digest
+        print(json.dumps(dict(side=side, seq=4096, batch=1, initial=initial_digest, updated=updated, **trial), allow_nan=False))
+
+
+    with tempfile.TemporaryDirectory() as work:
+        run(Path(work))
+    PYTHON
+  config: "scripts/benchmarks/gpt-oss-lora/workload.json"
+  gpus: 1
+  hardware: "H100"
+  minutes: 3.5
 
 # ------------------------------------------------------------------------------------------------------------
 # 3. What you measured                                                                          (every track)
@@ -68,24 +242,61 @@ run:
 # and the same data. With a reference row, python scripts/benchmarks/reference/compare.py run measures both,
 # and compare.py report prints the block for this section (README, "Measuring an optimization").
 result:
-  metric: text-tokens per second over the whole pinned text sample, on 16 pinned CPUs
-  unit: text-tokens/s
-  repeats: 5
-  seed: null
-  baseline: 4522811.5
-  value: 433352365.0
-  conditions: 'reference row gpt-oss-20b-tokenization-cpu16 (scripts/benchmarks/reference/rows.yaml), CPU only, 16 map workers
-    on CPUs 0-15, a cold run of the whole sample per launch, one discarded warm-up launch per side, 5 interleaved repeats
-    per side, base db5cca3f2f529557a50dc9c76d116469dfbbdb32, gain 95.8148 (+9481.48%): the geometric mean of the speedups
-    of the 1 points both sides fit, a point within noise counted as 1.0 (none). Not measured: none. Checks passed on every
-    repeat: inputs, batch_digests, cold_launches, whole_launch. Seconds from launch to exit, the median base/head and the
-    head''s warm-up launch: whole sample 38.7/16.4, 16.7. Seconds the head''s median saves in the clock and from launch to
-    exit: whole sample 22.0/22.3. The head''s warm-up launch in the clock over its measured median: whole sample 1.04. CPU
-    seconds in the clock per pinned CPU and second, the median base/head: whole sample 0.71/0.82 by process tree, -/- by cgroup.'
+  metric: "Geometric mean training tokens per second on one H100, with gains inside the kit noise margin counted as 1"
+  unit: "tokens/s"
+  repeats: 3
+  seed: 42
+  baseline: 8320.041624630627
+  value: 8667.252621161495
+  conditions: >-
+    Custom single-GPU attention LoRA on unsloth/gpt-oss-20b-BF16. The workload file pins model and data.
+    One H100 PCIe 81,559 MiB, Intel Xeon Platinum 8352Y, 16 pinned CPUs, Hopper 1.3.0.
+    Render the first 2,048 UltraChat train_sft conversations once with completion labels using the EP1 recipe.
+    BF16, FA2 with neutralized sinks, Liger fused CE, q/k/v/o rank 16 alpha 32, no dropout, fused AdamW at 1e-5,
+    clip norm 1. Reset adapters, optimizer and seed for each label. Six updates, first uncached, time updates 3 to 6.
+    One model load per launch, order base/head/head/base/base/head. Stock batch search uses two updates per probe
+    and at most six probes per length, up to batch 32. Report all labels on both sides at the same batch.
+    The raw medians below give 1.051807x before noise and 1.041732x after noise. Count 1024x1, 2048x1, 8192x12,
+    16384x6 and 32768x3 as 1. Peak allocated memory 72.229 GiB on each side.
+    The command times 4096x1 in the current checkout. Its cold duration estimate comes from the first observed
+    baseline point at 209 s. The first pair was visible after 853 s. The complete six-launch sweep took 2823.39 s.
   points:
-  - label: whole sample
-    baseline: 4522811.5
-    value: 433352365.0
+    - label: "seq 1024, batch 1 (batch1)"
+      baseline: 4105.319144248807
+      value: 4340.977605897427
+    - label: "seq 1024, batch 32 (max)"
+      baseline: 11582.896912234995
+      value: 12205.428925003545
+    - label: "seq 2048, batch 1 (batch1)"
+      baseline: 7893.665602387513
+      value: 8346.399969576136
+    - label: "seq 2048, batch 32 (max)"
+      baseline: 11120.808317327048
+      value: 11281.91691723076
+    - label: "seq 4096, batch 1 (batch1)"
+      baseline: 9749.914920323614
+      value: 11335.878567874324
+    - label: "seq 4096, batch 16 (max)"
+      baseline: 10593.734373937172
+      value: 10722.463617344212
+    - label: "seq 8192, batch 1 (batch1)"
+      baseline: 9524.67360535331
+      value: 10806.459227258521
+    - label: "seq 8192, batch 12 (max)"
+      baseline: 9611.34535102092
+      value: 9621.258284573045
+    - label: "seq 16384, batch 1 (batch1)"
+      baseline: 8229.490498368707
+      value: 9116.483651666682
+    - label: "seq 16384, batch 6 (max)"
+      baseline: 8223.520140904497
+      value: 8246.249584618972
+    - label: "seq 32768, batch 1 (batch1)"
+      baseline: 6402.851918095683
+      value: 6614.163774870624
+    - label: "seq 32768, batch 3 (max)"
+      baseline: 6433.368631074609
+      value: 6434.174229521992
 
 # ------------------------------------------------------------------------------------------------------------
 # 4. Optimization tracks                                                                         (opt-* only)
@@ -95,12 +306,12 @@ optimization:
   # A reference row gives it (README, "Measuring an optimization").
   # You are compared with submissions of the same category. Mistral Small 4 and Nemotron have no online RL in Halo
   # yet: for them async-rl means offline RL (offline GRPO) and weight-sync means weight loading only.
-  category: "tokenization"
+  category: "sft-step-time"
   # We recommend FineWeb to test on. Name the dataset and subset you measured on, and if it is not FineWeb,
   # explain why in `dataset_reason`.
-  dataset: "HuggingFaceFW/fineweb-edu"
-  subset: "sample-10BT"
-  dataset_reason: ""
+  dataset: "HuggingFaceH4/ultrachat_200k"
+  subset: "train_sft"
+  dataset_reason: "The GPT-OSS SFT recipe uses UltraChat for real assistant completion masks. The separate CPU tokenization measurement uses FineWeb-Edu sample-10BT."
   post: ""          # Optional: address of your post on X (https://x.com/<you>/status/<number>) about your
                     # optimization, with a link to your writeup. Recommended for your final submission.
 
@@ -162,10 +373,23 @@ writeup: "https://huggingface.co/spaces/Microck/gpt-oss-harmony-tokenization"   
                     # reproduce, third-party materials, your team lead (Team lead: @your-github-handle), and
                     # a "Platforms used" section.
 artifacts: ["competition/artifacts/"]
-agents: [{name: "Codex", model: "GPT-6.2 Astra"}, {name: "Claude Code", model: "Claude Opus 5.5"}]
-notes: "Measured implementation 56e4c8f508b21b289bdf5886d8676675f1b702bb. The release adds one line in halo/data/preprocessed/parquet_text.py (bbfbb79c): the pool that reads the other Parquet columns uses min(2, map workers) threads instead of 2, so a row with one map worker runs one helper. The prebuilt library halo/data/preprocessed/harmony-cpu-x86_64.so (sha256 3fe09888fea9445867656ccab191c789e774262ad4acaf523fd5c76f930cf874) is the same file in both commits and is built by sh scripts/build-harmony-cpu.sh with gcc-11 11.4.0 and binutils 2.38 for generic x86-64; if it cannot load, the same sources compile at load time."
-limitations: "Packed raw text only. Other tokenizer layouts use Hugging Face. The measurement covers tokenization on the 16-CPU row, including tokenizer construction, the Parquet read, encoding and the row filter; training throughput was not measured. The stock-relative ratio moves with the host, so both pairs compare the previous release and this one against stock in the same container: the previous release (9c551417) measured 80.006x and 82.196x there, and this release 95.815x and 97.551x."
+agents: [{name: "Codex", model: "GPT-6.2 Astra"}, {name: "Claude Code", model: "Claude Opus 5.5"}, {name: "Codex", model: "GPT-6.3 Astra"}]
+notes: "First-step losses match across launches. All batch digests and the three kit loss checks pass at every label. The largest mean-loss difference on updates 2 to 6 was 0.2624%. The six launch records, the result, the loss verdict, the point checks, the hardware and the session log are under competition/artifacts/sft. The step comparison used the pinned base and that base with the checkpoint change. The 95.815x tokenization result was measured separately on Modal. Measured implementation 56e4c8f508b21b289bdf5886d8676675f1b702bb. The release adds one line in halo/data/preprocessed/parquet_text.py (bbfbb79c): the pool that reads the other Parquet columns uses min(2, map workers) threads instead of 2, so a row with one map worker runs one helper. The prebuilt library halo/data/preprocessed/harmony-cpu-x86_64.so (sha256 3fe09888fea9445867656ccab191c789e774262ad4acaf523fd5c76f930cf874) is the same file in both commits and is built by sh scripts/build-harmony-cpu.sh with gcc-11 11.4.0 and binutils 2.38 for generic x86-64; if it cannot load, the same sources compile at load time."
+limitations: "Single-GPU attention LoRA with frozen expert banks and stable routing. The standard recipes keep the original checkpoint policy. Memory rises at smaller shapes, including 44.66 to 68.56 GiB at 16k batch 1. The three largest-batch labels at 8k and above cached nothing. Final adapter hashes differ even among stock repeats. At 2048x1 update 6 one optimized pre-clip norm was 34.88 while the other five were 14.13 to 17.82. The loss tests passed. No bitwise gradient or end-to-end combined speedup claim. The step comparison ran on one Brev H100 PCIe host against stock plus the step change; this combined tree was not timed on a GPU, and the step change and the tokenizer touch disjoint files. For both sides, sweep.py set OMP, MKL, OpenBLAS, Rayon, NumExpr, Inductor and Halo torch thread counts to 1 and TOKENIZERS_PARALLELISM to false in its child launches; run.command sets none of these and keeps only the sweep's limit of at most four dataset map workers, which the preparation step reads. run.minutes is estimated from the sweep's first cold 4096x1 point at 209 s, not from a timed run of the command. The native encoder covers packed raw text only. The tokenization stock-relative ratio moves with the host, so both tokenization pairs compared the previous tokenizer release and the measured tokenizer commit against stock in one container: the previous release (9c551417) measured 80.006x and 82.196x there, and the measured commit 95.815x and 97.551x."
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.
 # Every value under `extra` is a quoted string.
-extra: {model: "openai/gpt-oss-20b", reference_row: "gpt-oss-20b-tokenization-cpu16", measured_commit: "56e4c8f508b21b289bdf5886d8676675f1b702bb", gain: "95.815x"}
+extra:
+  model: "unsloth/gpt-oss-20b-BF16"
+  gain: "1.041732x"
+  cpu_reference_row: "gpt-oss-20b-tokenization-cpu16"
+  cpu_measured_commit: "56e4c8f508b21b289bdf5886d8676675f1b702bb"
+  cpu_gain: "95.815x"
+  cpu_command: "python scripts/benchmarks/reference/compare.py measure gpt-oss-20b-tokenization-cpu16"
+  cpu_repeats: "5"
+  cpu_baseline: "4522811.5"
+  cpu_value: "433352365.0"
+  cpu_unit: "text-tokens/s"
+  cpu_config: "scripts/benchmarks/reference/configs/preparation-fineweb-edu.yaml"
+  cpu_threads: "16"
+  cpu_result: "competition/artifacts/result.json"

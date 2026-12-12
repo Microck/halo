@@ -1,0 +1,25 @@
+{
+  "base_commit": "db5cca3f2f529557a50dc9c76d116469dfbbdb32",
+  "recipe": "gpt-oss-20b-sft-par-ep1",
+  "model": "unsloth/gpt-oss-20b-BF16",
+  "revision": "cc89b3e7fd423253264883a80a4fa5abc619649f",
+  "attention": "flash_attention_2",
+  "lora": {
+    "task_type": "CAUSAL_LM",
+    "target_modules": ["q_proj", "k_proj", "v_proj", "o_proj"],
+    "r": 16,
+    "lora_alpha": 32,
+    "bias": "none",
+    "lora_dropout": 0.0
+  },
+  "dataset": "HuggingFaceH4/ultrachat_200k",
+  "split": "train_sft",
+  "dataset_revision": "8049631c405ae6576f93f445c6b8166f76f5505a",
+  "source_rows": 2048,
+  "seed": 42,
+  "learning_rate": 0.00001,
+  "steps": 6,
+  "warmup": 2,
+  "lengths": [4096, 1024, 2048, 8192, 16384, 32768],
+  "sides": ["base", "head", "head", "base", "base", "head"]
+}

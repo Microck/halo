@@ -1,0 +1,296 @@
+{
+  "points": [
+    {
+      "seq": 4096,
+      "batch": 1,
+      "kind": "batch1",
+      "checks": {
+        "batch_digests": true,
+        "step1_loss": true,
+        "loss_band": true,
+        "loss_mean": true
+      },
+      "update_digests_equal": false,
+      "median_tps": {
+        "base": 9749.914920323614,
+        "head": 11335.878567874324
+      },
+      "raw_gain": 1.1626643576391402,
+      "noise": 0.024957283911338935,
+      "gain": 1.1626643576391402,
+      "cached_bytes": 6794772480
+    },
+    {
+      "seq": 4096,
+      "batch": 16,
+      "kind": "max",
+      "checks": {
+        "batch_digests": true,
+        "step1_loss": true,
+        "loss_band": true,
+        "loss_mean": true
+      },
+      "update_digests_equal": false,
+      "median_tps": {
+        "base": 10593.734373937172,
+        "head": 10722.463617344212
+      },
+      "raw_gain": 1.0121514509296874,
+      "noise": 0.01,
+      "gain": 1.0121514509296874,
+      "cached_bytes": 10569646080
+    },
+    {
+      "seq": 1024,
+      "batch": 1,
+      "kind": "batch1",
+      "checks": {
+        "batch_digests": true,
+        "step1_loss": true,
+        "loss_band": true,
+        "loss_mean": true
+      },
+      "update_digests_equal": false,
+      "median_tps": {
+        "base": 4105.319144248807,
+        "head": 4340.977605897427
+      },
+      "raw_gain": 1.0574032014000072,
+      "noise": 0.25324350233557424,
+      "gain": 1.0,
+      "cached_bytes": 1698693120
+    },
+    {
+      "seq": 1024,
+      "batch": 32,
+      "kind": "max",
+      "checks": {
+        "batch_digests": true,
+        "step1_loss": true,
+        "loss_band": true,
+        "loss_mean": true
+      },
+      "update_digests_equal": false,
+      "median_tps": {
+        "base": 11582.896912234995,
+        "head": 12205.428925003545
+      },
+      "raw_gain": 1.0537457958475802,
+      "noise": 0.01,
+      "gain": 1.0537457958475802,
+      "cached_bytes": 20384317440
+    },
+    {
+      "seq": 2048,
+      "batch": 1,
+      "kind": "batch1",
+      "checks": {
+        "batch_digests": true,
+        "step1_loss": true,
+        "loss_band": true,
+        "loss_mean": true
+      },
+      "update_digests_equal": false,
+      "median_tps": {
+        "base": 7893.665602387513,
+        "head": 8346.399969576136
+      },
+      "raw_gain": 1.0573541355807736,
+      "noise": 0.07968902537142553,
+      "gain": 1.0,
+      "cached_bytes": 3397386240
+    },
+    {
+      "seq": 2048,
+      "batch": 32,
+      "kind": "max",
+      "checks": {
+        "batch_digests": true,
+        "step1_loss": true,
+        "loss_band": true,
+        "loss_mean": true
+      },
+      "update_digests_equal": false,
+      "median_tps": {
+        "base": 11120.808317327048,
+        "head": 11281.91691723076
+      },
+      "raw_gain": 1.014487130369174,
+      "noise": 0.01,
+      "gain": 1.014487130369174,
+      "cached_bytes": 10569646080
+    },
+    {
+      "seq": 8192,
+      "batch": 1,
+      "kind": "batch1",
+      "checks": {
+        "batch_digests": true,
+        "step1_loss": true,
+        "loss_band": true,
+        "loss_mean": true
+      },
+      "update_digests_equal": false,
+      "median_tps": {
+        "base": 9524.67360535331,
+        "head": 10806.459227258521
+      },
+      "raw_gain": 1.1345752804783555,
+      "noise": 0.01,
+      "gain": 1.1345752804783555,
+      "cached_bytes": 13589544960
+    },
+    {
+      "seq": 8192,
+      "batch": 12,
+      "kind": "max",
+      "checks": {
+        "batch_digests": true,
+        "step1_loss": true,
+        "loss_band": true,
+        "loss_mean": true
+      },
+      "update_digests_equal": false,
+      "median_tps": {
+        "base": 9611.34535102092,
+        "head": 9621.258284573045
+      },
+      "raw_gain": 1.0010313783544436,
+      "noise": 0.01,
+      "gain": 1.0,
+      "cached_bytes": 0
+    },
+    {
+      "seq": 16384,
+      "batch": 1,
+      "kind": "batch1",
+      "checks": {
+        "batch_digests": true,
+        "step1_loss": true,
+        "loss_band": true,
+        "loss_mean": true
+      },
+      "update_digests_equal": false,
+      "median_tps": {
+        "base": 8229.490498368707,
+        "head": 9116.483651666682
+      },
+      "raw_gain": 1.1077822683523117,
+      "noise": 0.01,
+      "gain": 1.1077822683523117,
+      "cached_bytes": 25669140480
+    },
+    {
+      "seq": 16384,
+      "batch": 6,
+      "kind": "max",
+      "checks": {
+        "batch_digests": true,
+        "step1_loss": true,
+        "loss_band": true,
+        "loss_mean": true
+      },
+      "update_digests_equal": false,
+      "median_tps": {
+        "base": 8223.520140904497,
+        "head": 8246.249584618972
+      },
+      "raw_gain": 1.002763955498986,
+      "noise": 0.01,
+      "gain": 1.0,
+      "cached_bytes": 0
+    },
+    {
+      "seq": 32768,
+      "batch": 1,
+      "kind": "batch1",
+      "checks": {
+        "batch_digests": true,
+        "step1_loss": true,
+        "loss_band": true,
+        "loss_mean": true
+      },
+      "update_digests_equal": false,
+      "median_tps": {
+        "base": 6402.851918095683,
+        "head": 6614.163774870624
+      },
+      "raw_gain": 1.0330027711835306,
+      "noise": 0.01,
+      "gain": 1.0330027711835306,
+      "cached_bytes": 20384317440
+    },
+    {
+      "seq": 32768,
+      "batch": 3,
+      "kind": "max",
+      "checks": {
+        "batch_digests": true,
+        "step1_loss": true,
+        "loss_band": true,
+        "loss_mean": true
+      },
+      "update_digests_equal": false,
+      "median_tps": {
+        "base": 6433.368631074609,
+        "head": 6434.174229521992
+      },
+      "raw_gain": 1.0001252218695338,
+      "noise": 0.01,
+      "gain": 1.0,
+      "cached_bytes": 0
+    }
+  ],
+  "checks_pass": true,
+  "raw_geomean": 1.0518071340547182,
+  "geomean": 1.0417318821462367,
+  "config": {
+    "base_commit": "db5cca3f2f529557a50dc9c76d116469dfbbdb32",
+    "recipe": "gpt-oss-20b-sft-par-ep1",
+    "model": "unsloth/gpt-oss-20b-BF16",
+    "revision": "cc89b3e7fd423253264883a80a4fa5abc619649f",
+    "attention": "flash_attention_2",
+    "lora": {
+      "task_type": "CAUSAL_LM",
+      "target_modules": [
+        "q_proj",
+        "k_proj",
+        "v_proj",
+        "o_proj"
+      ],
+      "r": 16,
+      "lora_alpha": 32,
+      "bias": "none",
+      "lora_dropout": 0.0
+    },
+    "dataset": "HuggingFaceH4/ultrachat_200k",
+    "split": "train_sft",
+    "dataset_revision": "8049631c405ae6576f93f445c6b8166f76f5505a",
+    "source_rows": 2048,
+    "seed": 42,
+    "learning_rate": 1e-05,
+    "steps": 6,
+    "warmup": 2,
+    "lengths": [
+      4096,
+      1024,
+      2048,
+      8192,
+      16384,
+      32768
+    ],
+    "sides": [
+      "base",
+      "head",
+      "head",
+      "base",
+      "base",
+      "head"
+    ]
+  },
+  "kernel_sha256": {
+    "base": "ae60c3084be51be828aae030673aa6f74ecb8493e7cffa322737c82ef3668063",
+    "head": "96821256f73a7c4529033787a11058ed90673105f495ae77cdb17d08673bb4db"
+  },
+  "wall_seconds": 2823.386415502
+}
