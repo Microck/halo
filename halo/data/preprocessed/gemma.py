@@ -17,9 +17,15 @@ import pyarrow as pa
 from datasets import Dataset
 from datasets.fingerprint import Hasher
 
+from halo.data.pipeline.coordinated_map import dataset_num_proc_override
 from halo.data.preprocessed.native_cpu import load_cpu_extension
 
 _SOURCES = ("gemma-json.c", "gemma-model.c", "gemma-native.c", "parquet-text.c")
+
+
+def _workers(config):
+    requested = max(1, config.num_proc or 1)
+    return min(requested, dataset_num_proc_override() or requested)
 
 
 def _compile_library(compiler):
@@ -132,12 +138,12 @@ class PackedGemma:
         # Tokenizer construction and Parquet decoding are independent: the
         # table build runs in the background until the first model consumer.
         pool = ThreadPoolExecutor(max_workers=1)
-        model = pool.submit(_read_model, path, settings, config.eos_token)
+        model = pool.submit(_read_model, path, settings, config.eos_token, _workers(config))
         pool.shutdown(wait=False)
         return cls(path, model, load_hf)
 
 
-def _read_model(path, settings, configured_eos):
+def _read_model(path, settings, configured_eos, workers):
     state = (path / "tokenizer.json").read_bytes()
     reader = _load_library()
     if reader is None or len(state) > np.iinfo(np.int32).max:
@@ -148,7 +154,10 @@ def _read_model(path, settings, configured_eos):
     vocab = re.search(rb'"vocab"\s*:\s*\{', state)
     if vocab is None:
         return None
-    merges = re.compile(rb'"merges"\s*:\s*\[').search(state, vocab.end())
+    at = state.find(b'"merges"', vocab.end())
+    if at < 0:
+        return None
+    merges = re.compile(rb'"merges"\s*:\s*\[').search(state, at)
     if merges is None:
         return None
     vocab_start, merge_start = vocab.end() - 1, merges.end() - 1
@@ -227,7 +236,7 @@ def _read_model(path, settings, configured_eos):
         parts // 2,
         ids.ctypes.data,
         len(ids),
-        min(16, len(os.sched_getaffinity(0))),
+        min(workers, len(os.sched_getaffinity(0))),
     )
     if not address:
         return None
@@ -293,7 +302,7 @@ def try_gemma(dataset, tokenizer, config):
         ids = pa.ListArray.from_arrays(ends, pa.array(output[:count]))
         return ids, boundaries[:-1][starts[1:] == starts[:-1]]
 
-    workers = max(1, config.num_proc or 1)
+    workers = _workers(config)
     target = max(1, min(64 * 1024 * 1024, column.nbytes // (4 * workers)))
     chunks = []
     for chunk in column.chunks:

@@ -10,27 +10,25 @@ typedef struct {
 
 /* One vocabulary symbol keyed by its length and two overlapping words that
  * together cover every byte of a symbol up to 16 bytes (see span_words).
- * Longer symbols also compare their bytes. `verified` records that the
- * ranked BPE loop has encoded exactly these bytes as this single ID. */
+ * Longer symbols also compare their bytes. */
 typedef struct {
   uint64_t first, last;
   uint32_t id;
   uint16_t length;
-  _Atomic uint8_t verified;
   uint8_t used;
-  uint64_t unused;
+  uint64_t padding; /* Keep probes at a 32-byte stride. */
 } PieceEntry;
 
-/* A multi-token BPE result shared by every worker of one model. `meta` is
- * zero while the slot is empty, MULTI_BUSY while one worker writes it, and
+/* A BPE result shared by every worker of one model. `meta` is
+ * zero while the slot is empty, SPAN_BUSY while one worker writes it, and
  * otherwise length << 8 | count, published after the other fields. */
 typedef struct {
   uint64_t first, last;
   _Atomic uint32_t meta;
   int ids[3];
-} MultiEntry;
-#define MULTI_BUSY UINT32_MAX
-#define MULTI_PROBES 8
+} SpanEntry;
+#define SPAN_BUSY UINT32_MAX
+#define SPAN_PROBES 8
 
 typedef struct {
   char *symbols;
@@ -39,9 +37,9 @@ typedef struct {
   /* Merge pairs packed as (rank + 1) << 40 | left << 20 | right, so a probe
    * compares one word. IDs must therefore stay below 2^20. */
   uint64_t *pairs;
-  unsigned piece_mask, pair_mask, multi_mask;
+  unsigned piece_mask, pair_mask, span_mask;
   Merge *merges;
-  MultiEntry *multi;
+  SpanEntry *span;
   unsigned char boundary[256][256], *special;
   int space_after_letter, ascii[128], bytes[256], ascii_pair[128][128], longest_special;
   /* Distinguishes this model from every earlier one in the process, so a

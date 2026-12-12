@@ -11,9 +11,9 @@ static unsigned capacity_mask(int count) {
     n *= 2;
   return n - 1;
 }
-/* Shared multi-token results: sized for every distinct piece of a large
+/* Shared span results: sized for every distinct piece of a large
  * corpus at a low load factor. Untouched slots are never paged in. */
-#define MULTI_SLOTS (1u << 21)
+#define SPAN_SLOTS (1u << 21)
 void release_model(GemmaModel *model) {
   if (!model)
     return;
@@ -22,7 +22,7 @@ void release_model(GemmaModel *model) {
   free(model->pieces);
   free(model->pairs);
   free(model->merges);
-  free(model->multi);
+  free(model->span);
   free(model->special);
   free(model);
 }
@@ -52,15 +52,15 @@ static int build(GemmaModel *storage, const unsigned char *vocab, const int *end
     return -1;
   storage->piece_mask = capacity_mask(nv);
   storage->pair_mask = capacity_mask(nm);
-  storage->multi_mask = MULTI_SLOTS - 1;
+  storage->span_mask = SPAN_SLOTS - 1;
   storage->pieces = calloc((size_t)storage->piece_mask + 1, sizeof(*storage->pieces));
   storage->pairs = calloc((size_t)storage->pair_mask + 1, sizeof(*storage->pairs));
-  storage->multi = calloc(MULTI_SLOTS, sizeof(*storage->multi));
+  storage->span = calloc(SPAN_SLOTS, sizeof(*storage->span));
   storage->offsets = malloc((size_t)(nv + 1) * sizeof(int));
   storage->symbols = malloc(ends[nv] + 1);
   storage->merges = malloc((size_t)nm * sizeof(Merge));
   storage->special = calloc(nv, 1);
-  if (!storage->pieces || !storage->pairs || !storage->multi || !storage->offsets ||
+  if (!storage->pieces || !storage->pairs || !storage->span || !storage->offsets ||
       !storage->symbols || !storage->merges || !storage->special)
     return -1;
   memcpy(storage->offsets, ends, (size_t)(nv + 1) * sizeof(int));

@@ -27,8 +27,14 @@ static int read_string(Reader *r) {
       r->ends[++r->count] = r->used;
       return 1;
     }
-    if (c < 32)
+    /* The tokenizer replaces a space with U+2581. Fold the marker
+     * while unpacking and reject ambiguous raw spaces in model symbols. */
+    if (c <= 32)
       return 0;
+    if (c == 0xe2 && marker(r->src + r->pos - 1, r->size - r->pos + 1)) {
+      c = ' ';
+      r->pos += 2;
+    }
     if (c == '\\') {
       if (r->pos == r->size)
         return 0;
@@ -67,7 +73,11 @@ static int read_string(Reader *r) {
             return 0;
           cp = cp * 16 + h;
         }
-        if (cp >= 0xd800 && cp <= 0xdfff)
+        if (cp == 0x2581) {
+          c = ' ';
+          break;
+        }
+        if (cp == ' ' || (cp >= 0xd800 && cp <= 0xdfff))
           return 0;
         if (cp >= 0x800) {
           r->raw[r->used++] = 0xe0 | (cp >> 12);
@@ -116,24 +126,6 @@ int unpack(const unsigned char *src, int size, int pairs, unsigned char *raw,
   } while (take_char(&r, ','));
   if (!take_char(&r, pairs ? ']' : '}'))
     return -1;
-  /* The normalizer maps both a literal marker and U+0020 to U+2581.
-   * Store that class as one byte so a raw document span can query the
-   * vocabulary directly. An actual space in a model symbol is ambiguous. */
-  int start = 0, write = 0;
-  for (int id = 0; id < r.count; id++) {
-    int stop = ends[id + 1];
-    for (int i = start; i < stop;) {
-      if (raw[i] == ' ')
-        return -1;
-      if (marker(raw + i, stop - i)) {
-        raw[write++] = ' ';
-        i += 3;
-      } else
-        raw[write++] = raw[i++];
-    }
-    start = stop;
-    ends[id + 1] = write;
-  }
   *consumed = r.pos;
   return r.count;
 }
