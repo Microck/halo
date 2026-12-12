@@ -44,6 +44,8 @@ The Tekken encoder, its tables, the added-token handling and the Unicode class t
 
 Modal ran both comparison pairs and the four-launch cold rehearsal in one H100 container with 16 pinned CPUs, in the public Halo Hopper 1.3.0 image. nvidia-smi in that container reported one NVIDIA H100 80GB HBM3, and lscpu reported 16 CPUs, one thread per core and the model name as unknown. The CPU16 kit records gpu_name as null. Modal CPU-only containers ran the screens, the Hugging Face differential, the sanitizer runs, the generated-row checks and the 26-layout audit in the same image.
 
+The row runs on CPUs only, so `run.hardware` is empty. Every comparison ran on 16 pinned CPUs (CPUs 0 to 15, one thread per core) of a Modal H100 container, with the row's 16 map workers. lscpu there reported the CPU model name as unknown.
+
 ## Limits
 
 The measurement covers packed raw-text tokenization on the 16-CPU row: tokenizer construction, sample loading, encoding and filtering. Whole-launch timing also includes interpreter startup and digest verification. Training, other hardware and peak memory were not measured. The stock-relative ratio moves with the host's speed, which is why both pairs compare against the previous release in the same container.
