@@ -591,7 +591,13 @@ def _is_fast_path_eligible(
     if cache is not None or pixel_values is not None or pixel_values_videos is not None:
         return False
     if position_ids is not None:
-        return False
+        if not isinstance(position_ids, torch.Tensor) or position_ids.ndim != 2:
+            return False
+        if position_ids.shape != input_ids.shape:
+            return False
+        expected = torch.arange(input_ids.shape[1], device=position_ids.device, dtype=position_ids.dtype)
+        if not bool((position_ids == expected).all()):
+            return False
     if not isinstance(logits_to_keep, int) or logits_to_keep != 0:
         return False
     if kwargs.get("output_hidden_states") or kwargs.get("output_attentions"):
@@ -713,7 +719,7 @@ def install_qwen35_fast_path() -> None:
         denom_tensor: torch.Tensor | None = None
         if num_items is not None:
             denom_tensor = (
-                num_items.detach().to(device=input_ids.device, dtype=torch.float32)
+                num_items.detach().to(device=input_ids.device, dtype=torch.float32).reshape(())
                 if isinstance(num_items, torch.Tensor)
                 else torch.tensor(float(num_items), device=input_ids.device, dtype=torch.float32)
             )

@@ -4,10 +4,10 @@ Eliminates the ~90-180 ms Python/CUDA dispatch floor on small-to-medium token bu
 PyTorch autograd semantics (including gradient accumulation, clip_grad_norm_, and fused AdamW).
 
 Lifecycle per ``(batch, seq, has_denom_override, param_ptrs)`` key:
-- Call 0: runs eager (compiles Triton kernels, tunes autotuners, initializes cuBLAS handles and caches).
-- Call 1: runs a single side-stream warmup then captures ``(fwd_graph, bwd_graph)`` sharing one graph memory pool,
-  replays ``fwd_graph`` for the current call's loss, and replays ``bwd_graph`` when ``loss.backward()`` runs.
-- Call >= 2: copies inputs into static buffers and replays ``fwd_graph`` / ``bwd_graph`` directly.
+- Call 0: runs 3 side-stream ``torch.autograd.grad`` warmups (compiling Triton kernels and initializing cuBLAS/caches
+  without binding default-stream ``AccumulateGrad`` nodes), captures ``(fwd_graph, bwd_graph)`` sharing one graph
+  memory pool, and replays them for Call 0's forward and backward.
+- Call >= 1: copies inputs into static buffers and replays ``fwd_graph`` / ``bwd_graph`` directly.
 """
 
 from __future__ import annotations
@@ -50,7 +50,7 @@ class _GraphedForwardBackward(torch.autograd.Function):
         captured.static_ids.copy_(input_ids)
         captured.static_labels.copy_(labels)
         if captured.static_denom is not None and denom_tensor is not None:
-            captured.static_denom.copy_(denom_tensor)
+            captured.static_denom.copy_(denom_tensor.reshape(()))
         captured.fwd_graph.replay()
         ctx.captured = captured
         ctx.clone_grads = clone_grads
@@ -134,7 +134,9 @@ class CudaGraphStepRunner:
         static_ids = input_ids.detach().clone()
         static_labels = labels.detach().clone()
         static_denom = (
-            denom_tensor.detach().to(device=device, dtype=torch.float32).clone() if denom_tensor is not None else None
+            denom_tensor.detach().to(device=device, dtype=torch.float32).reshape(()).clone()
+            if denom_tensor is not None
+            else None
         )
         static_grad_loss = torch.ones((), device=device, dtype=torch.float32)
 

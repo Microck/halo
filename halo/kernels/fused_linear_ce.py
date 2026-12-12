@@ -119,7 +119,7 @@ class _ChunkedLinearCrossEntropy(torch.autograd.Function):
 
         n_active = active_hidden.shape[0]
         chunk_rows = _chunk_rows_for_vocab(vocab_size)
-        block_v = 4096 if vocab_size >= 4096 else triton.next_power_of_2(vocab_size)
+        block_v = 8192 if vocab_size >= 65536 else (4096 if vocab_size >= 4096 else triton.next_power_of_2(vocab_size))
         num_warps = 16 if block_v >= 4096 else 8
 
         need_dw = weight.requires_grad
