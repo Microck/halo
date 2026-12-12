@@ -276,6 +276,7 @@ def eval_controls(
     *,
     gsm8k_n: int,
     ifeval_n: int,
+    gsm8k_file: str | None = None,
     temperature: float,
     top_p: float,
     max_tokens: int,
@@ -283,7 +284,7 @@ def eval_controls(
     concurrency: int,
 ) -> dict[str, Any]:
     """Run GSM8K and deterministic IFEval controls on one model arm."""
-    gsm_items = load_gsm8k_items(limit=gsm8k_n, split="test")
+    gsm_items = load_gsm8k_items(limit=gsm8k_n, split="test", local_jsonl=gsm8k_file)
     ifeval_items = generate_ifeval_control(count=ifeval_n, seed=2026)
 
     def _run_gsm(it: dict[str, Any]) -> tuple[str, dict[str, Any]]:
@@ -365,6 +366,7 @@ def main() -> None:
     parser.add_argument("--max-tokens", type=int, default=3072)
     parser.add_argument("--concurrency", type=int, default=32)
     parser.add_argument("--controls", action="store_true")
+    parser.add_argument("--gsm8k-file", default=None, help="Optional local gsm8k_test_200.jsonl (offline-safe).")
     parser.add_argument("--gsm8k-n", type=int, default=200)
     parser.add_argument("--ifeval-n", type=int, default=120)
     parser.add_argument("--port", type=int, default=8123)
@@ -388,6 +390,13 @@ def main() -> None:
         "splits": {},
         "controls": {},
     }
+
+    # Auto-detect sibling eval/gsm8k_test_200.jsonl if --gsm8k-file not passed
+    gsm8k_file = args.gsm8k_file
+    if gsm8k_file is None and args.items:
+        cand = Path(args.items[0]).parent / "gsm8k_test_200.jsonl"
+        if cand.exists():
+            gsm8k_file = str(cand)
 
     proc_base = None
     proc_tuned = None
@@ -437,6 +446,7 @@ def main() -> None:
                 base_id,
                 gsm8k_n=args.gsm8k_n,
                 ifeval_n=args.ifeval_n,
+                gsm8k_file=gsm8k_file,
                 temperature=args.temperature,
                 top_p=args.top_p,
                 max_tokens=args.max_tokens,
@@ -454,7 +464,14 @@ def main() -> None:
         if args.adapter or args.tuned_model:
             if not args.api_base and not args.adapter and args.tuned_model:
                 _stop_vllm(proc_base)
-                proc_base = None
+                # Auto-detect sibling eval/gsm8k_test_200.jsonl if --gsm8k-file not passed
+    gsm8k_file = args.gsm8k_file
+    if gsm8k_file is None and args.items:
+        cand = Path(args.items[0]).parent / "gsm8k_test_200.jsonl"
+        if cand.exists():
+            gsm8k_file = str(cand)
+
+    proc_base = None
                 proc_tuned = _start_vllm(args.tuned_model, args.port, log_path=str(out_dir / "vllm_tuned.log"))
                 tuned_api = f"http://127.0.0.1:{args.port}"
                 tuned_id = args.tuned_model
@@ -492,6 +509,7 @@ def main() -> None:
                     tuned_id,
                     gsm8k_n=args.gsm8k_n,
                     ifeval_n=args.ifeval_n,
+                    gsm8k_file=gsm8k_file,
                     temperature=args.temperature,
                     top_p=args.top_p,
                     max_tokens=args.max_tokens,

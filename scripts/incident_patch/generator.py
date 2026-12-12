@@ -668,25 +668,53 @@ def build_reference_reasoning(
     gt: dict[str, Any],
     expl: str,
 ) -> str:
-    """Build a concise, accurate, step-by-step <think> trace matching Nemotron native format."""
-    # Find the root event and cascade chain
+    """Build a concise, exact step-by-step <think> trace matching Nemotron native format."""
     root_ev = next(e for e in sim.events if e["event_id"] == gt["root_event_id"])
-    cascades = [e for e in sim.events if e["level"] == "ERROR" and e["parent_event_id"] is not None]
     warns = [e for e in sim.events if e["level"] != "ERROR"]
+    affected_set = set(gt["affected_services"])
+
+    # Walk critical vs non-critical edges touching any affected service so the model learns exact graph propagation
+    crit_edges = [
+        f"{e['caller']}->{e['callee']}"
+        for e in spec["edges"]
+        if e.get("critical", True) and e["callee"] in affected_set
+    ]
+    non_crit_edges = [
+        f"{e['caller']}->{e['callee']}"
+        for e in spec["edges"]
+        if not e.get("critical", True) and e["callee"] in affected_set
+    ]
+    non_crit_note = (
+        f" Exclude non-critical fallback edges ({', '.join(non_crit_edges)}): callers stay HEALTHY."
+        if non_crit_edges
+        else " No non-critical callers on the failed chain."
+    )
+
+    # Top-down RPS summary for the root service and any patched services
+    focus_svcs = sorted({gt["root_service"]} | {p["service"] for p in gt["reference_patches"]})
+    rps_summary = ", ".join(f"{s}={sim.service_rps[s]} rps" for s in focus_svcs)
 
     lines = [
-        f"1. Trace root cause: Among {len(sim.events)} events ({len(warns)} benign WARN/INFO ignored), "
-        f"the deepest local ERROR with parent=none is {root_ev['event_id']} on {root_ev['service']} ({root_ev['code']}).",
-        f"2. Affected services: Starting from {gt['root_service']}, critical upstream cascades cover "
-        f"{gt['affected_services']} ({len(cascades)} cascade ERROR events; non-critical fallback callers stay HEALTHY).",
-        f"3. Physics & guardrails check: {expl}",
+        f"1. Trace root cause: Ignore {len(warns)} WARN/INFO events. The sole local ERROR with parent=none is "
+        f"{root_ev['event_id']} on {root_ev['service']} ({root_ev['code']}).",
+        f"2. Affected services: Walk critical=true edges upstream from {gt['root_service']} "
+        f"({', '.join(crit_edges) if crit_edges else 'leaf only'}) -> {gt['affected_services']}.{non_crit_note}",
+        f"3. Load & physics check ({rps_summary}): {expl}",
     ]
     if gt["action"] == "PATCH":
-        p_str = ", ".join(f"{p['service']}.{p['key']}={p['value']}" for p in gt["reference_patches"])
-        lines.append(f"4. Minimal verified patch ({gt['min_patches']} key(s)): {p_str}. All guardrails satisfied.")
+        p_checks = []
+        for p in gt["reference_patches"]:
+            gr = spec.get("guardrails", {}).get(p["service"], {}).get(p["key"], {})
+            p_checks.append(
+                f"{p['service']}.{p['key']}={p['value']} within [{gr.get('min', '-inf')},{gr.get('max', 'inf')}]"
+            )
+        lines.append(
+            f"4. Verify minimal patch ({gt['min_patches']} key(s)) & side effects: {'; '.join(p_checks)}. "
+            f"No secondary constraint or guardrail breached -> action=PATCH."
+        )
     else:
         lines.append(
-            f"4. Escalation verified: No guardrail-legal config patch restores health -> "
+            f"4. Guardrail/feasibility proof: No legal config edit within hard guardrails restores health -> "
             f"action=ESCALATE, escalation_reason={gt['escalation_reason']}, patches=[]."
         )
     return "\n".join(lines)

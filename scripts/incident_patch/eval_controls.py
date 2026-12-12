@@ -65,7 +65,12 @@ def score_gsm8k(gold: str, raw_output: str) -> dict[str, Any]:
     return {"correct": correct, "truncated": trunc, "pred": pred, "gold": gold}
 
 
-def load_gsm8k_items(limit: int = 200, split: str = "test") -> list[dict[str, Any]]:
+def load_gsm8k_items(limit: int = 200, split: str = "test", local_jsonl: str | None = None) -> list[dict[str, Any]]:
+    if local_jsonl:
+        with open(local_jsonl, encoding="utf-8") as f:
+            rows = [json.loads(line) for line in f if line.strip()]
+        return rows[:limit]
+
     from datasets import load_dataset
 
     ds = load_dataset("openai/gsm8k", "main", split=split)
