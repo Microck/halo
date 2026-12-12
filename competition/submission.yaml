@@ -24,18 +24,21 @@ base_commit: "db5cca3f2f529557a50dc9c76d116469dfbbdb32"
 run:
   command: >-
     python3 -c 'import os, pathlib, subprocess, sys, yaml; root = os.environ.get("REF_ROOT", "/tmp/halo-ref");
+    pathlib.Path(root).mkdir(parents=True, exist_ok=True);
     data = f"{root}/data/mistral-small-4-sft-ep8/s4096/halo";
     pathlib.Path(data).is_dir() or subprocess.run([sys.executable, "scripts/benchmarks/reference/data.py",
     "mistral-small-4-sft-ep8", f"--root={root}", "--seq=4096"], check=True);
     cfg = yaml.safe_load(pathlib.Path("scripts/benchmarks/reference/configs/mistral-small-4-sft-ep8.yaml").read_text());
     model = os.environ.get("REF_MISTRAL4_BF16", "axolotl-ai-co/Mistral-Small-4-119B-2603-BF16");
     cfg.update(model_name_or_path=model, dataset=data, max_length=4096, per_device_train_batch_size=1,
-    max_steps=25, output_dir="/tmp/mistral4_lora_ep8_out", use_peft=True, lora_r=32, lora_alpha=64,
+    max_steps=25, output_dir="/tmp/mistral4_lora_ep8_out", overwrite_output_dir=True, use_peft=True, lora_r=32,
+    lora_alpha=64,
     lora_target_modules=r".*language_model\.layers\.\d+\.self_attn\.(q_a_proj|q_b_proj|kv_a_proj_with_mqa|kv_b_proj|o_proj)",
     fp32_experts=False, fp32_non_ep_params=False, fp32_grad_reduce=True, learning_rate=1e-4);
     (not os.path.isdir(model)) and cfg.update(model_revision="7918b06c0799750ce522f949bcc97dff2dca632a");
     pathlib.Path("/tmp/mistral4_lora_ep8.yaml").write_text(yaml.safe_dump(cfg, sort_keys=False))'
-    && HALO_EP_SHARED_OVERLAP=1 torchrun --nproc_per_node=8 scripts/training/sft.py /tmp/mistral4_lora_ep8.yaml
+    && PYTHONPATH="${PWD}${PYTHONPATH:+:$PYTHONPATH}" HALO_EP_SHARED_OVERLAP=1 torchrun --nproc_per_node=8
+    scripts/training/sft.py /tmp/mistral4_lora_ep8.yaml
   config: "scripts/benchmarks/reference/configs/mistral-small-4-sft-ep8.yaml"
   gpus: 8
   hardware: "H200"
