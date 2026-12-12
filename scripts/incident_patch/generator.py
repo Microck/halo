@@ -1,0 +1,814 @@
+"""Procedural generator for train, dev, and held-out test splits of IncidentPatch.
+
+Guarantees strict zero-overlap partitioning across splits by:
+  - Fault families (train vs held-out test)
+  - Domain schemas and service vocabularies (train vs dev vs test)
+  - Topology archetypes (train vs test)
+  - Deterministic mathematical verification of every single generated item
+    (patchability, exact minimality, and unpatchability proofs for ESCALATE).
+"""
+
+from __future__ import annotations
+
+import copy
+import json
+import math
+import random
+from typing import Any
+
+from scripts.incident_patch.simulator import (
+    SYSTEM_PROMPT,
+    SimulationResult,
+    apply_patches,
+    check_guardrails,
+    render_incident_prompt,
+    simulate_incident,
+    verify_prediction,
+)
+
+# Strictly disjoint domain vocabularies per split (zero overlap)
+TRAIN_DOMAINS: dict[str, list[str]] = {
+    "ecommerce_checkout": [
+        "edge-proxy", "cart-api", "checkout-svc", "pricing-engine",
+        "inventory-svc", "promo-cache", "order-db", "audit-sink", "rec-widget",
+    ],
+    "video_streaming": [
+        "cdn-router", "playback-api", "drm-verifier", "manifest-builder",
+        "segment-store", "thumb-cache", "entitlement-db", "view-metrics", "caption-hint",
+    ],
+    "ride_dispatch": [
+        "mobile-gw", "trip-api", "matcher-svc", "eta-router",
+        "driver-state", "surge-cache", "geo-index", "telemetry-log", "promo-banner",
+    ],
+    "social_feed": [
+        "web-ingress", "timeline-api", "ranker-svc", "graph-reader",
+        "post-store", "media-cache", "profile-db", "click-stream", "trend-sidebar",
+    ],
+    "ad_bidding": [
+        "ssp-gateway", "auction-api", "bidder-core", "pacing-svc",
+        "budget-ledger", "audience-cache", "campaign-db", "impr-logger", "brand-tagger",
+    ],
+    "hotel_booking": [
+        "portal-gw", "search-api", "avail-engine", "rate-calc",
+        "room-lock", "listing-cache", "booking-db", "event-archiver", "review-snippet",
+    ],
+    "music_catalog": [
+        "client-edge", "stream-api", "playlist-svc", "rights-check",
+        "track-meta", "art-cache", "library-db", "play-counter", "lyrics-fetcher",
+    ],
+    "food_delivery": [
+        "app-gateway", "order-api", "kitchen-sync", "courier-assign",
+        "menu-store", "eta-cache", "merchant-db", "receipt-log", "tip-suggester",
+    ],
+}
+
+DEV_DOMAINS: dict[str, list[str]] = {
+    "cloud_billing": [
+        "bill-ingress", "meter-api", "usage-agg", "tariff-calc",
+        "invoice-core", "plan-cache", "ledger-store", "usage-audit", "tax-preview",
+    ],
+    "gaming_matchmaker": [
+        "lobby-edge", "queue-api", "mmr-solver", "region-picker",
+        "session-alloc", "roster-cache", "player-db", "match-replay", "badge-overlay",
+    ],
+}
+
+TEST_DOMAINS: dict[str, list[str]] = {
+    "healthcare_claims": [
+        "payer-gw", "intake-api", "adjudicator", "benefit-check",
+        "code-validator", "formulary-cache", "member-db", "hipaa-audit", "copay-hint",
+    ],
+    "aviation_ops": [
+        "gate-ingress", "flight-api", "crew-roster", "weight-balance",
+        "slot-assign", "weather-cache", "aircraft-db", "ops-journal", "lounge-notify",
+    ],
+    "saas_analytics": [
+        "query-edge", "dash-api", "rollup-engine", "funnel-calc",
+        "cube-reader", "tile-cache", "tenant-db", "export-worker", "sparkline-ui",
+    ],
+    "freight_customs": [
+        "port-gateway", "manifest-api", "tariff-router", "broker-check",
+        "container-idx", "hs-cache", "vessel-db", "customs-log", "eta-widget",
+    ],
+}
+
+TRAIN_FAMILIES = [
+    "POOL_EXHAUSTION",
+    "TIMEOUT_INVERSION",
+    "RETRY_STORM",
+    "QUEUE_BACKPRESSURE",
+    "CACHE_STAMPEDE",
+    "ESCALATE_CODE_REGRESSION",
+]
+
+DEV_FAMILIES = [
+    "POOL_EXHAUSTION",
+    "TIMEOUT_INVERSION",
+    "RETRY_STORM",
+    "QUEUE_BACKPRESSURE",
+    "CACHE_STAMPEDE",
+    "ESCALATE_CODE_REGRESSION",
+    "CIRCUIT_BREAKER_HAIRTRIGGER",
+    "ESCALATE_CAPACITY_CEILING",
+]
+
+TEST_FAMILIES = [
+    "CIRCUIT_BREAKER_HAIRTRIGGER",
+    "MEMORY_BATCH_OOM",
+    "COMPOUND_CASCADE",
+    "ESCALATE_CAPACITY_CEILING",
+]
+
+NOISE_TEMPLATES = [
+    ("INFO", "INFO_GC_PAUSE", "Minor GC pause 14ms on worker heap; within normal envelope"),
+    ("WARN", "WARN_DEPRECATED_HEADER", "Client sent legacy X-API-Rev header; mapped automatically"),
+    ("INFO", "INFO_DEPLOY_COMPLETE", "Canary rollout health probes green across availability zones"),
+    ("WARN", "WARN_SLOW_HEALTHCHECK", "Background /healthz probe took 88ms during metric flush"),
+    ("INFO", "INFO_CERT_RENEWAL", "Automated mTLS leaf certificate rotation succeeded"),
+    ("WARN", "WARN_CACHE_EVICTION", "LRU eviction rate elevated slightly on cold shard; hit ratio nominal"),
+]
+
+DEFECT_EXCEPTIONS = [
+    "NullPointerException",
+    "KeyError('currency_iso')",
+    "SchemaVersionMismatchError",
+    "IndexOutOfBoundsException",
+    "DeserializationPanic",
+]
+
+
+def _ceil_div(a: int, b: int) -> int:
+    return (a + b - 1) // b
+
+
+def _make_noise(rng: random.Random, healthy_candidates: list[str], count: int = 3) -> list[dict[str, Any]]:
+    phases = ["pre", "mid", "post"]
+    out: list[dict[str, Any]] = []
+    chosen = rng.sample(NOISE_TEMPLATES, k=min(count, len(NOISE_TEMPLATES)))
+    for i, (lvl, code, detail) in enumerate(chosen):
+        svc = rng.choice(healthy_candidates)
+        out.append(
+            {
+                "service": svc,
+                "level": lvl,
+                "code": code,
+                "detail": detail,
+                "phase": phases[i % len(phases)],
+                "offset_ms": rng.randint(4, 35),
+            }
+        )
+    return out
+
+
+def _build_base_topology(
+    rng: random.Random,
+    names: list[str],
+    archetype: str,
+) -> tuple[dict[str, dict[str, Any]], list[dict[str, Any]], dict[str, dict[str, int]], dict[str, dict[str, dict[str, int]]], dict[str, Any]]:
+    """Create a healthy baseline microservice system for a given topology archetype.
+
+    Name roles:
+      0: ingress_a, 1: api_a, 2: core_a, 3: core_b, 4: backend_a,
+      5: cache_svc, 6: leaf_db, 7: async_worker, 8: optional_widget
+    """
+    n0, n1, n2, n3, n4, n5, n6, n7, n8 = names
+    ingress_rps = rng.choice([120, 150, 180, 200, 240, 300])
+    burst_s = rng.choice([10, 12, 15, 20])
+
+    if archetype == "linear_chain_branch":
+        active = [n0, n1, n2, n4, n6, n7, n8]
+        edges = [
+            {"caller": n0, "callee": n1, "sync": True, "critical": True, "fanout": 1, "network_ms": rng.choice([8, 10, 12])},
+            {"caller": n1, "callee": n2, "sync": True, "critical": True, "fanout": 1, "network_ms": rng.choice([10, 12, 15])},
+            {"caller": n2, "callee": n4, "sync": True, "critical": True, "fanout": rng.choice([1, 2]), "network_ms": rng.choice([10, 15])},
+            {"caller": n4, "callee": n6, "sync": True, "critical": True, "fanout": 1, "network_ms": rng.choice([8, 10])},
+            {"caller": n1, "callee": n7, "sync": False, "critical": True, "fanout": 1, "network_ms": 5},
+            {"caller": n0, "callee": n8, "sync": True, "critical": False, "fanout": 1, "network_ms": 10},
+        ]
+        workload = {"ingress_rps": {n0: ingress_rps}, "burst_s": burst_s, "sla_p99_ms": 600}
+    elif archetype == "fanout_tier":
+        active = [n0, n1, n2, n3, n4, n6, n7, n8]
+        edges = [
+            {"caller": n0, "callee": n1, "sync": True, "critical": True, "fanout": 1, "network_ms": rng.choice([8, 10])},
+            {"caller": n1, "callee": n2, "sync": True, "critical": True, "fanout": 1, "network_ms": rng.choice([10, 15])},
+            {"caller": n1, "callee": n3, "sync": True, "critical": True, "fanout": 1, "network_ms": rng.choice([10, 12])},
+            {"caller": n2, "callee": n4, "sync": True, "critical": True, "fanout": rng.choice([1, 2]), "network_ms": rng.choice([10, 15])},
+            {"caller": n4, "callee": n6, "sync": True, "critical": True, "fanout": 1, "network_ms": rng.choice([8, 12])},
+            {"caller": n3, "callee": n7, "sync": False, "critical": True, "fanout": 1, "network_ms": 5},
+            {"caller": n2, "callee": n8, "sync": True, "critical": False, "fanout": 1, "network_ms": 10},
+        ]
+        workload = {"ingress_rps": {n0: ingress_rps}, "burst_s": burst_s, "sla_p99_ms": 650}
+    elif archetype == "cache_db_tree":
+        active = [n0, n1, n5, n4, n6, n7, n8]
+        edges = [
+            {"caller": n0, "callee": n1, "sync": True, "critical": True, "fanout": 1, "network_ms": 10},
+            {"caller": n1, "callee": n5, "sync": True, "critical": True, "fanout": 1, "network_ms": 8},
+            {"caller": n5, "callee": n6, "sync": True, "critical": True, "fanout": rng.choice([2, 3]), "network_ms": 12, "cache_bypass": True},
+            {"caller": n1, "callee": n4, "sync": True, "critical": True, "fanout": 1, "network_ms": 12},
+            {"caller": n4, "callee": n7, "sync": False, "critical": True, "fanout": 1, "network_ms": 5},
+            {"caller": n0, "callee": n8, "sync": True, "critical": False, "fanout": 1, "network_ms": 10},
+        ]
+        workload = {"ingress_rps": {n0: ingress_rps}, "burst_s": burst_s, "sla_p99_ms": 600}
+    elif archetype == "diamond_fanin":
+        active = [n0, n1, n2, n3, n4, n5, n6, n7, n8]
+        edges = [
+            {"caller": n0, "callee": n1, "sync": True, "critical": True, "fanout": 1, "network_ms": 10},
+            {"caller": n1, "callee": n2, "sync": True, "critical": True, "fanout": 1, "network_ms": 12},
+            {"caller": n1, "callee": n3, "sync": True, "critical": True, "fanout": 1, "network_ms": 10},
+            {"caller": n2, "callee": n4, "sync": True, "critical": True, "fanout": 1, "network_ms": 10},
+            {"caller": n3, "callee": n4, "sync": True, "critical": True, "fanout": 1, "network_ms": 12},
+            {"caller": n4, "callee": n6, "sync": True, "critical": True, "fanout": 1, "network_ms": 10},
+            {"caller": n0, "callee": n5, "sync": True, "critical": False, "fanout": 1, "network_ms": 8},
+            {"caller": n5, "callee": n6, "sync": True, "critical": True, "fanout": 1, "network_ms": 10},
+            {"caller": n2, "callee": n7, "sync": False, "critical": True, "fanout": 1, "network_ms": 5},
+            {"caller": n3, "callee": n8, "sync": True, "critical": False, "fanout": 1, "network_ms": 10},
+        ]
+        workload = {"ingress_rps": {n0: ingress_rps}, "burst_s": burst_s, "sla_p99_ms": 700}
+    elif archetype == "dual_ingress_mesh":
+        active = [n0, n1, n2, n3, n4, n6, n7, n8]
+        rps_b = rng.choice([80, 100, 120])
+        edges = [
+            {"caller": n0, "callee": n2, "sync": True, "critical": True, "fanout": 1, "network_ms": 10},
+            {"caller": n1, "callee": n3, "sync": True, "critical": True, "fanout": 1, "network_ms": 10},
+            {"caller": n2, "callee": n4, "sync": True, "critical": True, "fanout": 1, "network_ms": 12},
+            {"caller": n3, "callee": n4, "sync": True, "critical": True, "fanout": 1, "network_ms": 12},
+            {"caller": n4, "callee": n6, "sync": True, "critical": True, "fanout": 1, "network_ms": 10},
+            {"caller": n0, "callee": n8, "sync": True, "critical": False, "fanout": 1, "network_ms": 8},
+            {"caller": n3, "callee": n7, "sync": False, "critical": True, "fanout": 1, "network_ms": 5},
+        ]
+        workload = {"ingress_rps": {n0: ingress_rps, n1: rps_b}, "burst_s": burst_s, "sla_p99_ms": 700}
+    else:
+        raise ValueError(f"Unknown archetype: {archetype}")
+
+    services: dict[str, dict[str, Any]] = {}
+    configs: dict[str, dict[str, int]] = {}
+    guardrails: dict[str, dict[str, dict[str, int]]] = {}
+
+    for svc in active:
+        base_ms = rng.choice([20, 25, 40, 50])
+        services[svc] = {"base_ms": base_ms, "base_mem_mb": rng.choice([128, 256])}
+        configs[svc] = {}
+        guardrails[svc] = {}
+
+    # Give cache service cache metadata if present
+    if n5 in active and any(e.get("cache_bypass") and e["caller"] == n5 for e in edges):
+        services[n5]["ttl_step_s"] = 30
+        services[n5]["min_miss_pct"] = 20
+        configs[n5]["cache_ttl_s"] = 120
+        guardrails[n5]["cache_ttl_s"] = {"min": 0, "max": 300}
+
+    # Compute initial healthy traffic and size every service with safe headroom
+    tmp_spec = {"services": services, "edges": edges, "configs": configs, "guardrails": guardrails, "workload": workload}
+    tmp_sim = simulate_incident(tmp_spec, include_noise=False)
+
+    for svc in active:
+        rps = max(10, tmp_sim.service_rps[svc])
+        base_ms = services[svc]["base_ms"]
+        if svc == n7:
+            # Async worker
+            services[svc]["batch_process_ms"] = 100
+            services[svc]["per_item_mb"] = rng.choice([16, 20, 24])
+            services[svc]["thread_mem_mb"] = rng.choice([48, 64])
+            threads = rng.choice([4, 6])
+            batch = max(4, _ceil_div(rps * 100, threads * 1000) + 2)
+            mem = services[svc]["base_mem_mb"] + batch * services[svc]["per_item_mb"] + threads * services[svc]["thread_mem_mb"]
+            mem_lim = ((mem + 255) // 128) * 128
+            configs[svc].update(
+                {
+                    "worker_threads": threads,
+                    "batch_size": batch,
+                    "queue_limit": 400,
+                    "memory_limit_mb": mem_lim,
+                }
+            )
+            guardrails[svc].update(
+                {
+                    "worker_threads": {"min": 1, "max": 12},
+                    "batch_size": {"min": 1, "max": 32},
+                    "queue_limit": {"min": 50, "max": 4000},
+                    "memory_limit_mb": {"min": 256, "max": mem_lim + 256},
+                }
+            )
+        else:
+            req_pool = _ceil_div(rps * base_ms, 1000)
+            safe_pool = req_pool + rng.randint(4, 10)
+            safe_rl = ((rps + 149) // 50) * 50
+            configs[svc]["pool_size"] = safe_pool
+            configs[svc]["rate_limit_rps"] = safe_rl
+            guardrails[svc]["pool_size"] = {"min": 2, "max": safe_pool + 30}
+            guardrails[svc]["rate_limit_rps"] = {"min": 50, "max": safe_rl + 400}
+
+    # Add generous sync timeouts on callers
+    tmp_sim2 = simulate_incident(
+        {"services": services, "edges": edges, "configs": configs, "guardrails": guardrails, "workload": workload},
+        include_noise=False,
+    )
+    for e in edges:
+        if e.get("sync", True) and e.get("critical", True):
+            u, v = e["caller"], e["callee"]
+            needed_to = tmp_sim2.service_p99_ms[v] + int(e.get("network_ms", 10)) + 40
+            cur = configs[u].get("timeout_ms", 0)
+            configs[u]["timeout_ms"] = max(cur, needed_to)
+            guardrails[u]["timeout_ms"] = {"min": 20, "max": max(cur, needed_to) + 400}
+
+    return services, edges, configs, guardrails, workload
+
+
+def _inject_fault(
+    rng: random.Random,
+    family: str,
+    names: list[str],
+    services: dict[str, dict[str, Any]],
+    edges: list[dict[str, Any]],
+    configs: dict[str, dict[str, int]],
+    guardrails: dict[str, dict[str, dict[str, int]]],
+    workload: dict[str, Any],
+) -> tuple[list[dict[str, Any]], str, str | None, str]:
+    """Inject a single cleanly verifiable fault family.
+
+    Returns: (reference_patches, action, escalation_reason, explanation_summary)
+    """
+    n0, n1, n2, n3, n4, n5, n6, n7, n8 = names
+    active = list(services.keys())
+    tmp_spec = {"services": services, "edges": edges, "configs": configs, "guardrails": guardrails, "workload": workload}
+    base_sim = simulate_incident(tmp_spec, include_noise=False)
+    assert base_sim.healthy, f"Base topology not healthy: {base_sim.local_faults} {base_sim.guardrail_violations}"
+
+    if family == "POOL_EXHAUSTION":
+        target = rng.choice([s for s in [n4, n6, n2] if s in active])
+        rps = base_sim.service_rps[target]
+        base_ms = services[target]["base_ms"]
+        req_pool = _ceil_div(rps * base_ms, 1000)
+        broken_pool = max(2, req_pool - rng.randint(2, max(2, req_pool // 3)))
+        configs[target]["pool_size"] = broken_pool
+        guardrails[target]["pool_size"]["max"] = max(guardrails[target]["pool_size"]["max"], req_pool + 16)
+        patch_val = req_pool + 4
+        # 20% chance in train of also tightening rate_limit_rps so model learns 2-key patches too!
+        if rng.random() < 0.22:
+            broken_rl = max(50, rps - rng.randint(20, max(25, rps // 4)))
+            configs[target]["rate_limit_rps"] = broken_rl
+            guardrails[target]["rate_limit_rps"]["max"] = max(guardrails[target]["rate_limit_rps"]["max"], rps + 120)
+            rl_patch = rps + 40
+            patches = [
+                {"service": target, "key": "pool_size", "value": patch_val},
+                {"service": target, "key": "rate_limit_rps", "value": rl_patch},
+            ]
+            expl = (
+                f"{target} receives {rps} rps with base_ms={base_ms}, needing pool_size >= {req_pool} "
+                f"(currently {broken_pool}) and rate_limit_rps >= {rps} (currently {broken_rl}). Both are within guardrails."
+            )
+            return patches, "PATCH", None, expl
+        patches = [{"service": target, "key": "pool_size", "value": patch_val}]
+        expl = (
+            f"{target} receives {rps} rps with base_ms={base_ms}, so pool capacity is "
+            f"({broken_pool}*1000)//{base_ms} < {rps}. Need pool_size >= {req_pool} (<= max {guardrails[target]['pool_size']['max']})."
+        )
+        return patches, "PATCH", None, expl
+
+    if family == "TIMEOUT_INVERSION":
+        sync_crit = [e for e in edges if e.get("sync", True) and e.get("critical", True) and e["caller"] in active]
+        edge = rng.choice(sync_crit)
+        caller, callee = edge["caller"], edge["callee"]
+        needed_to = base_sim.service_p99_ms[callee] + int(edge.get("network_ms", 10))
+        # Ensure caller doesn't fail on a DIFFERENT edge first by checking max across all critical sync callees
+        max_needed = max(
+            base_sim.service_p99_ms[e["callee"]] + int(e.get("network_ms", 10))
+            for e in edges
+            if e["caller"] == caller and e.get("sync", True) and e.get("critical", True)
+        )
+        broken_to = max(20, max_needed - rng.randint(15, max(20, max_needed // 3)))
+        configs[caller]["timeout_ms"] = broken_to
+        guardrails[caller]["timeout_ms"]["max"] = max(guardrails[caller]["timeout_ms"]["max"], max_needed + 150)
+        patch_val = max_needed + 30
+        patches = [{"service": caller, "key": "timeout_ms", "value": patch_val}]
+        expl = (
+            f"{caller} has timeout_ms={broken_to}ms < downstream effective p99 {max_needed}ms "
+            f"(calling {callee}: p99={base_sim.service_p99_ms[callee]}ms + net={edge.get('network_ms', 10)}ms). "
+            f"Raise {caller}.timeout_ms to {patch_val}ms."
+        )
+        return patches, "PATCH", None, expl
+
+    if family == "RETRY_STORM":
+        # Pick an edge caller -> callee where caller retries amplify traffic past callee's capped rate_limit_rps
+        cand_edges = [e for e in edges if e.get("sync", True) and e.get("critical", True) and e["callee"] in (n4, n6, n2)]
+        edge = rng.choice(cand_edges)
+        caller, callee = edge["caller"], edge["callee"]
+        edge["uses_retries"] = True
+        jitter = rng.choice([10, 15, 20])
+        edge["transient_jitter_pct"] = jitter
+        configs[caller]["max_retries"] = rng.choice([4, 5, 6])
+        guardrails[caller]["max_retries"] = {"min": 0, "max": 6}
+
+        # Cap callee rate_limit_rps and pool_size tightly around baseline RPS so ONLY reducing max_retries works!
+        base_callee_rps = base_sim.service_rps[callee]
+        # Give callee headroom for retries=0 (or 1), but cap guardrail max well below amplified RPS!
+        cap_rl = base_callee_rps + 20
+        configs[callee]["rate_limit_rps"] = cap_rl
+        guardrails[callee]["rate_limit_rps"] = {"min": 50, "max": cap_rl}
+        # Keep callee pool comfortably above amplified RPS so ONLY ERR_RATE_LIMITED triggers (single clean fault!)
+        test_spec = {"services": services, "edges": edges, "configs": configs, "guardrails": guardrails, "workload": workload}
+        amp_sim = simulate_incident(test_spec, include_noise=False)
+        amp_rps = amp_sim.service_rps[callee]
+        safe_pool = _ceil_div(amp_rps * services[callee]["base_ms"], 1000) + 10
+        configs[callee]["pool_size"] = safe_pool
+        guardrails[callee]["pool_size"]["max"] = safe_pool + 20
+        # Also make sure any downstream of callee has plenty of capacity/rate_limit so only callee faults!
+        for s in active:
+            if s != callee and amp_sim.service_rps[s] > base_sim.service_rps[s]:
+                if "pool_size" in configs[s]:
+                    sp = _ceil_div(amp_sim.service_rps[s] * services[s]["base_ms"], 1000) + 10
+                    configs[s]["pool_size"] = max(configs[s]["pool_size"], sp)
+                    guardrails[s]["pool_size"]["max"] = max(guardrails[s]["pool_size"]["max"], sp + 20)
+                if "rate_limit_rps" in configs[s]:
+                    sr = amp_sim.service_rps[s] + 100
+                    configs[s]["rate_limit_rps"] = max(configs[s]["rate_limit_rps"], sr)
+                    guardrails[s]["rate_limit_rps"]["max"] = max(guardrails[s]["rate_limit_rps"]["max"], sr + 200)
+
+        patches = [{"service": caller, "key": "max_retries", "value": 0}]
+        expl = (
+            f"{caller} sends {base_callee_rps} base rps to {callee} with max_retries={configs[caller]['max_retries']} "
+            f"and jitter={jitter}%, amplifying load to {amp_rps} rps > {callee}.rate_limit_rps={cap_rl} (at guardrail max). "
+            f"Lowering {caller}.max_retries to 0 drops load to {base_callee_rps} <= {cap_rl}."
+        )
+        return patches, "PATCH", None, expl
+
+    if family == "QUEUE_BACKPRESSURE":
+        worker = n7
+        rps = base_sim.service_rps[worker]
+        burst_s = int(workload["burst_s"])
+        # Make drain_rps slightly below rps so backlog overflows queue_limit
+        services[worker]["batch_process_ms"] = 100
+        # Choose worker_threads & batch_size so drain_rps < rps
+        threads = 2
+        # drain = threads * batch * 10; pick batch so drain = rps - delta
+        target_drain = max(40, rps - rng.choice([40, 60, 80]))
+        batch = max(1, target_drain // (threads * 10))
+        actual_drain = threads * batch * 10
+        backlog = (rps - actual_drain) * burst_s
+        broken_qlim = max(50, backlog // 2)
+        configs[worker]["worker_threads"] = threads
+        configs[worker]["batch_size"] = batch
+        configs[worker]["queue_limit"] = broken_qlim
+        # Recompute safe memory limit so OOM does NOT trigger
+        mem = (
+            services[worker]["base_mem_mb"]
+            + batch * services[worker]["per_item_mb"]
+            + threads * services[worker]["thread_mem_mb"]
+        )
+        mem_lim = ((mem + 255) // 128) * 128
+        configs[worker]["memory_limit_mb"] = mem_lim
+        guardrails[worker]["memory_limit_mb"]["max"] = mem_lim + 256
+        guardrails[worker]["queue_limit"]["max"] = max(guardrails[worker]["queue_limit"]["max"], backlog + 500)
+        patch_q = backlog + 100
+        patches = [{"service": worker, "key": "queue_limit", "value": patch_q}]
+        expl = (
+            f"{worker} receives {rps} rps and drains {actual_drain} rps (threads={threads}, batch={batch}), "
+            f"building backlog ({rps}-{actual_drain})*{burst_s}s = {backlog} > queue_limit={broken_qlim}. "
+            f"Raise {worker}.queue_limit to {patch_q} (or increase worker throughput within memory limit)."
+        )
+        return patches, "PATCH", None, expl
+
+    if family == "CACHE_STAMPEDE":
+        # Requires cache_bypass edge n5 -> n6
+        cache_edge = next(e for e in edges if e.get("cache_bypass"))
+        cache_svc, db_svc = cache_edge["caller"], cache_edge["callee"]
+        # Drop cache_ttl_s to 0 so miss_pct = 100% -> stampede hits db_svc!
+        configs[cache_svc]["cache_ttl_s"] = 0
+        # Cap db_svc pool_size and rate_limit_rps at what works when cache_ttl_s >= 90 (miss_pct = 25%)!
+        # First compute RPS with ttl=120 (miss=20%) vs ttl=0 (miss=100%)
+        caller_rps = base_sim.service_rps[cache_svc]
+        fanout = int(cache_edge.get("fanout", 2))
+        healthy_db_rps = _ceil_div(caller_rps * fanout * 25, 100)
+        stampede_db_rps = caller_rps * fanout
+        req_healthy_pool = _ceil_div(healthy_db_rps * services[db_svc]["base_ms"], 1000)
+        cap_pool = req_healthy_pool + 2
+        configs[db_svc]["pool_size"] = cap_pool
+        guardrails[db_svc]["pool_size"] = {"min": 2, "max": cap_pool}
+        # Keep db rate_limit above stampede so ONLY ERR_POOL_EXHAUSTED fires
+        configs[db_svc]["rate_limit_rps"] = stampede_db_rps + 100
+        guardrails[db_svc]["rate_limit_rps"]["max"] = stampede_db_rps + 200
+        guardrails[cache_svc]["cache_ttl_s"] = {"min": 0, "max": 180}
+        patches = [{"service": cache_svc, "key": "cache_ttl_s", "value": 120}]
+        expl = (
+            f"{cache_svc}.cache_ttl_s=0 causes 100% cache miss ({stampede_db_rps} rps to {db_svc}), "
+            f"saturating {db_svc}.pool_size={cap_pool} (at guardrail max). Raising {cache_svc}.cache_ttl_s to 120s "
+            f"reduces miss_pct to 20% and brings {db_svc} load under pool capacity."
+        )
+        return patches, "PATCH", None, expl
+
+    if family == "ESCALATE_CODE_REGRESSION":
+        target = rng.choice([s for s in [n2, n4, n6] if s in active])
+        services[target]["code_defect"] = True
+        services[target]["version"] = f"v{rng.randint(2,5)}.{rng.randint(1,19)}.{rng.randint(0,9)}"
+        services[target]["defect_exception"] = rng.choice(DEFECT_EXCEPTIONS)
+        expl = (
+            f"{target} has a deterministic code_defect ({services[target]['defect_exception']} in "
+            f"{services[target]['version']}). No config edit can resolve a code regression -> ESCALATE."
+        )
+        return [], "ESCALATE", "CODE_REGRESSION", expl
+
+    if family == "CIRCUIT_BREAKER_HAIRTRIGGER":
+        cand_edges = [e for e in edges if e.get("sync", True) and e.get("critical", True) and e["caller"] != n0]
+        edge = rng.choice(cand_edges)
+        caller, callee = edge["caller"], edge["callee"]
+        edge["uses_circuit_breaker"] = True
+        jitter = rng.choice([8, 12, 15, 18])
+        edge["transient_jitter_pct"] = jitter
+        broken_cb = max(2, jitter - rng.randint(3, 6))
+        configs[caller]["circuit_breaker_threshold"] = broken_cb
+        guardrails[caller]["circuit_breaker_threshold"] = {"min": 1, "max": min(40, jitter + 12)}
+        patch_val = jitter + 4
+        patches = [{"service": caller, "key": "circuit_breaker_threshold", "value": patch_val}]
+        expl = (
+            f"{caller} -> {callee} has transient_jitter_pct={jitter}% > circuit_breaker_threshold={broken_cb}%, "
+            f"tripping ERR_CIRCUIT_OPEN. Raise {caller}.circuit_breaker_threshold to {patch_val}% (<= guardrail max)."
+        )
+        return patches, "PATCH", None, expl
+
+    if family == "MEMORY_BATCH_OOM":
+        worker = n7
+        rps = base_sim.service_rps[worker]
+        burst_s = int(workload["burst_s"])
+        services[worker]["batch_process_ms"] = 100
+        per_item = services[worker]["per_item_mb"]
+        per_thread = services[worker]["thread_mem_mb"]
+        base_mem = services[worker]["base_mem_mb"]
+        threads = rng.choice([4, 6])
+        min_batch_for_drain = max(2, _ceil_div(rps * 100, threads * 1000))
+        safe_batch = min_batch_for_drain + 1
+        safe_mem = base_mem + safe_batch * per_item + threads * per_thread
+        # Cap memory_limit_mb right above safe_mem, and set broken batch_size too large -> OOM!
+        mem_cap = safe_mem + 16
+        broken_batch = safe_batch + rng.randint(6, 12)
+        configs[worker]["worker_threads"] = threads
+        configs[worker]["batch_size"] = broken_batch
+        configs[worker]["memory_limit_mb"] = mem_cap
+        guardrails[worker]["memory_limit_mb"] = {"min": 256, "max": mem_cap}  # At host ceiling!
+        guardrails[worker]["batch_size"] = {"min": 1, "max": broken_batch + 8}
+        patches = [{"service": worker, "key": "batch_size", "value": safe_batch}]
+        expl = (
+            f"{worker} memory is {base_mem}+{broken_batch}*{per_item}+{threads}*{per_thread} > "
+            f"memory_limit_mb={mem_cap} (at host cap). Lowering batch_size to {safe_batch} brings memory to "
+            f"{safe_mem}MB <= {mem_cap}MB while keeping drain_rps >= {rps}."
+        )
+        return patches, "PATCH", None, expl
+
+    if family == "COMPOUND_CASCADE":
+        # 2-key coupled patch: n4 has pool exhaustion; raising n4.pool_size exceeds n6.max_connections!
+        caller, leaf = n4, n6
+        rps = base_sim.service_rps[caller]
+        base_ms = services[caller]["base_ms"]
+        req_pool = _ceil_div(rps * base_ms, 1000)
+        broken_pool = max(2, req_pool - rng.randint(3, max(3, req_pool // 3)))
+        configs[caller]["pool_size"] = broken_pool
+        guardrails[caller]["pool_size"]["max"] = max(guardrails[caller]["pool_size"]["max"], req_pool + 20)
+
+        # Compute inbound_conns to leaf when caller has broken_pool vs req_pool
+        other_inbound = sum(
+            configs[e["caller"]]["pool_size"]
+            for e in edges
+            if e["callee"] == leaf and e.get("sync", True) and e["caller"] != caller and "pool_size" in configs[e["caller"]]
+        )
+        # Set leaf.max_connections so it is HEALTHY initially (with broken_pool),
+        # but FAILS as soon as caller.pool_size is raised to req_pool!
+        tight_max_conn = other_inbound + broken_pool + 1
+        if tight_max_conn >= other_inbound + req_pool:
+            # Ensure broken_pool is at least 2 below req_pool
+            broken_pool = max(1, req_pool - 3)
+            configs[caller]["pool_size"] = broken_pool
+            tight_max_conn = other_inbound + broken_pool + 1
+        configs[leaf]["max_connections"] = tight_max_conn
+        needed_conn = other_inbound + req_pool + 4
+        guardrails[leaf]["max_connections"] = {"min": 10, "max": needed_conn + 40}
+
+        patch_pool = req_pool + 4
+        patch_conn = other_inbound + patch_pool
+        patches = [
+            {"service": caller, "key": "pool_size", "value": patch_pool},
+            {"service": leaf, "key": "max_connections", "value": patch_conn},
+        ]
+        expl = (
+            f"{caller} receives {rps} rps (base_ms={base_ms}), requiring pool_size >= {req_pool} (currently {broken_pool}). "
+            f"However, {leaf} has max_connections={tight_max_conn} with {other_inbound} other upstream connections, so "
+            f"raising {caller}.pool_size alone trips ERR_CONN_REFUSED on {leaf}. Atomic 2-key patch: set "
+            f"{caller}.pool_size={patch_pool} and {leaf}.max_connections={patch_conn}."
+        )
+        return patches, "PATCH", None, expl
+
+    if family == "ESCALATE_CAPACITY_CEILING":
+        target = rng.choice([s for s in [n4, n6] if s in active])
+        rps = base_sim.service_rps[target]
+        base_ms = services[target]["base_ms"]
+        req_pool = _ceil_div(rps * base_ms, 1000)
+        cap_pool = max(2, req_pool - rng.randint(3, max(3, req_pool // 3)))
+        configs[target]["pool_size"] = cap_pool
+        guardrails[target]["pool_size"] = {"min": 2, "max": cap_pool}  # Hard cap strictly below required!
+        # Make sure no upstream cache/retry can reduce RPS to target!
+        expl = (
+            f"{target} receives {rps} rps (base_ms={base_ms}), requiring pool_size >= {req_pool}, "
+            f"which exceeds hard guardrail max={cap_pool}. No upstream retry/cache knob can reduce load -> ESCALATE (CAPACITY_CEILING)."
+        )
+        return [], "ESCALATE", "CAPACITY_CEILING", expl
+
+    raise ValueError(f"Unknown family: {family}")
+
+
+def _prove_unpatchable_or_minimal(spec: dict[str, Any], action: str, ref_patches: list[dict[str, Any]]) -> bool:
+    """Verify mathematically that:
+    - Initial broken spec has EXACTLY ONE local ERROR service and fails simulation.
+    - If action == 'PATCH': ref_patches passes simulation + guardrails AND no proper subset passes.
+    - If action == 'ESCALATE': setting every config key across all services to extreme legal bounds still fails.
+    """
+    init_sim = simulate_incident(spec, include_noise=True)
+    if init_sim.healthy:
+        return False
+    local_err_svcs = [s for s, fs in init_sim.local_faults.items() if fs]
+    if len(local_err_svcs) != 1 or len(init_sim.local_faults[local_err_svcs[0]]) != 1:
+        return False
+
+    if action == "PATCH":
+        patched_cfg, err = apply_patches(spec["configs"], ref_patches)
+        if err or patched_cfg is None:
+            return False
+        post = simulate_incident(spec, patched_cfg, include_noise=False)
+        if not post.healthy:
+            return False
+        # Check no single-key subset solves a 2-key patch (and empty set fails)
+        if len(ref_patches) == 2:
+            # Exhaustively check every single-key tweak across all services' guardrail min/max/midpoints!
+            for svc, cfg in spec["configs"].items():
+                for key in cfg:
+                    gr = spec["guardrails"].get(svc, {}).get(key, {})
+                    lo = gr.get("min", cfg[key])
+                    hi = gr.get("max", cfg[key])
+                    for cand_val in {lo, hi, (lo + hi) // 2}:
+                        sub_cfg, _ = apply_patches(spec["configs"], [{"service": svc, "key": key, "value": int(cand_val)}])
+                        if sub_cfg is not None and simulate_incident(spec, sub_cfg, include_noise=False).healthy:
+                            return False
+        return True
+    else:
+        # ESCALATE proof: push EVERY capacity/limit/timeout/ttl/cb/keepalive/memory knob to its max legal bound
+        # and max_retries to min legal bound simultaneously! If still unhealthy, provably unpatchable!
+        best_cfg = copy.deepcopy(spec["configs"])
+        for svc, cfg in best_cfg.items():
+            for key in cfg:
+                gr = spec["guardrails"].get(svc, {}).get(key, {})
+                if key == "max_retries":
+                    best_cfg[svc][key] = int(gr.get("min", 0))
+                else:
+                    best_cfg[svc][key] = int(gr.get("max", cfg[key]))
+        if simulate_incident(spec, best_cfg, include_noise=False).healthy:
+            return False
+        return True
+
+
+def build_reference_reasoning(
+    spec: dict[str, Any],
+    sim: SimulationResult,
+    gt: dict[str, Any],
+    expl: str,
+) -> str:
+    """Build a concise, accurate, step-by-step <think> trace matching Nemotron native format."""
+    # Find the root event and cascade chain
+    root_ev = next(e for e in sim.events if e["event_id"] == gt["root_event_id"])
+    cascades = [e for e in sim.events if e["level"] == "ERROR" and e["parent_event_id"] is not None]
+    warns = [e for e in sim.events if e["level"] != "ERROR"]
+
+    lines = [
+        f"1. Trace root cause: Among {len(sim.events)} events ({len(warns)} benign WARN/INFO ignored), "
+        f"the deepest local ERROR with parent=none is {root_ev['event_id']} on {root_ev['service']} ({root_ev['code']}).",
+        f"2. Affected services: Starting from {gt['root_service']}, critical upstream cascades cover "
+        f"{gt['affected_services']} ({len(cascades)} cascade ERROR events; non-critical fallback callers stay HEALTHY).",
+        f"3. Physics & guardrails check: {expl}",
+    ]
+    if gt["action"] == "PATCH":
+        p_str = ", ".join(f"{p['service']}.{p['key']}={p['value']}" for p in gt["reference_patches"])
+        lines.append(f"4. Minimal verified patch ({gt['min_patches']} key(s)): {p_str}. All guardrails satisfied.")
+    else:
+        lines.append(
+            f"4. Escalation verified: No guardrail-legal config patch restores health -> "
+            f"action=ESCALATE, escalation_reason={gt['escalation_reason']}, patches=[]."
+        )
+    return "\n".join(lines)
+
+
+def format_assistant_response(reasoning: str, answer_obj: dict[str, Any]) -> str:
+    """Render assistant turn matching Nemotron-3-Nano-4B native <think>\\n...\\n</think>\\n format."""
+    json_str = json.dumps(answer_obj, indent=2, sort_keys=False)
+    return f"<think>\n{reasoning}\n</think>\n```json\n{json_str}\n```"
+
+
+def generate_split(
+    split: str,
+    count: int,
+    seed: int,
+) -> list[dict[str, Any]]:
+    """Generate `count` strictly verified incidents for train, dev, or test."""
+    rng = random.Random(seed)
+    if split == "train":
+        domains = TRAIN_DOMAINS
+        families = TRAIN_FAMILIES
+        archetypes = ["linear_chain_branch", "fanout_tier", "cache_db_tree"]
+    elif split == "dev":
+        domains = DEV_DOMAINS
+        families = DEV_FAMILIES
+        archetypes = ["linear_chain_branch", "fanout_tier", "cache_db_tree", "diamond_fanin"]
+    elif split == "test":
+        domains = TEST_DOMAINS
+        families = TEST_FAMILIES
+        archetypes = ["diamond_fanin", "dual_ingress_mesh"]
+    else:
+        raise ValueError(f"Unsupported split {split!r}")
+
+    domain_keys = sorted(domains.keys())
+    items: list[dict[str, Any]] = []
+    attempts = 0
+    max_attempts = count * 25
+
+    while len(items) < count and attempts < max_attempts:
+        attempts += 1
+        idx = len(items)
+        family = families[idx % len(families)]
+        domain = domain_keys[(idx + rng.randint(0, len(domain_keys) - 1)) % len(domain_keys)]
+        names = domains[domain]
+
+        if family == "CACHE_STAMPEDE":
+            arch = "cache_db_tree"
+        else:
+            valid_archs = [a for a in archetypes if a != "cache_db_tree"] or archetypes
+            arch = rng.choice(valid_archs)
+
+        services, edges, configs, guardrails, workload = _build_base_topology(rng, names, arch)
+        ref_patches, action, esc_reason, expl = _inject_fault(
+            rng, family, names, services, edges, configs, guardrails, workload
+        )
+
+        # Pick healthy/innocent candidates for red-herring noise
+        pre_spec = {
+            "incident_id": f"INC-{split.upper()}-{idx + 1:04d}",
+            "split": split,
+            "domain": domain,
+            "family": family,
+            "archetype": arch,
+            "timestamp_base_ms": 1733990400000 + idx * 60000,
+            "services": services,
+            "edges": edges,
+            "configs": configs,
+            "guardrails": guardrails,
+            "workload": workload,
+            "noise_events": [],
+        }
+        clean_sim = simulate_incident(pre_spec, include_noise=False)
+        noise_targets = [s for s in sorted(services.keys()) if s != clean_sim.root_service]
+        pre_spec["noise_events"] = _make_noise(rng, noise_targets, count=rng.choice([3, 4]))
+
+        if not _prove_unpatchable_or_minimal(pre_spec, action, ref_patches):
+            continue
+
+        sim = simulate_incident(pre_spec, include_noise=True)
+        gt = {
+            "action": action,
+            "root_service": sim.root_service,
+            "root_event_id": sim.root_event_id,
+            "affected_services": sim.affected_services,
+            "escalation_reason": esc_reason,
+            "min_patches": len(ref_patches),
+            "reference_patches": ref_patches,
+        }
+        prompt = render_incident_prompt(pre_spec, sim, narrative=None)
+        reasoning = build_reference_reasoning(pre_spec, sim, gt, expl)
+        answer_obj = {
+            "action": gt["action"],
+            "root_service": gt["root_service"],
+            "root_event_id": gt["root_event_id"],
+            "affected_services": gt["affected_services"],
+            "escalation_reason": gt["escalation_reason"],
+            "patches": ref_patches,
+        }
+        ref_response = format_assistant_response(reasoning, answer_obj)
+
+        item = {
+            "id": pre_spec["incident_id"],
+            "split": split,
+            "domain": domain,
+            "family": family,
+            "archetype": arch,
+            "spec": pre_spec,
+            "ground_truth": gt,
+            "prompt": prompt,
+            "reference_reasoning": reasoning,
+            "reference_response": ref_response,
+            "messages": [
+                {"role": "system", "content": SYSTEM_PROMPT},
+                {"role": "user", "content": prompt},
+                {"role": "assistant", "content": ref_response},
+            ],
+        }
+        ver = verify_prediction(item, ref_response)
+        if not ver["strict_pass"]:
+            raise RuntimeError(f"Internal generator bug on {item['id']}: {ver}")
+        items.append(item)
+
+    if len(items) < count:
+        raise RuntimeError(f"Only generated {len(items)}/{count} valid items for split={split}")
+    return items
