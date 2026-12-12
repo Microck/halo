@@ -1,0 +1,1761 @@
+{
+  "audit_seed": 2026,
+  "dataset_total_rows": 2712,
+  "audited_rows": 100,
+  "passed_rows": 100,
+  "failed_rows": 0,
+  "pass_rate_pct": 100.0,
+  "source_breakdown": {
+    "replay_ifeval_train": 12,
+    "incident_patch": 73,
+    "replay_gsm8k_train": 15
+  },
+  "family_breakdown": {
+    "REPLAY_IFEVAL": 12,
+    "QUEUE_BACKPRESSURE": 11,
+    "ESCALATE_CODE_REGRESSION": 11,
+    "ESCALATE_QUEUE_CEILING": 8,
+    "POOL_EXHAUSTION": 14,
+    "REPLAY_GSM8K": 15,
+    "RETRY_STORM": 12,
+    "CACHE_STAMPEDE": 10,
+    "TIMEOUT_INVERSION": 7
+  },
+  "failures": [],
+  "sample_rows": [
+    {
+      "id": "replay_if_0205",
+      "source": "replay_ifeval_train",
+      "family": "REPLAY_IFEVAL",
+      "domain": "general_instruction",
+      "user_chars": 328,
+      "assistant_chars": 1047,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "disjoint_from_ifeval_ctrl_id": true
+      }
+    },
+    {
+      "id": "INC-TRAIN-2062",
+      "source": "incident_patch",
+      "family": "QUEUE_BACKPRESSURE",
+      "domain": "food_delivery",
+      "user_chars": 7233,
+      "assistant_chars": 1534,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "simulator_strict_pass": true,
+        "guardrail_ok": true,
+        "minimal_ok": true,
+        "narrative_non_leak_ok": true
+      }
+    },
+    {
+      "id": "INC-TRAIN-1252",
+      "source": "incident_patch",
+      "family": "ESCALATE_CODE_REGRESSION",
+      "domain": "hotel_booking",
+      "user_chars": 7156,
+      "assistant_chars": 1369,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "simulator_strict_pass": true,
+        "guardrail_ok": true,
+        "minimal_ok": true,
+        "narrative_non_leak_ok": true
+      }
+    },
+    {
+      "id": "replay_if_0137",
+      "source": "replay_ifeval_train",
+      "family": "REPLAY_IFEVAL",
+      "domain": "general_instruction",
+      "user_chars": 322,
+      "assistant_chars": 1884,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "disjoint_from_ifeval_ctrl_id": true
+      }
+    },
+    {
+      "id": "INC-TRAIN-1813",
+      "source": "incident_patch",
+      "family": "ESCALATE_QUEUE_CEILING",
+      "domain": "hotel_booking",
+      "user_chars": 7182,
+      "assistant_chars": 1433,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "simulator_strict_pass": true,
+        "guardrail_ok": true,
+        "minimal_ok": true,
+        "narrative_non_leak_ok": true
+      }
+    },
+    {
+      "id": "INC-TRAIN-1714",
+      "source": "incident_patch",
+      "family": "ESCALATE_CODE_REGRESSION",
+      "domain": "music_catalog",
+      "user_chars": 7451,
+      "assistant_chars": 1324,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "simulator_strict_pass": true,
+        "guardrail_ok": true,
+        "minimal_ok": true,
+        "narrative_non_leak_ok": true
+      }
+    },
+    {
+      "id": "replay_if_0177",
+      "source": "replay_ifeval_train",
+      "family": "REPLAY_IFEVAL",
+      "domain": "general_instruction",
+      "user_chars": 379,
+      "assistant_chars": 612,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "disjoint_from_ifeval_ctrl_id": true
+      }
+    },
+    {
+      "id": "INC-TRAIN-0596",
+      "source": "incident_patch",
+      "family": "POOL_EXHAUSTION",
+      "domain": "video_streaming",
+      "user_chars": 7128,
+      "assistant_chars": 1338,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "simulator_strict_pass": true,
+        "guardrail_ok": true,
+        "minimal_ok": true,
+        "narrative_non_leak_ok": true
+      }
+    },
+    {
+      "id": "gsm8k_train_0287",
+      "source": "replay_gsm8k_train",
+      "family": "REPLAY_GSM8K",
+      "domain": "general_math",
+      "user_chars": 236,
+      "assistant_chars": 533,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "math_answer_present": true,
+        "disjoint_from_gsm8k_test_id": true
+      }
+    },
+    {
+      "id": "INC-TRAIN-0508",
+      "source": "incident_patch",
+      "family": "QUEUE_BACKPRESSURE",
+      "domain": "hotel_booking",
+      "user_chars": 6586,
+      "assistant_chars": 1407,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "simulator_strict_pass": true,
+        "guardrail_ok": true,
+        "minimal_ok": true,
+        "narrative_non_leak_ok": null
+      }
+    },
+    {
+      "id": "INC-TRAIN-0260",
+      "source": "incident_patch",
+      "family": "POOL_EXHAUSTION",
+      "domain": "social_feed",
+      "user_chars": 6554,
+      "assistant_chars": 1291,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "simulator_strict_pass": true,
+        "guardrail_ok": true,
+        "minimal_ok": true,
+        "narrative_non_leak_ok": null
+      }
+    },
+    {
+      "id": "INC-TRAIN-0930",
+      "source": "incident_patch",
+      "family": "ESCALATE_CODE_REGRESSION",
+      "domain": "music_catalog",
+      "user_chars": 6977,
+      "assistant_chars": 1300,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "simulator_strict_pass": true,
+        "guardrail_ok": true,
+        "minimal_ok": true,
+        "narrative_non_leak_ok": null
+      }
+    },
+    {
+      "id": "INC-TRAIN-0386",
+      "source": "incident_patch",
+      "family": "POOL_EXHAUSTION",
+      "domain": "food_delivery",
+      "user_chars": 7043,
+      "assistant_chars": 1395,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "simulator_strict_pass": true,
+        "guardrail_ok": true,
+        "minimal_ok": true,
+        "narrative_non_leak_ok": true
+      }
+    },
+    {
+      "id": "INC-TRAIN-1414",
+      "source": "incident_patch",
+      "family": "ESCALATE_QUEUE_CEILING",
+      "domain": "social_feed",
+      "user_chars": 7390,
+      "assistant_chars": 1443,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "simulator_strict_pass": true,
+        "guardrail_ok": true,
+        "minimal_ok": true,
+        "narrative_non_leak_ok": true
+      }
+    },
+    {
+      "id": "gsm8k_train_0376",
+      "source": "replay_gsm8k_train",
+      "family": "REPLAY_GSM8K",
+      "domain": "general_math",
+      "user_chars": 159,
+      "assistant_chars": 737,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "math_answer_present": true,
+        "disjoint_from_gsm8k_test_id": true
+      }
+    },
+    {
+      "id": "INC-TRAIN-0059",
+      "source": "incident_patch",
+      "family": "RETRY_STORM",
+      "domain": "food_delivery",
+      "user_chars": 6645,
+      "assistant_chars": 1398,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "simulator_strict_pass": true,
+        "guardrail_ok": true,
+        "minimal_ok": true,
+        "narrative_non_leak_ok": null
+      }
+    },
+    {
+      "id": "INC-TRAIN-1755",
+      "source": "incident_patch",
+      "family": "CACHE_STAMPEDE",
+      "domain": "music_catalog",
+      "user_chars": 7092,
+      "assistant_chars": 1481,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "simulator_strict_pass": true,
+        "guardrail_ok": true,
+        "minimal_ok": true,
+        "narrative_non_leak_ok": true
+      }
+    },
+    {
+      "id": "gsm8k_train_0367",
+      "source": "replay_gsm8k_train",
+      "family": "REPLAY_GSM8K",
+      "domain": "general_math",
+      "user_chars": 200,
+      "assistant_chars": 756,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "math_answer_present": true,
+        "disjoint_from_gsm8k_test_id": true
+      }
+    },
+    {
+      "id": "INC-TRAIN-2055",
+      "source": "incident_patch",
+      "family": "QUEUE_BACKPRESSURE",
+      "domain": "food_delivery",
+      "user_chars": 6796,
+      "assistant_chars": 1401,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "simulator_strict_pass": true,
+        "guardrail_ok": true,
+        "minimal_ok": true,
+        "narrative_non_leak_ok": true
+      }
+    },
+    {
+      "id": "INC-TRAIN-1083",
+      "source": "incident_patch",
+      "family": "CACHE_STAMPEDE",
+      "domain": "hotel_booking",
+      "user_chars": 7123,
+      "assistant_chars": 1506,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "simulator_strict_pass": true,
+        "guardrail_ok": true,
+        "minimal_ok": true,
+        "narrative_non_leak_ok": true
+      }
+    },
+    {
+      "id": "INC-TRAIN-0830",
+      "source": "incident_patch",
+      "family": "QUEUE_BACKPRESSURE",
+      "domain": "ride_dispatch",
+      "user_chars": 6713,
+      "assistant_chars": 1404,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "simulator_strict_pass": true,
+        "guardrail_ok": true,
+        "minimal_ok": true,
+        "narrative_non_leak_ok": null
+      }
+    },
+    {
+      "id": "INC-TRAIN-1216",
+      "source": "incident_patch",
+      "family": "CACHE_STAMPEDE",
+      "domain": "social_feed",
+      "user_chars": 7127,
+      "assistant_chars": 1503,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "simulator_strict_pass": true,
+        "guardrail_ok": true,
+        "minimal_ok": true,
+        "narrative_non_leak_ok": true
+      }
+    },
+    {
+      "id": "INC-TRAIN-0575",
+      "source": "incident_patch",
+      "family": "POOL_EXHAUSTION",
+      "domain": "ecommerce_checkout",
+      "user_chars": 6900,
+      "assistant_chars": 1285,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "simulator_strict_pass": true,
+        "guardrail_ok": true,
+        "minimal_ok": true,
+        "narrative_non_leak_ok": true
+      }
+    },
+    {
+      "id": "INC-TRAIN-0797",
+      "source": "incident_patch",
+      "family": "ESCALATE_CODE_REGRESSION",
+      "domain": "social_feed",
+      "user_chars": 6829,
+      "assistant_chars": 1307,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "simulator_strict_pass": true,
+        "guardrail_ok": true,
+        "minimal_ok": true,
+        "narrative_non_leak_ok": null
+      }
+    },
+    {
+      "id": "gsm8k_train_0007",
+      "source": "replay_gsm8k_train",
+      "family": "REPLAY_GSM8K",
+      "domain": "general_math",
+      "user_chars": 445,
+      "assistant_chars": 1381,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "math_answer_present": true,
+        "disjoint_from_gsm8k_test_id": true
+      }
+    },
+    {
+      "id": "INC-TRAIN-1838",
+      "source": "incident_patch",
+      "family": "QUEUE_BACKPRESSURE",
+      "domain": "hotel_booking",
+      "user_chars": 6614,
+      "assistant_chars": 1410,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "simulator_strict_pass": true,
+        "guardrail_ok": true,
+        "minimal_ok": true,
+        "narrative_non_leak_ok": null
+      }
+    },
+    {
+      "id": "INC-TRAIN-1001",
+      "source": "incident_patch",
+      "family": "ESCALATE_QUEUE_CEILING",
+      "domain": "ride_dispatch",
+      "user_chars": 7352,
+      "assistant_chars": 1420,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "simulator_strict_pass": true,
+        "guardrail_ok": true,
+        "minimal_ok": true,
+        "narrative_non_leak_ok": true
+      }
+    },
+    {
+      "id": "INC-TRAIN-1457",
+      "source": "incident_patch",
+      "family": "POOL_EXHAUSTION",
+      "domain": "video_streaming",
+      "user_chars": 6614,
+      "assistant_chars": 1332,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "simulator_strict_pass": true,
+        "guardrail_ok": true,
+        "minimal_ok": true,
+        "narrative_non_leak_ok": null
+      }
+    },
+    {
+      "id": "INC-TRAIN-0805",
+      "source": "incident_patch",
+      "family": "ESCALATE_QUEUE_CEILING",
+      "domain": "video_streaming",
+      "user_chars": 6996,
+      "assistant_chars": 1342,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "simulator_strict_pass": true,
+        "guardrail_ok": true,
+        "minimal_ok": true,
+        "narrative_non_leak_ok": true
+      }
+    },
+    {
+      "id": "INC-TRAIN-0393",
+      "source": "incident_patch",
+      "family": "POOL_EXHAUSTION",
+      "domain": "hotel_booking",
+      "user_chars": 7157,
+      "assistant_chars": 1365,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "simulator_strict_pass": true,
+        "guardrail_ok": true,
+        "minimal_ok": true,
+        "narrative_non_leak_ok": true
+      }
+    },
+    {
+      "id": "INC-TRAIN-1697",
+      "source": "incident_patch",
+      "family": "RETRY_STORM",
+      "domain": "social_feed",
+      "user_chars": 6642,
+      "assistant_chars": 1402,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "simulator_strict_pass": true,
+        "guardrail_ok": true,
+        "minimal_ok": true,
+        "narrative_non_leak_ok": null
+      }
+    },
+    {
+      "id": "gsm8k_train_0016",
+      "source": "replay_gsm8k_train",
+      "family": "REPLAY_GSM8K",
+      "domain": "general_math",
+      "user_chars": 230,
+      "assistant_chars": 943,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "math_answer_present": true,
+        "disjoint_from_gsm8k_test_id": true
+      }
+    },
+    {
+      "id": "gsm8k_train_0184",
+      "source": "replay_gsm8k_train",
+      "family": "REPLAY_GSM8K",
+      "domain": "general_math",
+      "user_chars": 344,
+      "assistant_chars": 926,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "math_answer_present": true,
+        "disjoint_from_gsm8k_test_id": true
+      }
+    },
+    {
+      "id": "gsm8k_train_0348",
+      "source": "replay_gsm8k_train",
+      "family": "REPLAY_GSM8K",
+      "domain": "general_math",
+      "user_chars": 346,
+      "assistant_chars": 1219,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "math_answer_present": true,
+        "disjoint_from_gsm8k_test_id": true
+      }
+    },
+    {
+      "id": "INC-TRAIN-1840",
+      "source": "incident_patch",
+      "family": "ESCALATE_CODE_REGRESSION",
+      "domain": "music_catalog",
+      "user_chars": 7129,
+      "assistant_chars": 1298,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "simulator_strict_pass": true,
+        "guardrail_ok": true,
+        "minimal_ok": true,
+        "narrative_non_leak_ok": null
+      }
+    },
+    {
+      "id": "INC-TRAIN-0595",
+      "source": "incident_patch",
+      "family": "ESCALATE_QUEUE_CEILING",
+      "domain": "social_feed",
+      "user_chars": 6915,
+      "assistant_chars": 1348,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "simulator_strict_pass": true,
+        "guardrail_ok": true,
+        "minimal_ok": true,
+        "narrative_non_leak_ok": true
+      }
+    },
+    {
+      "id": "INC-TRAIN-1928",
+      "source": "incident_patch",
+      "family": "RETRY_STORM",
+      "domain": "hotel_booking",
+      "user_chars": 7102,
+      "assistant_chars": 1544,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "simulator_strict_pass": true,
+        "guardrail_ok": true,
+        "minimal_ok": true,
+        "narrative_non_leak_ok": null
+      }
+    },
+    {
+      "id": "replay_if_0093",
+      "source": "replay_ifeval_train",
+      "family": "REPLAY_IFEVAL",
+      "domain": "general_instruction",
+      "user_chars": 381,
+      "assistant_chars": 599,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "disjoint_from_ifeval_ctrl_id": true
+      }
+    },
+    {
+      "id": "gsm8k_train_0398",
+      "source": "replay_gsm8k_train",
+      "family": "REPLAY_GSM8K",
+      "domain": "general_math",
+      "user_chars": 184,
+      "assistant_chars": 605,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "math_answer_present": true,
+        "disjoint_from_gsm8k_test_id": true
+      }
+    },
+    {
+      "id": "gsm8k_train_0086",
+      "source": "replay_gsm8k_train",
+      "family": "REPLAY_GSM8K",
+      "domain": "general_math",
+      "user_chars": 149,
+      "assistant_chars": 794,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "math_answer_present": true,
+        "disjoint_from_gsm8k_test_id": true
+      }
+    },
+    {
+      "id": "gsm8k_train_0010",
+      "source": "replay_gsm8k_train",
+      "family": "REPLAY_GSM8K",
+      "domain": "general_math",
+      "user_chars": 336,
+      "assistant_chars": 1128,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "math_answer_present": true,
+        "disjoint_from_gsm8k_test_id": true
+      }
+    },
+    {
+      "id": "INC-TRAIN-0181",
+      "source": "incident_patch",
+      "family": "ESCALATE_CODE_REGRESSION",
+      "domain": "hotel_booking",
+      "user_chars": 7158,
+      "assistant_chars": 1382,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "simulator_strict_pass": true,
+        "guardrail_ok": true,
+        "minimal_ok": true,
+        "narrative_non_leak_ok": true
+      }
+    },
+    {
+      "id": "INC-TRAIN-0225",
+      "source": "incident_patch",
+      "family": "POOL_EXHAUSTION",
+      "domain": "food_delivery",
+      "user_chars": 7358,
+      "assistant_chars": 1482,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "simulator_strict_pass": true,
+        "guardrail_ok": true,
+        "minimal_ok": true,
+        "narrative_non_leak_ok": true
+      }
+    },
+    {
+      "id": "gsm8k_train_0003",
+      "source": "replay_gsm8k_train",
+      "family": "REPLAY_GSM8K",
+      "domain": "general_math",
+      "user_chars": 219,
+      "assistant_chars": 715,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "math_answer_present": true,
+        "disjoint_from_gsm8k_test_id": true
+      }
+    },
+    {
+      "id": "INC-TRAIN-0862",
+      "source": "incident_patch",
+      "family": "POOL_EXHAUSTION",
+      "domain": "music_catalog",
+      "user_chars": 6899,
+      "assistant_chars": 1370,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "simulator_strict_pass": true,
+        "guardrail_ok": true,
+        "minimal_ok": true,
+        "narrative_non_leak_ok": true
+      }
+    },
+    {
+      "id": "INC-TRAIN-1175",
+      "source": "incident_patch",
+      "family": "ESCALATE_CODE_REGRESSION",
+      "domain": "video_streaming",
+      "user_chars": 7353,
+      "assistant_chars": 1273,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "simulator_strict_pass": true,
+        "guardrail_ok": true,
+        "minimal_ok": true,
+        "narrative_non_leak_ok": true
+      }
+    },
+    {
+      "id": "INC-TRAIN-2035",
+      "source": "incident_patch",
+      "family": "CACHE_STAMPEDE",
+      "domain": "ride_dispatch",
+      "user_chars": 6943,
+      "assistant_chars": 1472,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "simulator_strict_pass": true,
+        "guardrail_ok": true,
+        "minimal_ok": true,
+        "narrative_non_leak_ok": true
+      }
+    },
+    {
+      "id": "INC-TRAIN-0500",
+      "source": "incident_patch",
+      "family": "RETRY_STORM",
+      "domain": "music_catalog",
+      "user_chars": 7402,
+      "assistant_chars": 1608,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "simulator_strict_pass": true,
+        "guardrail_ok": true,
+        "minimal_ok": true,
+        "narrative_non_leak_ok": null
+      }
+    },
+    {
+      "id": "INC-TRAIN-0379",
+      "source": "incident_patch",
+      "family": "POOL_EXHAUSTION",
+      "domain": "social_feed",
+      "user_chars": 6711,
+      "assistant_chars": 1277,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "simulator_strict_pass": true,
+        "guardrail_ok": true,
+        "minimal_ok": true,
+        "narrative_non_leak_ok": null
+      }
+    },
+    {
+      "id": "INC-TRAIN-1125",
+      "source": "incident_patch",
+      "family": "CACHE_STAMPEDE",
+      "domain": "ride_dispatch",
+      "user_chars": 7076,
+      "assistant_chars": 1391,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "simulator_strict_pass": true,
+        "guardrail_ok": true,
+        "minimal_ok": true,
+        "narrative_non_leak_ok": true
+      }
+    },
+    {
+      "id": "gsm8k_train_0163",
+      "source": "replay_gsm8k_train",
+      "family": "REPLAY_GSM8K",
+      "domain": "general_math",
+      "user_chars": 329,
+      "assistant_chars": 813,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "math_answer_present": true,
+        "disjoint_from_gsm8k_test_id": true
+      }
+    },
+    {
+      "id": "replay_if_0080",
+      "source": "replay_ifeval_train",
+      "family": "REPLAY_IFEVAL",
+      "domain": "general_instruction",
+      "user_chars": 270,
+      "assistant_chars": 1698,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "disjoint_from_ifeval_ctrl_id": true
+      }
+    },
+    {
+      "id": "INC-TRAIN-1365",
+      "source": "incident_patch",
+      "family": "ESCALATE_QUEUE_CEILING",
+      "domain": "music_catalog",
+      "user_chars": 7238,
+      "assistant_chars": 1439,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "simulator_strict_pass": true,
+        "guardrail_ok": true,
+        "minimal_ok": true,
+        "narrative_non_leak_ok": true
+      }
+    },
+    {
+      "id": "INC-TRAIN-0550",
+      "source": "incident_patch",
+      "family": "QUEUE_BACKPRESSURE",
+      "domain": "ad_bidding",
+      "user_chars": 6590,
+      "assistant_chars": 1408,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "simulator_strict_pass": true,
+        "guardrail_ok": true,
+        "minimal_ok": true,
+        "narrative_non_leak_ok": null
+      }
+    },
+    {
+      "id": "INC-TRAIN-1976",
+      "source": "incident_patch",
+      "family": "TIMEOUT_INVERSION",
+      "domain": "music_catalog",
+      "user_chars": 7262,
+      "assistant_chars": 1420,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "simulator_strict_pass": true,
+        "guardrail_ok": true,
+        "minimal_ok": true,
+        "narrative_non_leak_ok": true
+      }
+    },
+    {
+      "id": "INC-TRAIN-0065",
+      "source": "incident_patch",
+      "family": "TIMEOUT_INVERSION",
+      "domain": "ecommerce_checkout",
+      "user_chars": 6869,
+      "assistant_chars": 1190,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "simulator_strict_pass": true,
+        "guardrail_ok": true,
+        "minimal_ok": true,
+        "narrative_non_leak_ok": true
+      }
+    },
+    {
+      "id": "INC-TRAIN-0536",
+      "source": "incident_patch",
+      "family": "QUEUE_BACKPRESSURE",
+      "domain": "social_feed",
+      "user_chars": 7393,
+      "assistant_chars": 1514,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "simulator_strict_pass": true,
+        "guardrail_ok": true,
+        "minimal_ok": true,
+        "narrative_non_leak_ok": true
+      }
+    },
+    {
+      "id": "INC-TRAIN-1778",
+      "source": "incident_patch",
+      "family": "ESCALATE_QUEUE_CEILING",
+      "domain": "hotel_booking",
+      "user_chars": 7175,
+      "assistant_chars": 1449,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "simulator_strict_pass": true,
+        "guardrail_ok": true,
+        "minimal_ok": true,
+        "narrative_non_leak_ok": null
+      }
+    },
+    {
+      "id": "INC-TRAIN-1940",
+      "source": "incident_patch",
+      "family": "POOL_EXHAUSTION",
+      "domain": "social_feed",
+      "user_chars": 6880,
+      "assistant_chars": 1458,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "simulator_strict_pass": true,
+        "guardrail_ok": true,
+        "minimal_ok": true,
+        "narrative_non_leak_ok": null
+      }
+    },
+    {
+      "id": "INC-TRAIN-1916",
+      "source": "incident_patch",
+      "family": "CACHE_STAMPEDE",
+      "domain": "hotel_booking",
+      "user_chars": 6970,
+      "assistant_chars": 1519,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "simulator_strict_pass": true,
+        "guardrail_ok": true,
+        "minimal_ok": true,
+        "narrative_non_leak_ok": true
+      }
+    },
+    {
+      "id": "gsm8k_train_0393",
+      "source": "replay_gsm8k_train",
+      "family": "REPLAY_GSM8K",
+      "domain": "general_math",
+      "user_chars": 162,
+      "assistant_chars": 694,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "math_answer_present": true,
+        "disjoint_from_gsm8k_test_id": true
+      }
+    },
+    {
+      "id": "INC-TRAIN-0388",
+      "source": "incident_patch",
+      "family": "RETRY_STORM",
+      "domain": "ecommerce_checkout",
+      "user_chars": 7208,
+      "assistant_chars": 1516,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "simulator_strict_pass": true,
+        "guardrail_ok": true,
+        "minimal_ok": true,
+        "narrative_non_leak_ok": null
+      }
+    },
+    {
+      "id": "INC-TRAIN-1354",
+      "source": "incident_patch",
+      "family": "RETRY_STORM",
+      "domain": "video_streaming",
+      "user_chars": 7640,
+      "assistant_chars": 1654,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "simulator_strict_pass": true,
+        "guardrail_ok": true,
+        "minimal_ok": true,
+        "narrative_non_leak_ok": true
+      }
+    },
+    {
+      "id": "replay_if_0169",
+      "source": "replay_ifeval_train",
+      "family": "REPLAY_IFEVAL",
+      "domain": "general_instruction",
+      "user_chars": 325,
+      "assistant_chars": 838,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "disjoint_from_ifeval_ctrl_id": true
+      }
+    },
+    {
+      "id": "gsm8k_train_0271",
+      "source": "replay_gsm8k_train",
+      "family": "REPLAY_GSM8K",
+      "domain": "general_math",
+      "user_chars": 214,
+      "assistant_chars": 817,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "math_answer_present": true,
+        "disjoint_from_gsm8k_test_id": true
+      }
+    },
+    {
+      "id": "INC-TRAIN-0471",
+      "source": "incident_patch",
+      "family": "TIMEOUT_INVERSION",
+      "domain": "music_catalog",
+      "user_chars": 6893,
+      "assistant_chars": 1279,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "simulator_strict_pass": true,
+        "guardrail_ok": true,
+        "minimal_ok": true,
+        "narrative_non_leak_ok": true
+      }
+    },
+    {
+      "id": "replay_if_0037",
+      "source": "replay_ifeval_train",
+      "family": "REPLAY_IFEVAL",
+      "domain": "general_instruction",
+      "user_chars": 323,
+      "assistant_chars": 774,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "disjoint_from_ifeval_ctrl_id": true
+      }
+    },
+    {
+      "id": "INC-TRAIN-1475",
+      "source": "incident_patch",
+      "family": "CACHE_STAMPEDE",
+      "domain": "hotel_booking",
+      "user_chars": 6987,
+      "assistant_chars": 1424,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "simulator_strict_pass": true,
+        "guardrail_ok": true,
+        "minimal_ok": true,
+        "narrative_non_leak_ok": true
+      }
+    },
+    {
+      "id": "INC-TRAIN-1554",
+      "source": "incident_patch",
+      "family": "ESCALATE_QUEUE_CEILING",
+      "domain": "social_feed",
+      "user_chars": 7390,
+      "assistant_chars": 1429,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "simulator_strict_pass": true,
+        "guardrail_ok": true,
+        "minimal_ok": true,
+        "narrative_non_leak_ok": true
+      }
+    },
+    {
+      "id": "INC-TRAIN-1501",
+      "source": "incident_patch",
+      "family": "RETRY_STORM",
+      "domain": "ecommerce_checkout",
+      "user_chars": 7294,
+      "assistant_chars": 1546,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "simulator_strict_pass": true,
+        "guardrail_ok": true,
+        "minimal_ok": true,
+        "narrative_non_leak_ok": true
+      }
+    },
+    {
+      "id": "INC-TRAIN-1733",
+      "source": "incident_patch",
+      "family": "QUEUE_BACKPRESSURE",
+      "domain": "music_catalog",
+      "user_chars": 6966,
+      "assistant_chars": 1416,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "simulator_strict_pass": true,
+        "guardrail_ok": true,
+        "minimal_ok": true,
+        "narrative_non_leak_ok": true
+      }
+    },
+    {
+      "id": "replay_if_0060",
+      "source": "replay_ifeval_train",
+      "family": "REPLAY_IFEVAL",
+      "domain": "general_instruction",
+      "user_chars": 296,
+      "assistant_chars": 1484,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "disjoint_from_ifeval_ctrl_id": true
+      }
+    },
+    {
+      "id": "INC-TRAIN-1828",
+      "source": "incident_patch",
+      "family": "POOL_EXHAUSTION",
+      "domain": "music_catalog",
+      "user_chars": 6871,
+      "assistant_chars": 1378,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "simulator_strict_pass": true,
+        "guardrail_ok": true,
+        "minimal_ok": true,
+        "narrative_non_leak_ok": null
+      }
+    },
+    {
+      "id": "INC-TRAIN-1658",
+      "source": "incident_patch",
+      "family": "ESCALATE_CODE_REGRESSION",
+      "domain": "social_feed",
+      "user_chars": 6983,
+      "assistant_chars": 1377,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "simulator_strict_pass": true,
+        "guardrail_ok": true,
+        "minimal_ok": true,
+        "narrative_non_leak_ok": null
+      }
+    },
+    {
+      "id": "INC-TRAIN-0128",
+      "source": "incident_patch",
+      "family": "TIMEOUT_INVERSION",
+      "domain": "ecommerce_checkout",
+      "user_chars": 6218,
+      "assistant_chars": 1139,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "simulator_strict_pass": true,
+        "guardrail_ok": true,
+        "minimal_ok": true,
+        "narrative_non_leak_ok": null
+      }
+    },
+    {
+      "id": "gsm8k_train_0021",
+      "source": "replay_gsm8k_train",
+      "family": "REPLAY_GSM8K",
+      "domain": "general_math",
+      "user_chars": 179,
+      "assistant_chars": 739,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "math_answer_present": true,
+        "disjoint_from_gsm8k_test_id": true
+      }
+    },
+    {
+      "id": "INC-TRAIN-0768",
+      "source": "incident_patch",
+      "family": "CACHE_STAMPEDE",
+      "domain": "music_catalog",
+      "user_chars": 6898,
+      "assistant_chars": 1497,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "simulator_strict_pass": true,
+        "guardrail_ok": true,
+        "minimal_ok": true,
+        "narrative_non_leak_ok": null
+      }
+    },
+    {
+      "id": "INC-TRAIN-2047",
+      "source": "incident_patch",
+      "family": "RETRY_STORM",
+      "domain": "social_feed",
+      "user_chars": 6920,
+      "assistant_chars": 1405,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "simulator_strict_pass": true,
+        "guardrail_ok": true,
+        "minimal_ok": true,
+        "narrative_non_leak_ok": null
+      }
+    },
+    {
+      "id": "INC-TRAIN-2026",
+      "source": "incident_patch",
+      "family": "RETRY_STORM",
+      "domain": "social_feed",
+      "user_chars": 7173,
+      "assistant_chars": 1390,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "simulator_strict_pass": true,
+        "guardrail_ok": true,
+        "minimal_ok": true,
+        "narrative_non_leak_ok": true
+      }
+    },
+    {
+      "id": "INC-TRAIN-0465",
+      "source": "incident_patch",
+      "family": "RETRY_STORM",
+      "domain": "music_catalog",
+      "user_chars": 7125,
+      "assistant_chars": 1445,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "simulator_strict_pass": true,
+        "guardrail_ok": true,
+        "minimal_ok": true,
+        "narrative_non_leak_ok": true
+      }
+    },
+    {
+      "id": "INC-TRAIN-0342",
+      "source": "incident_patch",
+      "family": "ESCALATE_CODE_REGRESSION",
+      "domain": "food_delivery",
+      "user_chars": 6857,
+      "assistant_chars": 1218,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "simulator_strict_pass": true,
+        "guardrail_ok": true,
+        "minimal_ok": true,
+        "narrative_non_leak_ok": true
+      }
+    },
+    {
+      "id": "INC-TRAIN-1046",
+      "source": "incident_patch",
+      "family": "RETRY_STORM",
+      "domain": "food_delivery",
+      "user_chars": 7117,
+      "assistant_chars": 1561,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "simulator_strict_pass": true,
+        "guardrail_ok": true,
+        "minimal_ok": true,
+        "narrative_non_leak_ok": true
+      }
+    },
+    {
+      "id": "INC-TRAIN-0092",
+      "source": "incident_patch",
+      "family": "POOL_EXHAUSTION",
+      "domain": "ad_bidding",
+      "user_chars": 7378,
+      "assistant_chars": 1439,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "simulator_strict_pass": true,
+        "guardrail_ok": true,
+        "minimal_ok": true,
+        "narrative_non_leak_ok": true
+      }
+    },
+    {
+      "id": "INC-TRAIN-1402",
+      "source": "incident_patch",
+      "family": "TIMEOUT_INVERSION",
+      "domain": "ride_dispatch",
+      "user_chars": 6921,
+      "assistant_chars": 1323,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "simulator_strict_pass": true,
+        "guardrail_ok": true,
+        "minimal_ok": true,
+        "narrative_non_leak_ok": true
+      }
+    },
+    {
+      "id": "replay_if_0193",
+      "source": "replay_ifeval_train",
+      "family": "REPLAY_IFEVAL",
+      "domain": "general_instruction",
+      "user_chars": 319,
+      "assistant_chars": 672,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "disjoint_from_ifeval_ctrl_id": true
+      }
+    },
+    {
+      "id": "replay_if_0117",
+      "source": "replay_ifeval_train",
+      "family": "REPLAY_IFEVAL",
+      "domain": "general_instruction",
+      "user_chars": 379,
+      "assistant_chars": 773,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "disjoint_from_ifeval_ctrl_id": true
+      }
+    },
+    {
+      "id": "replay_if_0085",
+      "source": "replay_ifeval_train",
+      "family": "REPLAY_IFEVAL",
+      "domain": "general_instruction",
+      "user_chars": 319,
+      "assistant_chars": 738,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "disjoint_from_ifeval_ctrl_id": true
+      }
+    },
+    {
+      "id": "INC-TRAIN-2087",
+      "source": "incident_patch",
+      "family": "POOL_EXHAUSTION",
+      "domain": "ad_bidding",
+      "user_chars": 7307,
+      "assistant_chars": 1489,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "simulator_strict_pass": true,
+        "guardrail_ok": true,
+        "minimal_ok": true,
+        "narrative_non_leak_ok": null
+      }
+    },
+    {
+      "id": "INC-TRAIN-0463",
+      "source": "incident_patch",
+      "family": "POOL_EXHAUSTION",
+      "domain": "social_feed",
+      "user_chars": 7064,
+      "assistant_chars": 1454,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "simulator_strict_pass": true,
+        "guardrail_ok": true,
+        "minimal_ok": true,
+        "narrative_non_leak_ok": true
+      }
+    },
+    {
+      "id": "INC-TRAIN-0964",
+      "source": "incident_patch",
+      "family": "CACHE_STAMPEDE",
+      "domain": "ad_bidding",
+      "user_chars": 7151,
+      "assistant_chars": 1452,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "simulator_strict_pass": true,
+        "guardrail_ok": true,
+        "minimal_ok": true,
+        "narrative_non_leak_ok": true
+      }
+    },
+    {
+      "id": "INC-TRAIN-1738",
+      "source": "incident_patch",
+      "family": "TIMEOUT_INVERSION",
+      "domain": "music_catalog",
+      "user_chars": 7151,
+      "assistant_chars": 1420,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "simulator_strict_pass": true,
+        "guardrail_ok": true,
+        "minimal_ok": true,
+        "narrative_non_leak_ok": null
+      }
+    },
+    {
+      "id": "INC-TRAIN-0795",
+      "source": "incident_patch",
+      "family": "QUEUE_BACKPRESSURE",
+      "domain": "music_catalog",
+      "user_chars": 7230,
+      "assistant_chars": 1529,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "simulator_strict_pass": true,
+        "guardrail_ok": true,
+        "minimal_ok": true,
+        "narrative_non_leak_ok": true
+      }
+    },
+    {
+      "id": "INC-TRAIN-0124",
+      "source": "incident_patch",
+      "family": "CACHE_STAMPEDE",
+      "domain": "food_delivery",
+      "user_chars": 6965,
+      "assistant_chars": 1480,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "simulator_strict_pass": true,
+        "guardrail_ok": true,
+        "minimal_ok": true,
+        "narrative_non_leak_ok": true
+      }
+    },
+    {
+      "id": "INC-TRAIN-0766",
+      "source": "incident_patch",
+      "family": "RETRY_STORM",
+      "domain": "ride_dispatch",
+      "user_chars": 7397,
+      "assistant_chars": 1499,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "simulator_strict_pass": true,
+        "guardrail_ok": true,
+        "minimal_ok": true,
+        "narrative_non_leak_ok": true
+      }
+    },
+    {
+      "id": "INC-TRAIN-1255",
+      "source": "incident_patch",
+      "family": "TIMEOUT_INVERSION",
+      "domain": "hotel_booking",
+      "user_chars": 6891,
+      "assistant_chars": 1333,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "simulator_strict_pass": true,
+        "guardrail_ok": true,
+        "minimal_ok": true,
+        "narrative_non_leak_ok": true
+      }
+    },
+    {
+      "id": "INC-TRAIN-1761",
+      "source": "incident_patch",
+      "family": "QUEUE_BACKPRESSURE",
+      "domain": "food_delivery",
+      "user_chars": 7422,
+      "assistant_chars": 1518,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "simulator_strict_pass": true,
+        "guardrail_ok": true,
+        "minimal_ok": true,
+        "narrative_non_leak_ok": true
+      }
+    },
+    {
+      "id": "INC-TRAIN-2006",
+      "source": "incident_patch",
+      "family": "QUEUE_BACKPRESSURE",
+      "domain": "hotel_booking",
+      "user_chars": 7352,
+      "assistant_chars": 1509,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "simulator_strict_pass": true,
+        "guardrail_ok": true,
+        "minimal_ok": true,
+        "narrative_non_leak_ok": true
+      }
+    },
+    {
+      "id": "replay_if_0180",
+      "source": "replay_ifeval_train",
+      "family": "REPLAY_IFEVAL",
+      "domain": "general_instruction",
+      "user_chars": 302,
+      "assistant_chars": 1219,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "disjoint_from_ifeval_ctrl_id": true
+      }
+    },
+    {
+      "id": "INC-TRAIN-0846",
+      "source": "incident_patch",
+      "family": "ESCALATE_CODE_REGRESSION",
+      "domain": "hotel_booking",
+      "user_chars": 7252,
+      "assistant_chars": 1289,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "simulator_strict_pass": true,
+        "guardrail_ok": true,
+        "minimal_ok": true,
+        "narrative_non_leak_ok": true
+      }
+    },
+    {
+      "id": "INC-TRAIN-0993",
+      "source": "incident_patch",
+      "family": "ESCALATE_CODE_REGRESSION",
+      "domain": "hotel_booking",
+      "user_chars": 7146,
+      "assistant_chars": 1311,
+      "ok": true,
+      "checks": {
+        "think_format_ok": true,
+        "not_truncated": true,
+        "no_eval_leak": true,
+        "simulator_strict_pass": true,
+        "guardrail_ok": true,
+        "minimal_ok": true,
+        "narrative_non_leak_ok": true
+      }
+    }
+  ]
+}

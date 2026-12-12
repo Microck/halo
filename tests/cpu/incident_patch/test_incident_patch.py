@@ -21,12 +21,12 @@ from scripts.incident_patch.simulator import (
 
 
 def test_all_splits_generate_and_pass_oracle():
-    train = generate_split("train", count=36, seed=101)
+    train = generate_split("train", count=42, seed=101)
     dev = generate_split("dev", count=24, seed=202)
     test = generate_split("test", count=24, seed=303)
     fresh = generate_fresh_items(count=24, seed=404)
 
-    assert len(train) == 36
+    assert len(train) == 42
     assert len(dev) == 24
     assert len(test) == 24
     assert len(fresh) == 24

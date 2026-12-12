@@ -99,6 +99,7 @@ TRAIN_FAMILIES = [
     "QUEUE_BACKPRESSURE",
     "CACHE_STAMPEDE",
     "ESCALATE_CODE_REGRESSION",
+    "ESCALATE_QUEUE_CEILING",
 ]
 
 DEV_FAMILIES = [
@@ -496,6 +497,42 @@ def _inject_fault(
         )
         return patches, "PATCH", None, expl
 
+    if family == "ESCALATE_QUEUE_CEILING":
+        # Async worker backlog strictly exceeds max legal queue_limit even at max worker_threads and max batch_size
+        # within memory_limit_mb ceiling -> provably unpatchable CAPACITY_CEILING (disjoint from test pool_size ceiling!)
+        worker = n7
+        rps = base_sim.service_rps[worker]
+        burst_s = int(workload["burst_s"])
+        services[worker]["batch_process_ms"] = 100
+        threads = 2
+        max_batch = max(1, (rps - 50) // (threads * 10))
+        if max_batch < 1:
+            max_batch = 1
+        actual_drain = threads * max_batch * 10
+        backlog = max(100, (rps - actual_drain) * burst_s)
+        cap_q = max(50, backlog // 2)
+        mem = (
+            services[worker]["base_mem_mb"]
+            + max_batch * services[worker]["per_item_mb"]
+            + threads * services[worker]["thread_mem_mb"]
+        )
+        mem_lim = ((mem + 127) // 128) * 128
+        configs[worker]["worker_threads"] = threads
+        configs[worker]["batch_size"] = max_batch
+        configs[worker]["queue_limit"] = cap_q
+        configs[worker]["memory_limit_mb"] = mem_lim
+        guardrails[worker]["worker_threads"] = {"min": 1, "max": threads}
+        guardrails[worker]["batch_size"] = {"min": 1, "max": max_batch}
+        guardrails[worker]["queue_limit"] = {"min": 50, "max": cap_q}
+        guardrails[worker]["memory_limit_mb"] = {"min": 256, "max": mem_lim}
+        expl = (
+            f"{worker} receives {rps} rps; max legal drain is {threads}*{max_batch}*1000//100 = {actual_drain} rps "
+            f"(worker_threads max={threads}, batch_size max={max_batch}). Burst backlog is "
+            f"({rps}-{actual_drain})*{burst_s} = {backlog} > hard guardrail queue_limit max={cap_q}. "
+            f"All knobs are at ceiling -> ESCALATE (CAPACITY_CEILING)."
+        )
+        return [], "ESCALATE", "CAPACITY_CEILING", expl
+
     if family == "ESCALATE_CODE_REGRESSION":
         target = rng.choice([s for s in [n2, n4, n6] if s in active])
         services[target]["code_defect"] = True
@@ -670,51 +707,36 @@ def build_reference_reasoning(
 ) -> str:
     """Build a concise, exact step-by-step <think> trace matching Nemotron native format."""
     root_ev = next(e for e in sim.events if e["event_id"] == gt["root_event_id"])
-    warns = [e for e in sim.events if e["level"] != "ERROR"]
-    affected_set = set(gt["affected_services"])
+    err_events = [e for e in sim.events if e["level"] == "ERROR"]
+    non_err_events = [e for e in sim.events if e["level"] != "ERROR"]
 
-    # Walk critical vs non-critical edges touching any affected service so the model learns exact graph propagation
-    crit_edges = [
-        f"{e['caller']}->{e['callee']}"
-        for e in spec["edges"]
-        if e.get("critical", True) and e["callee"] in affected_set
-    ]
-    non_crit_edges = [
-        f"{e['caller']}->{e['callee']}"
-        for e in spec["edges"]
-        if not e.get("critical", True) and e["callee"] in affected_set
-    ]
-    non_crit_note = (
-        f" Exclude non-critical fallback edges ({', '.join(non_crit_edges)}): callers stay HEALTHY."
-        if non_crit_edges
-        else " No non-critical callers on the failed chain."
-    )
+    err_list_str = ", ".join(f"{e['event_id']}:{e['service']}({e['code']}, parent={e['parent_event_id'] or 'none'})" for e in err_events)
+    warn_svcs = sorted({e["service"] for e in non_err_events if e["service"] not in set(gt["affected_services"])})
+    warn_note = f" Non-ERROR services ({warn_svcs}) only logged WARN/INFO and remain HEALTHY." if warn_svcs else ""
 
-    # Top-down RPS summary for the root service and any patched services
-    focus_svcs = sorted({gt["root_service"]} | {p["service"] for p in gt["reference_patches"]})
-    rps_summary = ", ".join(f"{s}={sim.service_rps[s]} rps" for s in focus_svcs)
+    # Top-down RPS summary across all services so the model always computes exact load propagation
+    rps_all = ", ".join(f"{s}={sim.service_rps[s]}" for s in sorted(spec["services"].keys()))
 
     lines = [
-        f"1. Trace root cause: Ignore {len(warns)} WARN/INFO events. The sole local ERROR with parent=none is "
-        f"{root_ev['event_id']} on {root_ev['service']} ({root_ev['code']}).",
-        f"2. Affected services: Walk critical=true edges upstream from {gt['root_service']} "
-        f"({', '.join(crit_edges) if crit_edges else 'leaf only'}) -> {gt['affected_services']}.{non_crit_note}",
-        f"3. Load & physics check ({rps_summary}): {expl}",
+        f"1. Scan all ERROR events: {err_list_str}.",
+        f"2. Root cause & affected set: Sole local ERROR with parent=none is {root_ev['event_id']} on {root_ev['service']} ({root_ev['code']}). "
+        f"Unique services with level=ERROR sorted alphabetically: {gt['affected_services']}.{warn_note}",
+        f"3. Top-down RPS ({rps_all}) & physics check: {expl}",
     ]
     if gt["action"] == "PATCH":
         p_checks = []
         for p in gt["reference_patches"]:
             gr = spec.get("guardrails", {}).get(p["service"], {}).get(p["key"], {})
             p_checks.append(
-                f"{p['service']}.{p['key']}={p['value']} within [{gr.get('min', '-inf')},{gr.get('max', 'inf')}]"
+                f"{p['service']}.{p['key']}={p['value']} in [{gr.get('min', '-inf')},{gr.get('max', 'inf')}]"
             )
         lines.append(
-            f"4. Verify minimal patch ({gt['min_patches']} key(s)) & side effects: {'; '.join(p_checks)}. "
-            f"No secondary constraint or guardrail breached -> action=PATCH."
+            f"4. Guardrail & minimality check ({gt['min_patches']} key(s)): {'; '.join(p_checks)}. "
+            f"Verify no secondary limit (memory, max_connections, queue_limit, timeout_ms) breaks -> action=PATCH."
         )
     else:
         lines.append(
-            f"4. Guardrail/feasibility proof: No legal config edit within hard guardrails restores health -> "
+            f"4. Guardrail/feasibility proof: Even at guardrail limits, no config restores health -> "
             f"action=ESCALATE, escalation_reason={gt['escalation_reason']}, patches=[]."
         )
     return "\n".join(lines)

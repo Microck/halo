@@ -464,14 +464,7 @@ def main() -> None:
         if args.adapter or args.tuned_model:
             if not args.api_base and not args.adapter and args.tuned_model:
                 _stop_vllm(proc_base)
-                # Auto-detect sibling eval/gsm8k_test_200.jsonl if --gsm8k-file not passed
-    gsm8k_file = args.gsm8k_file
-    if gsm8k_file is None and args.items:
-        cand = Path(args.items[0]).parent / "gsm8k_test_200.jsonl"
-        if cand.exists():
-            gsm8k_file = str(cand)
-
-    proc_base = None
+                proc_base = None
                 proc_tuned = _start_vllm(args.tuned_model, args.port, log_path=str(out_dir / "vllm_tuned.log"))
                 tuned_api = f"http://127.0.0.1:{args.port}"
                 tuned_id = args.tuned_model
