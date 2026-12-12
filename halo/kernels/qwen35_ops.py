@@ -266,7 +266,7 @@ def _conv1d_silu_qkv_fwd_kernel(
     out_dtype = x_ptr.dtype.element_ty
     if c_start < KEY_DIM:
         b_o_off = pid_b * S * KEY_DIM
-        for dt in tl.static_range(BT):
+        for dt in range(BT):
             t = t0 + dt
             t_valid = t < S
             x0 = tl.load(x_ptr + b_x_off + t * stride_xt + c, mask=c_mask & t_valid, other=0.0).to(tl.float32)
@@ -277,7 +277,7 @@ def _conv1d_silu_qkv_fwd_kernel(
     elif c_start < 2 * KEY_DIM:
         out_c = c - KEY_DIM
         b_o_off = pid_b * S * KEY_DIM
-        for dt in tl.static_range(BT):
+        for dt in range(BT):
             t = t0 + dt
             t_valid = t < S
             x0 = tl.load(x_ptr + b_x_off + t * stride_xt + c, mask=c_mask & t_valid, other=0.0).to(tl.float32)
@@ -288,7 +288,7 @@ def _conv1d_silu_qkv_fwd_kernel(
     else:
         out_c = c - 2 * KEY_DIM
         b_o_off = pid_b * S * VAL_DIM
-        for dt in tl.static_range(BT):
+        for dt in range(BT):
             t = t0 + dt
             t_valid = t < S
             x0 = tl.load(x_ptr + b_x_off + t * stride_xt + c, mask=c_mask & t_valid, other=0.0).to(tl.float32)
@@ -382,7 +382,7 @@ def _conv1d_silu_qkv_bwd_dx_kernel(
     dz2 = tl.where((t0 + 2) < S, dy * sig * (1.0 + z * (1.0 - sig)), 0.0)
     xm3, xm2, xm1 = xm2, xm1, x_cur
 
-    for dt in tl.static_range(BT):
+    for dt in range(BT):
         t = t0 + dt
         t3 = t + 3
         t3_valid = t3 < S
@@ -1054,6 +1054,326 @@ def packed_frozen_with_lora(
     ab: tuple[torch.Tensor, ...],
 ) -> torch.Tensor:
     return _PackedFrozenWithLoRA.apply(x, w_packed, offsets, scales, *ab)
+
+
+class _PackedFrozenWithLoRASplit(torch.autograd.Function):
+    """Multi-output packed frozen projection + in-place LoRA epilogues.
+
+    Returns split views directly from ``forward`` and accumulates ``dx`` per segment with ``addmm_`` in ``backward``,
+    eliminating the full-width zero-fill, scatter-copy, and tensor-add nodes created by PyTorch's ``SliceBackward0``.
+    """
+
+    @staticmethod
+    def forward(
+        ctx,
+        x: torch.Tensor,
+        w_packed: torch.Tensor,
+        split_sizes: tuple[int, ...],
+        lora_seg_indices: tuple[int, ...],
+        lora_scales: tuple[float, ...],
+        *ab,
+    ):
+        orig_shape = x.shape
+        x_2d = x.reshape(-1, orig_shape[-1])
+        dtype = x_2d.dtype
+        w = w_packed if w_packed.dtype == dtype else w_packed.to(dtype)
+        out_2d = torch.mm(x_2d, w.t())
+
+        seg_offsets = [0]
+        for sz in split_sizes:
+            seg_offsets.append(seg_offsets[-1] + sz)
+
+        k = len(lora_scales)
+        if k > 0:
+            a_list = [ab[2 * i] for i in range(k)]
+            b_list = [ab[2 * i + 1] for i in range(k)]
+            a_cat = torch.cat([a if a.dtype == dtype else a.to(dtype) for a in a_list], dim=0)
+            h_cat = torch.mm(x_2d, a_cat.t())
+            ranks = [a.shape[0] for a in a_list]
+            h_splits = h_cat.split(ranks, dim=-1)
+            for i in range(k):
+                seg = lora_seg_indices[i]
+                s0, s1 = seg_offsets[seg], seg_offsets[seg + 1]
+                b_cast = b_list[i] if b_list[i].dtype == dtype else b_list[i].to(dtype)
+                out_2d[:, s0:s1].addmm_(h_splits[i], b_cast.t(), beta=1.0, alpha=lora_scales[i])
+            ctx.save_for_backward(x_2d, w, h_cat, *ab)
+            ctx.ranks = ranks
+        else:
+            ctx.save_for_backward(w)
+            ctx.ranks = ()
+
+        ctx.split_sizes = split_sizes
+        ctx.seg_offsets = tuple(seg_offsets)
+        ctx.lora_seg_indices = lora_seg_indices
+        ctx.lora_scales = lora_scales
+        ctx.orig_shape = orig_shape
+        return tuple(out_2d.view(*orig_shape[:-1], w.shape[0]).split(split_sizes, dim=-1))
+
+    @staticmethod
+    def backward(ctx, *dys: torch.Tensor):
+        saved = ctx.saved_tensors
+        split_sizes = ctx.split_sizes
+        seg_offsets = ctx.seg_offsets
+        lora_seg_indices = ctx.lora_seg_indices
+        lora_scales = ctx.lora_scales
+        k = len(lora_scales)
+
+        if k == 0:
+            (w,) = saved
+            dx = None
+            if ctx.needs_input_grad[0]:
+                for j, dy_j in enumerate(dys):
+                    if dy_j is None:
+                        continue
+                    dy_j_2d = dy_j.reshape(-1, split_sizes[j])
+                    w_j = w[seg_offsets[j] : seg_offsets[j + 1]]
+                    if dx is None:
+                        dx = torch.mm(dy_j_2d, w_j)
+                    else:
+                        dx.addmm_(dy_j_2d, w_j)
+                if dx is not None:
+                    dx = dx.view(ctx.orig_shape)
+            return dx, None, None, None, None
+
+        x_2d, w, h_cat = saved[0], saved[1], saved[2]
+        ab = saved[3:]
+        ranks = ctx.ranks
+        dtype = x_2d.dtype
+        h_splits = h_cat.split(ranks, dim=-1)
+
+        dy_2d_list = [dy_j.reshape(-1, split_sizes[j]) if dy_j is not None else None for j, dy_j in enumerate(dys)]
+
+        dh_list = []
+        ab_grads: list[torch.Tensor] = []
+        a_casts = []
+        for i in range(k):
+            seg = lora_seg_indices[i]
+            dy_i = dy_2d_list[seg]
+            a_i, b_i = ab[2 * i], ab[2 * i + 1]
+            if dy_i is None:
+                ab_grads.append(torch.zeros_like(a_i))
+                ab_grads.append(torch.zeros_like(b_i))
+                continue
+            b_cast = b_i if b_i.dtype == dtype else b_i.to(dtype)
+            a_cast = a_i if a_i.dtype == dtype else a_i.to(dtype)
+            a_casts.append(a_cast)
+
+            dh_i = torch.mm(dy_i, b_cast)
+            if lora_scales[i] != 1.0:
+                dh_i.mul_(lora_scales[i])
+            dh_list.append(dh_i)
+
+            db_i = torch.mm(dy_i.t(), h_splits[i])
+            if lora_scales[i] != 1.0:
+                db_i.mul_(lora_scales[i])
+            da_i = torch.mm(dh_i.t(), x_2d)
+            ab_grads.append(da_i.to(a_i.dtype))
+            ab_grads.append(db_i.to(b_i.dtype))
+
+        dx = None
+        if ctx.needs_input_grad[0]:
+            for j, dy_j_2d in enumerate(dy_2d_list):
+                if dy_j_2d is None:
+                    continue
+                w_j = w[seg_offsets[j] : seg_offsets[j + 1]]
+                if dx is None:
+                    dx = torch.mm(dy_j_2d, w_j)
+                else:
+                    dx.addmm_(dy_j_2d, w_j)
+            if dh_list:
+                dh_cat = torch.cat(dh_list, dim=-1)
+                a_cat = torch.cat(a_casts, dim=0)
+                if dx is None:
+                    dx = torch.mm(dh_cat, a_cat)
+                else:
+                    dx.addmm_(dh_cat, a_cat)
+            if dx is not None:
+                dx = dx.view(ctx.orig_shape)
+        return dx, None, None, None, None, *ab_grads
+
+
+def packed_frozen_with_lora_split(
+    x: torch.Tensor,
+    w_packed: torch.Tensor,
+    split_sizes: tuple[int, ...],
+    lora_seg_indices: tuple[int, ...],
+    lora_scales: tuple[float, ...],
+    ab: tuple[torch.Tensor, ...],
+) -> tuple[torch.Tensor, ...]:
+    return _PackedFrozenWithLoRASplit.apply(x, w_packed, split_sizes, lora_seg_indices, lora_scales, *ab)
+
+
+# ---------------------------------------------------------------------------
+# 5b. Fused Strided-Gate RMSNorm * SiLU(z) for Qwen3.5 GDN output gating
+# ---------------------------------------------------------------------------
+
+
+@triton.jit
+def _rms_norm_silu_gate_fwd_kernel(
+    x_ptr,
+    z_ptr,
+    w_ptr,
+    y_ptr,
+    rstd_ptr,
+    S,
+    stride_zb,
+    stride_zs,
+    eps,
+    H: tl.constexpr,
+    D: tl.constexpr,
+    BLOCK_H: tl.constexpr,
+):
+    """Compute ``y = (w * rms_norm(x)) * silu(z)`` reading strided ``z`` with zero intermediate copies."""
+    pid_t = tl.program_id(0).to(tl.int64)
+    pid_hg = tl.program_id(1)
+    b = pid_t // S
+    s = pid_t % S
+
+    h_offs = pid_hg * BLOCK_H + tl.arange(0, BLOCK_H)
+    d_offs = tl.arange(0, D)
+    offs = h_offs[:, None] * D + d_offs[None, :]
+
+    x_base = x_ptr + pid_t * (H * D)
+    z_base = z_ptr + b * stride_zb + s * stride_zs
+    out_dtype = x_ptr.dtype.element_ty
+
+    x = tl.load(x_base + offs).to(tl.float32)
+    z = tl.load(z_base + offs).to(tl.float32)
+    w = tl.load(w_ptr + d_offs).to(tl.float32)
+
+    rstd = tl.rsqrt(tl.sum(x * x, axis=1) / D + eps)
+    # Match Qwen3_5RMSNormGated: cast normalized x to input dtype before scaling by weight and silu(z).
+    normed = (x * rstd[:, None]).to(out_dtype).to(tl.float32) * w[None, :]
+    y = normed * (z * tl.sigmoid(z))
+
+    tl.store(y_ptr + pid_t * (H * D) + offs, y.to(out_dtype))
+    tl.store(rstd_ptr + pid_t * H + h_offs, rstd)
+
+
+@triton.jit
+def _rms_norm_silu_gate_bwd_kernel(
+    dy_ptr,
+    x_ptr,
+    z_ptr,
+    w_ptr,
+    rstd_ptr,
+    dx_ptr,
+    dz_ptr,
+    S,
+    stride_zb,
+    stride_zs,
+    H: tl.constexpr,
+    D: tl.constexpr,
+    BLOCK_H: tl.constexpr,
+):
+    """Exact backward for ``y = (w * rms_norm(x)) * silu(z)`` producing contiguous ``dx`` and ``dz``."""
+    pid_t = tl.program_id(0).to(tl.int64)
+    pid_hg = tl.program_id(1)
+    b = pid_t // S
+    s = pid_t % S
+
+    h_offs = pid_hg * BLOCK_H + tl.arange(0, BLOCK_H)
+    d_offs = tl.arange(0, D)
+    offs = h_offs[:, None] * D + d_offs[None, :]
+
+    base = pid_t * (H * D)
+    z_base = z_ptr + b * stride_zb + s * stride_zs
+    out_dtype = x_ptr.dtype.element_ty
+
+    dy = tl.load(dy_ptr + base + offs).to(tl.float32)
+    x = tl.load(x_ptr + base + offs).to(tl.float32)
+    z = tl.load(z_base + offs).to(tl.float32)
+    w = tl.load(w_ptr + d_offs).to(tl.float32)
+    rstd = tl.load(rstd_ptr + pid_t * H + h_offs)
+
+    normed = (x * rstd[:, None]) * w[None, :]
+    sig = tl.sigmoid(z)
+    silu_z = z * sig
+    dsilu_z = sig * (1.0 + z * (1.0 - sig))
+
+    dz = dy * normed * dsilu_z
+    m = dy * silu_z * w[None, :]
+    coeff = (rstd * rstd * rstd / D) * tl.sum(m * x, axis=1)
+    dx = rstd[:, None] * m - coeff[:, None] * x
+
+    tl.store(dx_ptr + base + offs, dx.to(out_dtype))
+    tl.store(dz_ptr + base + offs, dz.to(out_dtype))
+
+
+class _FusedRMSNormSiLUGate(torch.autograd.Function):
+    @staticmethod
+    def forward(ctx, x: torch.Tensor, z: torch.Tensor, weight: torch.Tensor, eps: float) -> torch.Tensor:
+        # x: [B, S, H, D] contiguous; z: [B, S, H * D] with stride(-1) == 1 (possibly strided along S).
+        B, S, H, D = x.shape
+        x_c = x.contiguous()
+        z_s = z if z.stride(-1) == 1 else z.contiguous()
+        w_c = weight.contiguous()
+        y = torch.empty((B, S, H * D), device=x.device, dtype=x.dtype)
+        rstd = torch.empty((B, S, H), device=x.device, dtype=torch.float32)
+        block_h = 4 if H % 4 == 0 else 1
+        grid = (B * S, H // block_h)
+        _rms_norm_silu_gate_fwd_kernel[grid](
+            x_c,
+            z_s,
+            w_c,
+            y,
+            rstd,
+            S,
+            z_s.stride(0),
+            z_s.stride(1),
+            eps,
+            H=H,
+            D=D,
+            BLOCK_H=block_h,
+            num_warps=4,
+        )
+        ctx.save_for_backward(x_c, z_s, w_c, rstd)
+        ctx.dims = (B, S, H, D, block_h)
+        return y
+
+    @staticmethod
+    def backward(ctx, dy: torch.Tensor):
+        x_c, z_s, w_c, rstd = ctx.saved_tensors
+        B, S, H, D, block_h = ctx.dims
+        dy_c = dy.contiguous()
+        dx = torch.empty_like(x_c)
+        dz = torch.empty((B, S, H * D), device=x_c.device, dtype=x_c.dtype)
+        grid = (B * S, H // block_h)
+        _rms_norm_silu_gate_bwd_kernel[grid](
+            dy_c,
+            x_c,
+            z_s,
+            w_c,
+            rstd,
+            dx,
+            dz,
+            S,
+            z_s.stride(0),
+            z_s.stride(1),
+            H=H,
+            D=D,
+            BLOCK_H=block_h,
+            num_warps=4,
+        )
+        dw = None
+        if ctx.needs_input_grad[2]:
+            dw = torch.zeros(D, device=x_c.device, dtype=torch.float32)
+            x_2d = x_c.view(-1, D)
+            z_2d = z_s.reshape(-1, D)
+            dy_2d = dy_c.view(-1, D)
+            r_1d = rstd.view(-1, 1)
+            for start in range(0, x_2d.shape[0], 65536):
+                stop = min(start + 65536, x_2d.shape[0])
+                zf = z_2d[start:stop].float()
+                dw += (
+                    dy_2d[start:stop].float() * (zf * torch.sigmoid(zf)) * x_2d[start:stop].float() * r_1d[start:stop]
+                ).sum(0)
+            dw = dw.to(w_c.dtype)
+        return dx, dz, dw, None
+
+
+def fused_rms_norm_silu_gate(x: torch.Tensor, z: torch.Tensor, weight: torch.Tensor, eps: float) -> torch.Tensor:
+    return _FusedRMSNormSiLUGate.apply(x, z, weight, eps)
 
 
 # ---------------------------------------------------------------------------

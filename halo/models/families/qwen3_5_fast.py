@@ -27,9 +27,10 @@ from halo.kernels.qwen35_ops import (
     fused_conv1d_silu_qkv,
     fused_qk_norm_partial_rope,
     fused_rms_norm_gemma,
+    fused_rms_norm_silu_gate,
     fused_sigmoid_mul,
     packed_frozen_linear,
-    packed_frozen_with_lora,
+    packed_frozen_with_lora_split,
 )
 
 logger = logging.getLogger(__name__)
@@ -105,13 +106,15 @@ def _norm_eps(norm: nn.Module) -> float:
 @dataclass
 class _GDNLayerPlan:
     w_in_packed: torch.Tensor  # [key*2 + val + val + hv + hv, hidden]
-    lora_offsets: tuple[int, ...]
+    split_sizes: tuple[int, int, int, int]
+    lora_seg_indices: tuple[int, ...]
     lora_scales: tuple[float, ...]
     lora_ab: tuple[torch.Tensor, ...]
     conv_weight: torch.Tensor
     a_log: torch.Tensor
     dt_bias: torch.Tensor
-    norm_module: nn.Module
+    norm_w: torch.Tensor
+    norm_eps: float
     out_w: torch.Tensor
     out_lora: tuple[torch.Tensor, torch.Tensor, float] | None
     key_dim: int
@@ -125,7 +128,8 @@ class _GDNLayerPlan:
 @dataclass
 class _AttnLayerPlan:
     w_qkv_packed: torch.Tensor  # [hq*2*d + hkv*d + hkv*d, hidden]
-    lora_offsets: tuple[int, ...]
+    split_sizes: tuple[int, int, int]
+    lora_seg_indices: tuple[int, ...]
     lora_scales: tuple[float, ...]
     lora_ab: tuple[torch.Tensor, ...]
     q_dim: int
@@ -204,35 +208,37 @@ def _build_model_plan(text_model: nn.Module) -> _ModelPlan | None:
                 return None
             if b_ex[1] is not None or a_ex[1] is not None:
                 return None
+            if getattr(gdn.norm, "activation", "silu") != "silu":
+                return None
+            if gdn.head_v_dim & (gdn.head_v_dim - 1) != 0:
+                return None
             w_in = torch.cat(
                 [qkv_ex[0].detach(), z_ex[0].detach(), b_ex[0].detach(), a_ex[0].detach()], dim=0
             ).contiguous()
             fp.extend([qkv_ex[0].data_ptr(), z_ex[0].data_ptr(), out_ex[0].data_ptr()])
 
-            offsets = [0]
+            lora_segs = []
             scales = []
             ab = []
-            cur = 0
-            for ex, width in ((qkv_ex, gdn.conv_dim), (z_ex, gdn.value_dim)):
+            for seg_idx, ex in ((0, qkv_ex), (1, z_ex)):
                 if ex[1] is not None:
                     la, lb, sc = ex[1]
-                    offsets.append(cur + width)
-                    if offsets[-2] != cur:
-                        return None
+                    lora_segs.append(seg_idx)
                     scales.append(sc)
                     ab.extend([la, lb])
                     fp.extend([la.data_ptr(), lb.data_ptr()])
-                cur += width
 
             mixer_plan: _GDNLayerPlan | _AttnLayerPlan = _GDNLayerPlan(
                 w_in_packed=w_in,
-                lora_offsets=tuple(offsets),
+                split_sizes=(gdn.conv_dim, gdn.value_dim, gdn.num_v_heads, gdn.num_v_heads),
+                lora_seg_indices=tuple(lora_segs),
                 lora_scales=tuple(scales),
                 lora_ab=tuple(ab),
                 conv_weight=gdn.conv1d.weight,
                 a_log=gdn.A_log,
                 dt_bias=gdn.dt_bias,
-                norm_module=gdn.norm,
+                norm_w=gdn.norm.weight,
+                norm_eps=_norm_eps(gdn.norm),
                 out_w=out_ex[0].detach().contiguous(),
                 out_lora=out_ex[1],
                 key_dim=gdn.key_dim,
@@ -264,24 +270,21 @@ def _build_model_plan(text_model: nn.Module) -> _ModelPlan | None:
             num_q = q_dim // (2 * attn.head_dim)
             num_kv = kv_dim // attn.head_dim
 
-            offsets = [0]
+            lora_segs = []
             scales = []
             ab = []
-            cur = 0
-            for ex, width in ((q_ex, q_dim), (k_ex, kv_dim), (v_ex, kv_dim)):
+            for seg_idx, ex in ((0, q_ex), (1, k_ex), (2, v_ex)):
                 if ex[1] is not None:
                     la, lb, sc = ex[1]
-                    if offsets[-1] != cur:
-                        return None
-                    offsets.append(cur + width)
+                    lora_segs.append(seg_idx)
                     scales.append(sc)
                     ab.extend([la, lb])
                     fp.extend([la.data_ptr(), lb.data_ptr()])
-                cur += width
 
             mixer_plan = _AttnLayerPlan(
                 w_qkv_packed=w_qkv,
-                lora_offsets=tuple(offsets),
+                split_sizes=(q_dim, kv_dim, kv_dim),
+                lora_seg_indices=tuple(lora_segs),
                 lora_scales=tuple(scales),
                 lora_ab=tuple(ab),
                 q_dim=q_dim,
@@ -343,26 +346,16 @@ def _get_cached_rope(text_model: nn.Module, batch: int, seq_len: int, device: to
 
 
 def _run_gdn_mixer(normed: torch.Tensor, plan: _GDNLayerPlan, cache_gdn_states: bool) -> torch.Tensor:
-    B, S, _ = normed.shape
-    packed = packed_frozen_with_lora(normed, plan.w_in_packed, plan.lora_offsets, plan.lora_scales, plan.lora_ab)
-
-    conv_dim = plan.key_dim * 2 + plan.value_dim
-    val_dim = plan.value_dim
-    hv = plan.num_v_heads
-    mixed_qkv = packed[..., :conv_dim]
-    z = packed[..., conv_dim : conv_dim + val_dim]
-    b_raw = packed[..., conv_dim + val_dim : conv_dim + val_dim + hv]
-    a_raw = packed[..., conv_dim + val_dim + hv :]
-
+    mixed_qkv, z, b_raw, a_raw = packed_frozen_with_lora_split(
+        normed, plan.w_in_packed, plan.split_sizes, plan.lora_seg_indices, plan.lora_scales, plan.lora_ab
+    )
     q, k, v = fused_conv1d_silu_qkv(
         mixed_qkv, plan.conv_weight, plan.key_dim, plan.value_dim, plan.head_k_dim, plan.head_v_dim
     )
     core = fast_chunk_gated_delta_rule(
         q, k, v, a_raw, b_raw, plan.a_log, plan.dt_bias, plan.scale, cache_states=cache_gdn_states
     )
-    core_2d = core.reshape(-1, plan.head_v_dim)
-    z_2d = z.reshape(-1, plan.head_v_dim)
-    normed_core = plan.norm_module(core_2d, z_2d).reshape(B, S, val_dim)
+    normed_core = fused_rms_norm_silu_gate(core, z, plan.norm_w, plan.norm_eps)
 
     if plan.out_lora is not None:
         la, lb, sc = plan.out_lora
@@ -372,11 +365,10 @@ def _run_gdn_mixer(normed: torch.Tensor, plan: _GDNLayerPlan, cache_gdn_states: 
 
 def _run_attn_mixer(normed: torch.Tensor, plan: _AttnLayerPlan, cos: torch.Tensor, sin: torch.Tensor) -> torch.Tensor:
     B, S, _ = normed.shape
-    packed = packed_frozen_with_lora(normed, plan.w_qkv_packed, plan.lora_offsets, plan.lora_scales, plan.lora_ab)
-
-    q_and_gate = packed[..., : plan.q_dim]
-    k_raw = packed[..., plan.q_dim : plan.q_dim + plan.kv_dim]
-    v_fa3 = packed[..., plan.q_dim + plan.kv_dim :].reshape(B, S, plan.num_kv_heads, plan.head_dim).contiguous()
+    q_and_gate, k_raw, v_raw = packed_frozen_with_lora_split(
+        normed, plan.w_qkv_packed, plan.split_sizes, plan.lora_seg_indices, plan.lora_scales, plan.lora_ab
+    )
+    v_fa3 = v_raw.reshape(B, S, plan.num_kv_heads, plan.head_dim).contiguous()
 
     q_fa3, k_fa3, gate = fused_qk_norm_partial_rope(
         q_and_gate,
@@ -467,23 +459,37 @@ def _run_layer_block(
     return fused_add_rms_norm_gemma(residual, mlp_out, next_norm_w, next_norm_eps)
 
 
-def _decide_memory_policy(device: torch.device, total_tokens: int, num_layers: int) -> tuple[bool, bool, int]:
-    """Return ``(cache_gdn_states, recompute_mlp, num_checkpointed_gdn_layers)`` calibrated to H200 VRAM."""
+def _decide_memory_policy(
+    device: torch.device, total_tokens: int, num_layers: int, num_gdn_layers: int
+) -> tuple[int, int, int]:
+    """Return ``(n_cache_gdn, n_recompute_mlp, n_ckpt_gdn)`` using ROI-ordered H200 VRAM budgeting.
+
+    Measured H200 activation slopes (after zero-copy strided gating and multi-output packed LoRA):
+      - Static overhead (weights, LoRA, optimizer, CE buffer): ~3.5 GiB
+      - Base (all MLPs recomputed, 0 GDN cached): ~1.04 GiB / 1k tokens
+      - Keeping 1 MLP non-recomputed: ~0.0112 GiB / 1k tokens (highest ms/GiB ROI)
+      - Caching 1 GDN layer's (h, w, v_new): ~0.0155 GiB / 1k tokens
+    """
     total_gib = torch.cuda.get_device_properties(device).total_memory / 2**30
-    budget_gib = max(0.0, total_gib - 16.0)
+    budget_gib = max(0.0, total_gib - 14.0)
     k_tok = total_tokens / 1000.0
-    # Measured on H200: ~1.88 GiB/k-tok (all cached), ~1.45 GiB/k-tok (no GDN state cache),
-    # ~1.12 GiB/k-tok (no GDN state cache + recompute MLP gate_up).
-    if k_tok * 1.92 <= budget_gib:
-        return True, False, 0
-    if k_tok * 1.48 <= budget_gib:
-        return False, False, 0
-    if k_tok * 1.16 <= budget_gib:
-        return False, True, 0
-    excess_gib = k_tok * 1.16 - budget_gib
-    per_layer_gib = max(1e-6, k_tok * 0.048)
-    n_ckpt = min(num_layers, int(excess_gib / per_layer_gib) + 2)
-    return False, True, n_ckpt
+    base_gib = 3.5 + 1.04 * k_tok
+
+    if base_gib <= budget_gib:
+        headroom = budget_gib - base_gib
+        mlp_cost = max(1e-6, 0.0112 * k_tok)
+        n_keep_mlp = min(num_layers, int(headroom / mlp_cost))
+        n_recompute_mlp = num_layers - n_keep_mlp
+        headroom = max(0.0, headroom - n_keep_mlp * mlp_cost)
+
+        gdn_cost = max(1e-6, 0.0155 * k_tok)
+        n_cache_gdn = min(num_gdn_layers, int(headroom / gdn_cost))
+        return n_cache_gdn, n_recompute_mlp, 0
+
+    excess_gib = base_gib - budget_gib
+    per_layer_gib = max(1e-6, k_tok * 0.045)
+    n_ckpt = min(num_gdn_layers, int(excess_gib / per_layer_gib) + 2)
+    return 0, num_layers, n_ckpt
 
 
 def run_qwen35_fast_forward(
@@ -495,8 +501,8 @@ def run_qwen35_fast_forward(
     denom_override: torch.Tensor | int | float | None,
     *,
     compact_valid: bool,
-    cache_gdn_states: bool,
-    recompute_mlp: bool,
+    n_cache_gdn: int,
+    n_recompute_mlp: int,
     n_ckpt_gdn: int,
 ) -> torch.Tensor:
     """Run the fused Qwen3.5 text backbone + sync-free chunked linear cross-entropy, returning scalar ``loss``."""
@@ -512,6 +518,8 @@ def run_qwen35_fast_forward(
     normed = fused_rms_norm_gemma(residual, plan.layers[0].in_norm_w, plan.layers[0].in_norm_eps)
 
     gdn_ckpt_left = n_ckpt_gdn
+    gdn_cache_left = n_cache_gdn
+    mlp_recompute_left = n_recompute_mlp
     for i, layer_plan in enumerate(plan.layers):
         if i + 1 < n_layers:
             next_w = plan.layers[i + 1].in_norm_w
@@ -522,6 +530,8 @@ def run_qwen35_fast_forward(
 
         if gdn_ckpt_left > 0 and layer_plan.block_type == "linear_attention":
             gdn_ckpt_left -= 1
+            if mlp_recompute_left > 0:
+                mlp_recompute_left -= 1
             residual, normed = cp_utils.checkpoint(
                 _run_layer_block,
                 residual,
@@ -536,8 +546,16 @@ def run_qwen35_fast_forward(
                 use_reentrant=False,
             )
         else:
+            cache_this_gdn = False
+            if layer_plan.block_type == "linear_attention" and gdn_cache_left > 0:
+                cache_this_gdn = True
+                gdn_cache_left -= 1
+            recompute_this_mlp = False
+            if mlp_recompute_left > 0:
+                recompute_this_mlp = True
+                mlp_recompute_left -= 1
             residual, normed = _run_layer_block(
-                residual, normed, layer_plan, next_w, next_eps, cos, sin, cache_gdn_states, recompute_mlp
+                residual, normed, layer_plan, next_w, next_eps, cos, sin, cache_this_gdn, recompute_this_mlp
             )
 
     return fused_linear_cross_entropy_chunked(
@@ -687,7 +705,10 @@ def install_qwen35_fast_path() -> None:
             )
 
         total_tokens = int(input_ids.numel())
-        cache_gdn, recompute_mlp, n_ckpt_gdn = _decide_memory_policy(input_ids.device, total_tokens, len(plan.layers))
+        num_gdn = sum(1 for lp in plan.layers if lp.block_type == "linear_attention")
+        n_cache_gdn, n_recompute_mlp, n_ckpt_gdn = _decide_memory_policy(
+            input_ids.device, total_tokens, len(plan.layers), num_gdn
+        )
         num_items = kwargs.get("num_items_in_batch")
         denom_tensor: torch.Tensor | None = None
         if num_items is not None:
@@ -710,8 +731,8 @@ def install_qwen35_fast_path() -> None:
                 labels_in,
                 denom_in,
                 compact_valid=compact_valid,
-                cache_gdn_states=cache_gdn,
-                recompute_mlp=recompute_mlp,
+                n_cache_gdn=n_cache_gdn,
+                n_recompute_mlp=n_recompute_mlp,
                 n_ckpt_gdn=n_ckpt_gdn,
             )
 
