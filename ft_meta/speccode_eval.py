@@ -222,7 +222,7 @@ def run_speccode_vllm_eval(
                 ]
             prompts.append(render_muse_prompt(tokenizer, msgs, reasoning_effort=reasoning_effort))
 
-        split_seeds = [seeds[0]] if (is_gsm8k or is_mmlu) else seeds
+        split_seeds = seeds
         split_max_tokens = 1024 if is_gsm8k else (512 if is_mmlu else max_tokens)
 
         split_arm_results: dict[str, Any] = {}
@@ -289,20 +289,31 @@ def run_speccode_vllm_eval(
                         f.write(json.dumps(r, ensure_ascii=False) + "\n")
 
             if is_gsm8k or is_mmlu:
-                sd0 = split_seeds[0]
-                recs0 = preds_by_seed[sd0]
-                acc = round(100.0 * sum(1 for r in recs0 if r["correct"]) / max(1, len(recs0)), 2)
+                per_seed_ctrl = {}
+                all_recs = []
+                for sd in split_seeds:
+                    rs = preds_by_seed[sd]
+                    all_recs.extend(rs)
+                    c_sd = sum(1 for r in rs if r["correct"])
+                    per_seed_ctrl[str(sd)] = {
+                        "correct": c_sd,
+                        "accuracy_pct": round(100.0 * c_sd / max(1, len(rs)), 2),
+                    }
+                acc = round(sum(v["accuracy_pct"] for v in per_seed_ctrl.values()) / len(split_seeds), 2)
                 summary = {
-                    "n_items": len(recs0),
-                    "seed": sd0,
+                    "n_items": len(items),
+                    "seeds": split_seeds,
                     "accuracy_pct": acc,
-                    "correct": sum(1 for r in recs0 if r["correct"]),
-                    "avg_completion_tokens": round(sum(r["completion_tokens"] for r in recs0) / max(1, len(recs0)), 1),
+                    "per_seed": per_seed_ctrl,
+                    "avg_completion_tokens": round(sum(r["completion_tokens"] for r in all_recs) / max(1, len(all_recs)), 1),
                     "elapsed_seconds": elapsed_arm,
                 }
                 split_arm_results[arm] = summary
-                arm_item_means[arm] = [1.0 if r["correct"] else 0.0 for r in recs0]
-                print(f"[{split_name}][{arm}] acc={acc:.2f}% ({summary['correct']}/{len(recs0)}) in {elapsed_arm}s", flush=True)
+                arm_item_means[arm] = [
+                    sum(1.0 for sd in split_seeds if preds_by_seed[sd][i]["correct"]) / len(split_seeds)
+                    for i in range(len(items))
+                ]
+                print(f"[{split_name}][{arm}] acc={acc:.2f}% (seeds={split_seeds}) in {elapsed_arm}s", flush=True)
             else:
                 summary = summarize_speccode_split(items, preds_by_seed, is_swap=is_swap)
                 item_means = summary.pop("_item_means")

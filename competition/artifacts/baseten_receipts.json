@@ -45,10 +45,10 @@
     "compliant_clean:verdict:INSUFFICIENT_EVIDENCE_vs_COMPLIANT": 4,
     "amend_mid_perturbed:post_patch_violation": 3
   },
-  "arm_a_rows": 960,
-  "arm_b_rows": 960,
+  "arm_a_rows": 640,
+  "arm_b_rows": 640,
   "arm_b_hard_selected": 236,
   "arm_b_defect_guarded": 236,
   "arm_b_easy_selected": 84,
-  "replay_rows": 160
+  "replay_rows": 320
 }
