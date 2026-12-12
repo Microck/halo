@@ -55,7 +55,7 @@ base_commit: "db5cca3f2f529557a50dc9c76d116469dfbbdb32"
 # an rl or weight-sync row (README, "Measuring an optimization").
 run:
   command: "python scripts/benchmarks/reference/compare.py measure nemotron-3.5-lightning-tokenization-cpu16"
-  config: ""        # path of the configuration it uses, if any
+  config: "scripts/benchmarks/reference/configs/preparation-fineweb-edu.yaml"        # path of the configuration it uses, if any
   gpus: 1           # GPUs it needs, 1 to 8, on one node
   hardware: ""
   minutes: 3.8
