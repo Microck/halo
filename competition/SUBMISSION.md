@@ -56,7 +56,7 @@ Sources: [branch](https://github.com/Microck/halo/tree/opt/gemma-native-tokeniza
 
 ## Builds on
 
-The shared Parquet and Arrow code comes from the team's Mistral Small 4 implementation at d05b4d7676a55a3042c3e042818e52a4ec8ba0be, and the concurrent Parquet reader from the team's shared tokenizer engine (private repository). The native page header reader and the paired Snappy decoder follow the team's Inkling and GPT-OSS encoders. The prebuilt library and the shared table of BPE results come from the previous Gemma releases at 3972d1f505ce628e8a576421473bd5103f11aa80 and e20a2533aaa23a3a60c307619135dfc01567eb90.
+The shared Parquet and Arrow code comes from the team's Mistral Small 4 tokenization release, and the concurrent Parquet reader from the team's shared tokenizer engine (private repository). The native page header reader and the paired Snappy decoder follow the team's Inkling and GPT-OSS encoders. The prebuilt library and the shared table of BPE results come from the previous Gemma releases at 3972d1f505ce628e8a576421473bd5103f11aa80 and e20a2533aaa23a3a60c307619135dfc01567eb90.
 
 ## Platforms used
 
