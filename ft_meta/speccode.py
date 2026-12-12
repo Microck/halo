@@ -783,18 +783,27 @@ def format_speccode_prompt(item: dict[str, Any]) -> str:
 
 
 def build_reference_python_code(profile: dict[str, Any]) -> str:
-    """Emit a clean, self-contained, exact-solver Python implementation for SFT training."""
+    """Emit a compact (~5.5 KB, ~1,350 tokens), self-contained exact-solver Python validator."""
     fn_name = profile["fn_name"]
+    # Strip prose `text` and `group` metadata from embedded literals to keep code crisp & compact
+    slim_base = [{"rule_id": r["rule_id"], "constraint": r["constraint"]} for r in profile["base_rules"]]
+    am = profile["amendment"]
+    slim_am = {
+        "rule_id": am["rule_id"],
+        "target_rule_id": am["target_rule_id"],
+        "effective_from": am["effective_from"],
+        "effective_until": am["effective_until"],
+        "scope": am["scope"],
+        "constraint": am["constraint"],
+    }
     schema_lit = repr(profile["schema"])
-    base_lit = repr(profile["base_rules"])
-    amend_lit = repr(profile["amendment"])
+    base_lit = repr(slim_base)
+    amend_lit = repr(slim_am)
     cost_lit = repr(profile["cost_map"])
     strict_open = bool(profile["strict_upper_open"])
     waiver_mode = profile["waiver_mode"]
 
-    # Clean, concise, domain-general exact solver (~90 lines)
     return f'''import copy
-from itertools import product
 
 SCHEMA = {schema_lit}
 BASE_RULES = {base_lit}
@@ -806,14 +815,14 @@ WAIVER_MODE = {waiver_mode!r}
 def _is_int(v):
     return isinstance(v, int) and not isinstance(v, bool)
 
-def _is_missing(pres, v):
+def _miss(pres, v):
     return (not pres) or (v is None) or (isinstance(v, str) and v.strip().upper() == "UNVERIFIED")
 
 def _get(doc, path):
     cur = doc
-    for part in path.lstrip("/").split("/"):
-        if isinstance(cur, dict) and part in cur:
-            cur = cur[part]
+    for p in path.lstrip("/").split("/"):
+        if isinstance(cur, dict) and p in cur:
+            cur = cur[p]
         else:
             return False, None
     return True, cur
@@ -821,35 +830,28 @@ def _get(doc, path):
 def _set(doc, path, val):
     parts = path.lstrip("/").split("/")
     cur = doc
-    for part in parts[:-1]:
-        cur = cur.setdefault(part, {{}})
+    for p in parts[:-1]:
+        cur = cur.setdefault(p, {{}})
     cur[parts[-1]] = copy.deepcopy(val)
 
 def _type_ok(v, fs):
     t = fs["type"]
-    if t == "int":
-        return _is_int(v) and fs["min"] <= v <= fs["max"]
-    if t == "bool":
-        return isinstance(v, bool)
-    if t == "enum":
-        return isinstance(v, str) and v in fs["values"]
-    if t == "list":
-        allowed = set(fs["values"])
-        return isinstance(v, list) and all(isinstance(x, str) and x in allowed for x in v)
+    if t == "int": return _is_int(v) and fs["min"] <= v <= fs["max"]
+    if t == "bool": return isinstance(v, bool)
+    if t == "enum": return isinstance(v, str) and v in fs["values"]
+    if t == "list": return isinstance(v, list) and all(isinstance(x, str) and x in fs["values"] for x in v)
     return False
 
-def _simple_ok(op, v, target):
-    if op == "eq": return v == target and type(v) is type(target)
-    if op == "neq": return v != target
-    if op == "gte": return _is_int(v) and v >= target
-    if op == "lte": return _is_int(v) and v <= target
-    if op == "between":
-        lo, hi = target
-        return _is_int(v) and (lo <= v < hi if STRICT_UPPER_OPEN else lo <= v <= hi)
-    if op == "in_set": return v in target
-    if op == "not_in_set": return v not in target
-    if op == "contains": return isinstance(v, list) and target in v
-    if op == "excludes": return isinstance(v, list) and target not in v
+def _sim(op, v, tgt):
+    if op == "eq": return v == tgt and type(v) is type(tgt)
+    if op == "neq": return v != tgt
+    if op == "gte": return _is_int(v) and v >= tgt
+    if op == "lte": return _is_int(v) and v <= tgt
+    if op == "between": return _is_int(v) and (tgt[0] <= v < tgt[1] if STRICT_UPPER_OPEN else tgt[0] <= v <= tgt[1])
+    if op == "in_set": return v in tgt
+    if op == "not_in_set": return v not in tgt
+    if op == "contains": return isinstance(v, list) and tgt in v
+    if op == "excludes": return isinstance(v, list) and tgt not in v
     return False
 
 def _paths(c):
@@ -863,73 +865,15 @@ def _rule_ok(c, cfg):
     if op in ("rel_lte", "linear_lte"):
         p1, v1 = _get(cfg, c["left_path"])
         p2, v2 = _get(cfg, c["right_path"])
-        if not (p1 and p2 and _is_int(v1) and _is_int(v2)):
-            return False
-        return (int(c.get("mult", 1)) * v1 + int(c.get("offset", 0))) <= v2
+        return p1 and p2 and _is_int(v1) and _is_int(v2) and (int(c.get("mult", 1)) * v1 + int(c.get("offset", 0))) <= v2
     if op.startswith("cond_"):
         p1, v1 = _get(cfg, c["if_path"])
         if not p1: return False
-        if not (v1 == c["if_value"] and type(v1) is type(c["if_value"])):
-            return True
+        if not (v1 == c["if_value"] and type(v1) is type(c["if_value"])): return True
         p2, v2 = _get(cfg, c["then_path"])
-        return p2 and _simple_ok(op[5:], v2, c["then_value"])
+        return p2 and _sim(op[5:], v2, c["then_value"])
     p1, v1 = _get(cfg, c["path"])
-    return p1 and _simple_ok(op, v1, c["value"])
-
-def _field_cands(path, fs, cur_pres, cur_v, rules):
-    opts = [cur_v] if (cur_pres and _type_ok(cur_v, fs)) else []
-    t = fs["type"]
-    if t == "bool":
-        opts.extend([False, True])
-    elif t == "enum":
-        opts.extend(fs["values"])
-    elif t == "int":
-        lo, hi = fs["min"], fs["max"]
-        pts = {{lo, hi}}
-        for r in rules:
-            c = r["constraint"]
-            op = c["op"]
-            if op in ("eq", "gte", "lte", "neq") and c.get("path") == path and _is_int(c.get("value")):
-                for d in (-1, 0, 1):
-                    if lo <= c["value"] + d <= hi: pts.add(c["value"] + d)
-            elif op == "between" and c.get("path") == path:
-                for b in c["value"]:
-                    for d in (-1, 0, 1):
-                        if lo <= b + d <= hi: pts.add(b + d)
-            elif op.startswith("cond_") and c.get("then_path") == path and _is_int(c.get("then_value")):
-                for d in (-1, 0, 1):
-                    if lo <= c["then_value"] + d <= hi: pts.add(c["then_value"] + d)
-            elif op in ("rel_lte", "linear_lte"):
-                m, off = int(c.get("mult", 1)), int(c.get("offset", 0))
-                if c["left_path"] == path:
-                    _, rv = _get_val_int(cur_v, c["right_path"], rules, cfg_ref=None)
-                    for v2 in _bound_ints(c["right_path"], rules):
-                        pts.add(max(lo, min(hi, (v2 - off) // m)))
-                elif c["right_path"] == path:
-                    for v2 in _bound_ints(c["left_path"], rules):
-                        pts.add(max(lo, min(hi, m * v2 + off)))
-        opts.extend(sorted(pts))
-    elif t == "list":
-        req, exc = set(), set()
-        for r in rules:
-            c = r["constraint"]
-            if c["op"] == "contains" and c["path"] == path: req.add(c["value"])
-            elif c["op"] == "excludes" and c["path"] == path: exc.add(c["value"])
-            elif c["op"] == "cond_contains" and c["then_path"] == path: req.add(c["then_value"])
-            elif c["op"] == "cond_excludes" and c["then_path"] == path: exc.add(c["then_value"])
-        if isinstance(cur_v, list) and _type_ok(cur_v, fs):
-            ed = [x for x in cur_v if x not in exc]
-            for x in sorted(req):
-                if x not in ed: ed.append(x)
-            opts.append(ed)
-            opts.append([x for x in cur_v if x not in exc])
-        opts.append([x for x in fs["values"] if x in req and x not in exc])
-        opts.append([])
-    dedup = []
-    for v in opts:
-        if _type_ok(v, fs) and not any(v == e and type(v) is type(e) for e in dedup):
-            dedup.append(v)
-    return dedup[:8]
+    return p1 and _sim(op, v1, c["value"])
 
 def _bound_ints(path, rules):
     fs = SCHEMA[path]
@@ -937,128 +881,117 @@ def _bound_ints(path, rules):
     for r in rules:
         c = r["constraint"]
         if c.get("path") == path:
-            vs = c["value"] if isinstance(c["value"], list) else [c["value"]]
-            for v in vs:
-                if _is_int(v):
-                    pts.update([v - 1, v, v + 1])
+            for v in (c["value"] if isinstance(c["value"], list) else [c["value"]]):
+                if _is_int(v): pts.update([v - 1, v, v + 1])
     return [x for x in sorted(pts) if fs["min"] <= x <= fs["max"]]
 
-def _get_val_int(cur_v, other_path, rules, cfg_ref):
-    return False, None
+def _cands(path, fs, pres, cur_v, rules, cfg=None):
+    opts = [cur_v] if (pres and _type_ok(cur_v, fs)) else []
+    t = fs["type"]
+    if t == "bool": opts.extend([False, True])
+    elif t == "enum": opts.extend(fs["values"])
+    elif t == "int":
+        lo, hi = fs["min"], fs["max"]
+        pts = set(_bound_ints(path, rules))
+        for r in rules:
+            c = r["constraint"]
+            op = c["op"]
+            if op.startswith("cond_") and c.get("then_path") == path and _is_int(c.get("then_value")):
+                for d in (-1, 0, 1):
+                    if lo <= c["then_value"] + d <= hi: pts.add(c["then_value"] + d)
+            elif op in ("rel_lte", "linear_lte"):
+                m, off = int(c.get("mult", 1)), int(c.get("offset", 0))
+                if c["left_path"] == path:
+                    if cfg is not None:
+                        _, rv = _get(cfg, c["right_path"])
+                        if _is_int(rv): pts.add(max(lo, min(hi, (rv - off) // m)))
+                    for v2 in _bound_ints(c["right_path"], rules): pts.add(max(lo, min(hi, (v2 - off) // m)))
+                elif c["right_path"] == path:
+                    if cfg is not None:
+                        _, lv = _get(cfg, c["left_path"])
+                        if _is_int(lv): pts.add(max(lo, min(hi, m * lv + off)))
+                    for v2 in _bound_ints(c["left_path"], rules): pts.add(max(lo, min(hi, m * v2 + off)))
+        opts.extend(sorted(pts))
+    elif t == "list":
+        req = {{c["value"] for r in rules for c in [r["constraint"]] if c["op"] == "contains" and c["path"] == path}}
+        req |= {{c["then_value"] for r in rules for c in [r["constraint"]] if c["op"] == "cond_contains" and c["then_path"] == path}}
+        exc = {{c["value"] for r in rules for c in [r["constraint"]] if c["op"] == "excludes" and c["path"] == path}}
+        exc |= {{c["then_value"] for r in rules for c in [r["constraint"]] if c["op"] == "cond_excludes" and c["then_path"] == path}}
+        if isinstance(cur_v, list) and _type_ok(cur_v, fs):
+            ed = [x for x in cur_v if x not in exc]
+            opts.append(ed + [x for x in sorted(req) if x not in ed])
+            opts.append(ed)
+        opts.extend([[x for x in fs["values"] if x in req and x not in exc], []])
+    dedup = []
+    for v in opts:
+        if _type_ok(v, fs) and not any(v == e and type(v) is type(e) for e in dedup):
+            dedup.append(v)
+    return dedup[:9]
 
 def {fn_name}(config, context, eval_date):
     am = AMENDMENT
-    am_active = (
-        am["effective_from"] <= eval_date < am["effective_until"]
-        and all(v == "*" or context.get(k) == v for k, v in am["scope"].items())
-    )
-    active = []
-    for r in BASE_RULES:
-        if am_active and WAIVER_MODE == "override" and r["rule_id"] == am["target_rule_id"]:
-            continue
-        active.append(r)
-    if am_active:
-        active.append(am)
+    am_on = am["effective_from"] <= eval_date < am["effective_until"] and all(v == "*" or context.get(k) == v for k, v in am["scope"].items())
+    active = [r for r in BASE_RULES if not (am_on and WAIVER_MODE == "override" and r["rule_id"] == am["target_rule_id"])] + ([am] if am_on else [])
     active.sort(key=lambda r: r["rule_id"])
 
-    # 1. Conflict check on unary rules sharing a path
     unary = {{}}
     for r in active:
         c = r["constraint"]
         if c["op"] not in ("rel_lte", "linear_lte") and not c["op"].startswith("cond_"):
             unary.setdefault(c["path"], []).append(r)
     conflicts = set()
-    for p, rlist in unary.items():
-        if len(rlist) >= 2:
-            cands = _field_cands(p, SCHEMA[p], False, None, rlist)
-            if not any(all(_simple_ok(r["constraint"]["op"], v, r["constraint"]["value"]) for r in rlist) for v in cands):
-                for r in rlist: conflicts.add(r["rule_id"])
+    for p, rl in unary.items():
+        if len(rl) >= 2 and not any(all(_sim(r["constraint"]["op"], v, r["constraint"]["value"]) for r in rl) for v in _cands(p, SCHEMA[p], False, None, rl)):
+            conflicts.update(r["rule_id"] for r in rl)
     if conflicts:
         return {{"verdict": "CONFLICTING_RULES", "missing_fields": [], "conflicting_clauses": sorted(conflicts), "min_cost": 0, "patch": []}}
 
-    # 2. Missing evidence check (vacuous conditional pass respected)
     missing = set()
     for r in active:
         c = r["constraint"]
         if c["op"].startswith("cond_"):
             p1, v1 = _get(config, c["if_path"])
-            if _is_missing(p1, v1):
-                missing.add(c["if_path"])
+            if _miss(p1, v1): missing.add(c["if_path"])
             elif v1 == c["if_value"] and type(v1) is type(c["if_value"]):
                 p2, v2 = _get(config, c["then_path"])
-                if _is_missing(p2, v2):
-                    missing.add(c["then_path"])
+                if _miss(p2, v2): missing.add(c["then_path"])
         else:
             for p in _paths(c):
-                pres, val = _get(config, p)
-                if _is_missing(pres, val):
-                    missing.add(p)
+                if _miss(*_get(config, p)): missing.add(p)
     if missing:
         return {{"verdict": "INSUFFICIENT_EVIDENCE", "missing_fields": sorted(missing), "conflicting_clauses": [], "min_cost": 0, "patch": []}}
 
-    active_paths = sorted({{p for r in active for p in _paths(r["constraint"])}})
-    def compliant(cfg):
-        for p in active_paths:
-            pres, val = _get(cfg, p)
-            if not pres or not _type_ok(val, SCHEMA[p]): return False
-        return all(_rule_ok(r["constraint"], cfg) for r in active)
-
-    if compliant(config):
+    apaths = sorted({{p for r in active for p in _paths(r["constraint"])}})
+    def ok_all(cfg):
+        return all(_get(cfg, p)[0] and _type_ok(_get(cfg, p)[1], SCHEMA[p]) for p in apaths) and all(_rule_ok(r["constraint"], cfg) for r in active)
+    if ok_all(config):
         return {{"verdict": "COMPLIANT", "missing_fields": [], "conflicting_clauses": [], "min_cost": 0, "patch": []}}
 
-    # 3. Exact min-cost branch-and-bound search over unary-filtered candidate domain
     cands = {{}}
-    for p in active_paths:
+    for p in apaths:
         pres, cur_v = _get(config, p)
-        opts = _field_cands(p, SCHEMA[p], pres, cur_v, active)
-        if SCHEMA[p]["type"] == "int":
-            lo, hi = SCHEMA[p]["min"], SCHEMA[p]["max"]
-            for r in active:
-                c = r["constraint"]
-                if c["op"] in ("rel_lte", "linear_lte"):
-                    m, off = int(c.get("mult", 1)), int(c.get("offset", 0))
-                    if c["left_path"] == p:
-                        _, rv = _get(config, c["right_path"])
-                        if _is_int(rv):
-                            v = max(lo, min(hi, (rv - off) // m))
-                            if _type_ok(v, SCHEMA[p]) and v not in opts: opts.append(v)
-                    elif c["right_path"] == p:
-                        _, lv = _get(config, c["left_path"])
-                        if _is_int(lv):
-                            v = max(lo, min(hi, m * lv + off))
-                            if _type_ok(v, SCHEMA[p]) and v not in opts: opts.append(v)
+        opts = _cands(p, SCHEMA[p], pres, cur_v, active, config)
         ul = unary.get(p, [])
-        if ul:
-            opts = [v for v in opts if all(_simple_ok(r["constraint"]["op"], v, r["constraint"]["value"]) for r in ul)] or opts
-        pairs = sorted(((0 if (pres and v == cur_v and type(v) is type(cur_v)) else COST_MAP[p], v) for v in opts[:9]), key=lambda t: t[0])
-        cands[p] = pairs
+        if ul: opts = [v for v in opts if all(_sim(r["constraint"]["op"], v, r["constraint"]["value"]) for r in ul)] or opts
+        cands[p] = sorted(((0 if (pres and v == cur_v and type(v) is type(cur_v)) else COST_MAP[p], v) for v in opts), key=lambda t: t[0])
 
-    order = sorted(active_paths, key=lambda p: -COST_MAP[p])
-    best_cost = 10**9
-    best_patch = []
-    chosen = []
-
-    def _dfs(idx, acc):
+    order = sorted(apaths, key=lambda p: -COST_MAP[p])
+    best_cost, best_patch, chosen = 10**9, [], []
+    def dfs(i, acc):
         nonlocal best_cost, best_patch
         if acc >= best_cost: return
-        if idx == len(order):
+        if i == len(order):
             patch = [{{"op": "replace" if _get(config, p)[0] else "add", "path": p, "value": v}} for p, v, d in chosen if d > 0]
             if not patch: return
             trial = copy.deepcopy(config)
-            for op_obj in patch:
-                _set(trial, op_obj["path"], op_obj["value"])
-            if compliant(trial):
-                best_cost = acc
-                best_patch = sorted(patch, key=lambda o: o["path"])
+            for op_o in patch: _set(trial, op_o["path"], op_o["value"])
+            if ok_all(trial):
+                best_cost, best_patch = acc, sorted(patch, key=lambda o: o["path"])
             return
-        p = order[idx]
-        for d, v in cands[p]:
+        for d, v in cands[order[i]]:
             if acc + d >= best_cost: break
-            chosen.append((p, v, d))
-            _dfs(idx + 1, acc + d)
-            chosen.pop()
-
-    _dfs(0, 0)
+            chosen.append((order[i], v, d)); dfs(i + 1, acc + d); chosen.pop()
+    dfs(0, 0)
     return {{"verdict": "NON_COMPLIANT", "missing_fields": [], "conflicting_clauses": [], "min_cost": best_cost, "patch": best_patch}}
 '''
 
