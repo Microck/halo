@@ -1402,11 +1402,15 @@ class _FastChunkGatedDeltaRule(torch.autograd.Function):
         scale: float,
         cache_states: bool,
     ) -> torch.Tensor:
+        # FLA's fused_beta_sigmoid, fused_beta_sigmoid_bwd, and gdn_gate_bwd assume 1D/contiguous storage.
+        # Materialize the tiny [B, S, H] gate slices contiguously before forward and backward use.
+        a_c = a_raw.contiguous()
+        b_c = b_raw.contiguous()
         q, q_rstd = l2norm_fwd(q)
         k, k_rstd = l2norm_fwd(k)
-        beta = fused_beta_sigmoid(b_raw, scale=1.0)
+        beta = fused_beta_sigmoid(b_c, scale=1.0)
         g = gdn_gate_chunk_cumsum(
-            g=a_raw,
+            g=a_c,
             A_log=A_log,
             chunk_size=64,
             scale=RCP_LN2,
@@ -1442,9 +1446,9 @@ class _FastChunkGatedDeltaRule(torch.autograd.Function):
             chunk_size=64,
         )
         if cache_states:
-            ctx.save_for_backward(q, q_rstd, k, k_rstd, v, g, b_raw, beta, A, a_raw, A_log, dt_bias, h, w, v_new)
+            ctx.save_for_backward(q, q_rstd, k, k_rstd, v, g, b_c, beta, A, a_c, A_log, dt_bias, h, w, v_new)
         else:
-            ctx.save_for_backward(q, q_rstd, k, k_rstd, v, g, b_raw, beta, A, a_raw, A_log, dt_bias)
+            ctx.save_for_backward(q, q_rstd, k, k_rstd, v, g, b_c, beta, A, a_c, A_log, dt_bias)
         ctx.scale = scale
         ctx.cache_states = cache_states
         return o.to(q.dtype)
