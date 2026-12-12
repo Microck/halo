@@ -16,7 +16,7 @@ This submission speeds up full 36-layer `Mistral-Small-4-119B` EP8 LoRA SFT on 8
 
 ## Result
 
-Headline (`seq 4k, batch 1`, 8x NVIDIA H200, full 36-layer `axolotl-ai-co/Mistral-Small-4-119B-2603-BF16` rev `7918b06c0799750ce522f949bcc97dff2dca632a`, EP8 LoRA `r=32`, `alpha=64`, seed `42`, `3` interleaved paired repeats, `25` steps per launch with steps `6-25` timed via `recording.py`): **`5,779.9` -> `10,737.1 tok/s/gpu` (`1.8577x`)**. Across `1k` to `16k` (all 5 points at 3 repeats), geometric mean speedup is **`1.6548x`**; across all 6 sequence lengths (`1k` to `32k`, with `32k` at 2 repeats), geometric mean speedup is **`1.5542x`**.
+Headline (`seq 4k, batch 1`, 8x NVIDIA H200, full 36-layer `axolotl-ai-co/Mistral-Small-4-119B-2603-BF16` rev `7918b06c0799750ce522f949bcc97dff2dca632a`, EP8 LoRA `r=32`, `alpha=64`, seed `42`, `3` interleaved paired repeats, `25` steps per launch with steps `6-25` timed via `recording.py`): **`5,779.9` -> `10,737.1 tok/s/gpu` (`1.8577x`)**. Across `1k` to `16k` (all 5 points at 3 interleaved repeats), geometric mean speedup is **`1.6548x`**; across all 6 sequence lengths (`1k` to `32k`, all 6 points at 3 interleaved repeats), geometric mean speedup is **`1.5523x`**. Full per-repeat receipts live in `competition/artifacts/sweep_report.json`, and a verbatim clean-checkout cold rehearsal of `run.command` (`git archive HEAD` with `PYTHONPATH` unset, `25/25` steps, `10,760.0 tok/s/gpu` steady median, `59.18 GiB` peak allocated, HF revision fallback verified) is recorded in `competition/artifacts/cold_rehearsal.json`.
 
 | Point | Repeats | Base (`tok/s/gpu`) | Head (`tok/s/gpu`) | Speedup | Peak Alloc (Base -> Head) | Step-1 Loss Diff | Loss Mean Diff | Parity Checks |
 | --- | --- | ---: | ---: | ---: | --- | ---: | ---: | --- |
@@ -25,7 +25,7 @@ Headline (`seq 4k, batch 1`, 8x NVIDIA H200, full 36-layer `axolotl-ai-co/Mistra
 | `seq 4k, batch 1` | 3 | 5,779.9 | 10,737.1 | **1.8577x** | 43.68 -> 59.26 GiB | 0.527% | 0.001% | Pass (digests, step1, band, mean) |
 | `seq 8k, batch 1` | 3 | 7,673.9 | 11,518.4 | **1.5010x** | 53.09 -> 78.14 GiB | 0.234% | 0.022% | Pass (digests, step1, band, mean) |
 | `seq 16k, batch 1` | 3 | 6,975.7 | 8,061.2 | **1.1556x** | 71.76 -> 63.53 GiB | 0.007% | 0.148% | Pass (digests, step1, band, mean) |
-| `seq 32k, batch 1` | 2 | 5,615.5 | 6,331.9 | **1.1276x** | 109.07 -> 92.55 GiB | 0.238% | 0.060% | Pass (digests, step1, band; 2 repeats) |
+| `seq 32k, batch 1` | 3 | 5,614.2 | 6,330.2 | **1.1275x** | 109.07 -> 92.55 GiB | 0.238% | 0.011% | Pass (digests, step1, band, mean) |
 
 ## Platforms used
 
@@ -38,7 +38,7 @@ All staging, unit testing, profiling, and benchmarking ran on **Modal** using th
 ## How to reproduce
 
 ```bash
-python3 -c 'import os, pathlib, subprocess, sys, yaml; root = os.environ.get("REF_ROOT", "/tmp/halo-ref"); data = f"{root}/data/mistral-small-4-sft-ep8/s4096/halo"; pathlib.Path(data).is_dir() or subprocess.run([sys.executable, "scripts/benchmarks/reference/data.py", "mistral-small-4-sft-ep8", f"--root={root}", "--seq=4096"], check=True); cfg = yaml.safe_load(pathlib.Path("scripts/benchmarks/reference/configs/mistral-small-4-sft-ep8.yaml").read_text()); model = os.environ.get("REF_MISTRAL4_BF16", "axolotl-ai-co/Mistral-Small-4-119B-2603-BF16"); cfg.update(model_name_or_path=model, dataset=data, max_length=4096, per_device_train_batch_size=1, max_steps=25, output_dir="/tmp/mistral4_lora_ep8_out", use_peft=True, lora_r=32, lora_alpha=64, lora_target_modules=r".*language_model\.layers\.\d+\.self_attn\.(q_a_proj|q_b_proj|kv_a_proj_with_mqa|kv_b_proj|o_proj)", fp32_experts=False, fp32_non_ep_params=False, fp32_grad_reduce=True, learning_rate=1e-4); (not os.path.isdir(model)) and cfg.update(model_revision="7918b06c0799750ce522f949bcc97dff2dca632a"); pathlib.Path("/tmp/mistral4_lora_ep8.yaml").write_text(yaml.safe_dump(cfg, sort_keys=False))' && HALO_EP_SHARED_OVERLAP=1 torchrun --nproc_per_node=8 scripts/training/sft.py /tmp/mistral4_lora_ep8.yaml
+python3 -c 'import os, pathlib, subprocess, sys, yaml; root = os.environ.get("REF_ROOT", "/tmp/halo-ref"); pathlib.Path(root).mkdir(parents=True, exist_ok=True); data = f"{root}/data/mistral-small-4-sft-ep8/s4096/halo"; pathlib.Path(data).is_dir() or subprocess.run([sys.executable, "scripts/benchmarks/reference/data.py", "mistral-small-4-sft-ep8", f"--root={root}", "--seq=4096"], check=True); cfg = yaml.safe_load(pathlib.Path("scripts/benchmarks/reference/configs/mistral-small-4-sft-ep8.yaml").read_text()); model = os.environ.get("REF_MISTRAL4_BF16", "axolotl-ai-co/Mistral-Small-4-119B-2603-BF16"); cfg.update(model_name_or_path=model, dataset=data, max_length=4096, per_device_train_batch_size=1, max_steps=25, output_dir="/tmp/mistral4_lora_ep8_out", overwrite_output_dir=True, use_peft=True, lora_r=32, lora_alpha=64, lora_target_modules=r".*language_model\.layers\.\d+\.self_attn\.(q_a_proj|q_b_proj|kv_a_proj_with_mqa|kv_b_proj|o_proj)", fp32_experts=False, fp32_non_ep_params=False, fp32_grad_reduce=True, learning_rate=1e-4); (not os.path.isdir(model)) and cfg.update(model_revision="7918b06c0799750ce522f949bcc97dff2dca632a"); pathlib.Path("/tmp/mistral4_lora_ep8.yaml").write_text(yaml.safe_dump(cfg, sort_keys=False))' && PYTHONPATH="${PWD}${PYTHONPATH:+:$PYTHONPATH}" HALO_EP_SHARED_OVERLAP=1 torchrun --nproc_per_node=8 scripts/training/sft.py /tmp/mistral4_lora_ep8.yaml
 ```
 
 Needs 8x NVIDIA H200 GPUs on one node running `public.ecr.aws/whitecircle/halo:hopper-1.3.0`. Takes about 2.2 minutes per launch once the BF16 checkpoint and canonical `s4096` dataset are cached locally.
@@ -52,7 +52,7 @@ Nothing beyond Halo's `db5cca3f2f529557a50dc9c76d116469dfbbdb32` base commit and
 - Stock full-parameter SFT of `Mistral-Small-4-119B` OOMs on 8x H200 (141 GiB), so measurements use EP8 LoRA (`r=32`) on all five `language_model` MLA projections.
 - Frozen-weight FP8 grouped GEMM applies to frozen BF16 expert banks on Hopper (SM90) GPUs; trainable expert weights fall back cleanly to standard BF16 grouped GEMM.
 - At `16k` and `32k`, per-layer activation memory keeps `AutoEPCheckpointingCallback` at `every_n_layers=1`, trading higher throughput for 8.23 to 16.52 GiB lower peak allocated VRAM while still speeding up step time by `1.13x` to `1.16x`.
-- `seq 32k, batch 1` completed 2 interleaved repeats (rather than 3), and `batch > 1` max-batch points were not swept within the available compute allocation.
+- `batch > 1` max-batch points were not swept within the available compute allocation.
 
 ## Acknowledgment
 

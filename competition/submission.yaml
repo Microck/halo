@@ -58,15 +58,16 @@ result:
     LoRA r=32 alpha=64 on all 5 language_model MLA projections (33.7M trainable BF16 params),
     HALO_EP_SHARED_OVERLAP=1, 25 steps per launch (steps 6-25 timed via recording.py), paired interleaved base/head
     in the same 8x H200 container, canonical UltraChat packed datasets built by data.py. Headline is seq 4k batch 1
-    (1.8577x). 1k-16k have 3 interleaved repeats each (5-point geomean 1.6548x); 32k has 2 interleaved repeats
-    (6-point geomean 1.5542x). All points pass batch_digests, step1_loss, loss_band, and loss_mean parity.
+    (1.8577x). All 6 sequence lengths (1k-32k) have 3 interleaved paired repeats each (5-point geomean 1.6548x;
+    6-point geomean 1.5523x). All 6 points pass batch_digests, step1_loss, loss_band, and loss_mean parity.
+    Clean-checkout cold rehearsal of run.command passed 25/25 steps (10,760.0 tok/s/gpu steady median, 59.18 GiB peak).
   points:
     - {label: "seq 1k, batch 1", baseline: 1544.8, value: 2988.4}
     - {label: "seq 2k, batch 1", baseline: 3026.9, value: 6025.2}
     - {label: "seq 4k, batch 1", baseline: 5779.9, value: 10737.1}
     - {label: "seq 8k, batch 1", baseline: 7673.9, value: 11518.4}
     - {label: "seq 16k, batch 1", baseline: 6975.7, value: 8061.2}
-    - {label: "seq 32k, batch 1", baseline: 5615.5, value: 6331.9}
+    - {label: "seq 32k, batch 1", baseline: 5614.2, value: 6330.2}
 
 # 4. Optimization tracks
 optimization:
@@ -104,7 +105,9 @@ final_review: false
 trajectories: []
 builds_on: []
 writeup: ""
-artifacts: []
+artifacts:
+  - "competition/artifacts/sweep_report.json"
+  - "competition/artifacts/cold_rehearsal.json"
 agents:
   - {name: "Antigravity", model: "gemini-4-neon"}
 notes: >-
@@ -116,9 +119,8 @@ limitations: >-
   Frozen-weight FP8 grouped GEMM targets frozen BF16 MoE weights (LoRA and PEFT workloads) on Hopper (SM90) GPUs;
   full-parameter expert fine-tuning falls back cleanly to standard BF16 grouped GEMM. At 16k and 32k, per-layer
   activation footprints keep AutoEPCheckpointingCallback at every_n_layers=1, so gains come from FP8 MoE/shared
-  GEMMs, fused MLA, valid-token chunked CE, and SM90 multi-tensor AdamWBF16 rather than GC relaxation. Sequence
-  length 32k completed 2 interleaved repeats (rather than 3) and batch > 1 max-batch points were not swept within
-  our compute allocation.
+  GEMMs, fused MLA, valid-token chunked CE, and SM90 multi-tensor AdamWBF16 rather than GC relaxation. Batch > 1
+  max-batch points were not swept within the available compute allocation.
 extra:
   model: "axolotl-ai-co/Mistral-Small-4-119B-2603-BF16"
   reference_row: "mistral-small-4-sft-ep8"
