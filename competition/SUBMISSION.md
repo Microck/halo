@@ -101,7 +101,7 @@ Measured commit `56e4c8f508b21b289bdf5886d8676675f1b702bb`. The release commit `
 
 The rest comes from the previous release. One prebuilt generic x86-64 library holds the Harmony byte encoder, the vocabulary reader and the Parquet page reader. Each tokenizer builds fresh vocabulary and merge tables from its own tokenizer.json on up to eight threads while the dataset loads. For ASCII text, SSE2 byte-class masks over a 64-byte window give every Harmony piece start, and a window whose first twelve bytes hold a non-ASCII byte goes to the scalar splitter. A piece of up to sixteen bytes that is a whole vocabulary entry is found by direct lookup; other pieces merge with a short array pass, or with a heap ordered by rank and position for pieces over 64 bytes, which applies the same merges as Hugging Face. Each worker keeps a bounded cache of recent pieces, and a write-once table shared by the workers of one launch holds merge results; a hit requires equal bytes. The library stores no tokenizer tables, corpus data or results between launches. A null text row encodes as an empty row, which Halo rejects exactly as it does with Hugging Face. Unsupported tokenizer layouts use Hugging Face.
 
-The reproducible CPU library and grouped merge ranks draw on the team's Inkling tokenization entry, the packed Arrow output and Parquet page reader on the team's Mistral Small 4 implementation, and earlier Mistral and Meta techniques on ASCII scanning and Unicode restart boundaries.
+The reproducible CPU library, its isolated tables and the grouped merge ranks draw on the team's Inkling tokenization work, and the packed Arrow output and Parquet page reader on the team's Mistral Small 4 implementation. The byte-ID and contraction handling, the independent native builds and the direct short-piece lookup draw on the team's Meta tokenization work, and the ASCII scanning and Unicode restart boundaries on earlier Mistral and Meta techniques.
 
 ## Tokenizer correctness
 
@@ -142,7 +142,7 @@ Modal ran both comparison pairs and the four-launch cold rehearsal in one H100 c
 
 The gate ran as one Modal function on that image with 16 CPUs and one H100. It cloned the public upstream repository, fetched the two commits, checked that neither changes `scripts/benchmarks/reference`, removed `OMP_NUM_THREADS`, `RAYON_NUM_THREADS` and Hugging Face tokens from the environment, and checked out each side detached before its run. In each pair it ran `python scripts/benchmarks/reference/compare.py run gpt-oss-20b-tokenization-cpu16 --base db5cca3f2f529557a50dc9c76d116469dfbbdb32 --repeats 5` on each release, and the cold rehearsal ran the reproduce command four times from empty scratch and model caches. [Comparison receipt](https://github.com/Microck/halo/blob/71859d9a6b393d7375b1fde4466900c7c7560cc6/competition/artifacts/result.json) · [Cold receipt](https://github.com/Microck/halo/blob/71859d9a6b393d7375b1fde4466900c7c7560cc6/competition/artifacts/cold.json)
 
-The row runs on CPUs only, so `run.hardware` is empty. Every comparison ran on 16 pinned CPUs (CPUs 0 to 15, one thread per core) of a Modal H100 container, with the row's 16 map workers. lscpu there reported the CPU model name as unknown.
+The tokenization row runs on CPUs only, and its kit records no GPU; this entry's `run.hardware` names the H100 of the judged step-time command. Every tokenization comparison ran on 16 pinned CPUs (CPUs 0 to 15, one thread per core) of a Modal H100 container, with the row's 16 map workers. lscpu there reported the CPU model name as unknown.
 
 ## Acknowledgment
 
