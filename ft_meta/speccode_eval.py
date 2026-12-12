@@ -116,6 +116,20 @@ def summarize_speccode_split(
     }
 
 
+def _resolve_local_or_hf_dir(path_or_repo: str, repo_type: str = "model") -> str:
+    """Resolve a local directory or download a Hugging Face repo (`id` or `id@rev`)."""
+    p = Path(path_or_repo)
+    if p.exists():
+        return str(p)
+    from huggingface_hub import snapshot_download
+
+    if "@" in path_or_repo:
+        repo_id, rev = path_or_repo.split("@", 1)
+    else:
+        repo_id, rev = path_or_repo, None
+    return snapshot_download(repo_id=repo_id, revision=rev, repo_type=repo_type)
+
+
 def run_speccode_vllm_eval(
     manifests: dict[str, Path],
     out_dir: Path,
@@ -126,7 +140,7 @@ def run_speccode_vllm_eval(
     reasoning_effort: str = "low",
     temperature: float = 0.15,
     top_p: float = 0.95,
-    max_tokens: int = 3584,
+    max_tokens: int = 5120,
     max_model_len: int = 8192,
     gpu_memory_utilization: float = 0.90,
     max_lora_rank: int = 64,
@@ -168,7 +182,8 @@ def run_speccode_vllm_eval(
 
     lora_requests: dict[str, LoRARequest | None] = {"base": None}
     for idx, (arm_name, apath) in enumerate(adapter_paths.items(), start=1):
-        lora_requests[arm_name] = LoRARequest(arm_name, idx, apath)
+        resolved_dir = _resolve_local_or_hf_dir(apath, repo_type="model")
+        lora_requests[arm_name] = LoRARequest(arm_name, idx, resolved_dir)
 
     report: dict[str, Any] = {
         "benchmark": "SpecCode-RFC",
@@ -304,13 +319,18 @@ def run_speccode_vllm_eval(
                 )
 
         report["splits"][split_name] = split_arm_results
+        comps = {}
         if "base" in arm_item_means:
-            comps = {}
             for arm in arms:
                 if arm != "base" and arm in arm_item_means:
                     comps[f"{arm}_vs_base"] = paired_bootstrap_ci(arm_item_means["base"], arm_item_means[arm])
-            if comps:
-                report["paired_comparisons"][split_name] = comps
+        non_base = [a for a in arms if a != "base" and a in arm_item_means]
+        for i in range(len(non_base)):
+            for j in range(i + 1, len(non_base)):
+                a0, a1 = non_base[i], non_base[j]
+                comps[f"{a1}_vs_{a0}"] = paired_bootstrap_ci(arm_item_means[a0], arm_item_means[a1])
+        if comps:
+            report["paired_comparisons"][split_name] = comps
 
     report["total_seconds"] = round(time.time() - t0, 2)
     summary_path = out_dir / "eval_summary.json"
@@ -321,7 +341,8 @@ def run_speccode_vllm_eval(
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--data-dir", required=True)
+    ap.add_argument("--data-dir", default="")
+    ap.add_argument("--hf-dataset", default="", help="Optional HF dataset repo (`id` or `id@rev`) holding eval JSONLs")
     ap.add_argument("--splits", default="dev")
     ap.add_argument("--out-dir", required=True)
     ap.add_argument("--chat-template", default="jinja-templates/muse-glimmer/muse-glimmer-reasoning-effort.jinja")
@@ -331,18 +352,28 @@ def main() -> None:
     ap.add_argument("--reasoning-effort", default="low")
     ap.add_argument("--temperature", type=float, default=0.15)
     ap.add_argument("--top-p", type=float, default=0.95)
-    ap.add_argument("--max-tokens", type=int, default=3584)
+    ap.add_argument("--max-tokens", type=int, default=5120)
     ap.add_argument("--max-lora-rank", type=int, default=64)
     ap.add_argument("--model", default=BASE_MODEL_ID)
     ap.add_argument("--revision", default=BASE_MODEL_REV)
     args = ap.parse_args()
 
-    data_dir = Path(args.data_dir)
+    if args.hf_dataset:
+        data_dir = Path(_resolve_local_or_hf_dir(args.hf_dataset, repo_type="dataset"))
+    elif args.data_dir:
+        data_dir = Path(args.data_dir)
+    else:
+        raise ValueError("Specify either --data-dir or --hf-dataset")
+
     manifests = {}
     for s in [x.strip() for x in args.splits.split(",") if x.strip()]:
         p = data_dir / f"{s}.jsonl"
         if not p.is_file():
-            raise FileNotFoundError(f"Missing {p}")
+            alt = data_dir / "eval" / f"{s}.jsonl"
+            if alt.is_file():
+                p = alt
+            else:
+                raise FileNotFoundError(f"Missing {p}")
         manifests[s] = p
 
     adapters = {}

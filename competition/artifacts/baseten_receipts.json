@@ -1,0 +1,54 @@
+{
+  "screen_count": 320,
+  "hard_negatives_found": 236,
+  "easy_passed_found": 84,
+  "models": {
+    "deepseek-ai/DeepSeek-V4.1-Flash": {
+      "count": 107,
+      "strict_pass": 29,
+      "strict_pct": 27.1,
+      "format_ok_pct": 96.26,
+      "prompt_tokens": 182096,
+      "completion_tokens": 511707
+    },
+    "openai/gpt-oss-120b": {
+      "count": 107,
+      "strict_pass": 2,
+      "strict_pct": 1.87,
+      "format_ok_pct": 95.33,
+      "prompt_tokens": 181825,
+      "completion_tokens": 375600
+    },
+    "meta-models/muse-spark-open": {
+      "count": 106,
+      "strict_pass": 53,
+      "strict_pct": 50.0,
+      "format_ok_pct": 100.0,
+      "prompt_tokens": 185760,
+      "completion_tokens": 539340
+    }
+  },
+  "top_failure_reasons": {
+    "ok": 84,
+    "type_trap_int_for_bool:empty_patch": 49,
+    "timeout": 25,
+    "amend_exact_start:conflict_fields_mismatch": 18,
+    "type_trap_bool_for_int:verdict:INSUFFICIENT_EVIDENCE_vs_NON_COMPLIANT": 10,
+    "compliant_clean:verdict:CONFLICTING_RULES_vs_COMPLIANT": 9,
+    "type_trap_bool_for_int:verdict:COMPLIANT_vs_NON_COMPLIANT": 8,
+    "type_trap_bool_for_int:exc:TypeError": 7,
+    "compile_exec_err:SyntaxError": 6,
+    "type_trap_bool_for_int:empty_patch": 5,
+    "amend_mid_perturbed:exc:TypeError": 5,
+    "compliant_clean:exc:TypeError": 4,
+    "type_trap_int_for_bool:verdict:NON_COMPLIANT_vs_COMPLIANT": 4,
+    "compliant_clean:verdict:INSUFFICIENT_EVIDENCE_vs_COMPLIANT": 4,
+    "amend_mid_perturbed:post_patch_violation": 3
+  },
+  "arm_a_rows": 960,
+  "arm_b_rows": 960,
+  "arm_b_hard_selected": 236,
+  "arm_b_defect_guarded": 236,
+  "arm_b_easy_selected": 84,
+  "replay_rows": 160
+}

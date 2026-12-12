@@ -1,0 +1,1023 @@
+{
+  "benchmark": "SpecCode-RFC",
+  "audit_seed": 20261212,
+  "total_train_rows": 960,
+  "audited_sample_size": 100,
+  "verified_pass_count": 100,
+  "verified_fail_count": 0,
+  "cross_split_leak_hits": 0,
+  "baseten_hard_negatives_in_sample": 23,
+  "family_distribution": {
+    "replay_gsm8k_train": 21,
+    "rfc6265_cookies": 10,
+    "rfc6749_7636_oauth_pkce": 10,
+    "rfc7515_jws": 7,
+    "rfc7519_8725_jwt": 9,
+    "rfc8446_tls13": 15,
+    "rfc9110_http_semantics": 9,
+    "rfc9111_http_caching": 7,
+    "rfc9457_problem_details": 12
+  },
+  "sample_records": [
+    {
+      "item_id": "train_1396",
+      "family_id": "rfc8446_tls13",
+      "baseten_hard_negative": false,
+      "reasoning_chars": 811,
+      "answer_chars": 10394,
+      "tests_passed_of_24": 24,
+      "verified": true,
+      "status": "ok"
+    },
+    {
+      "item_id": "train_0861",
+      "family_id": "rfc6265_cookies",
+      "baseten_hard_negative": false,
+      "reasoning_chars": 843,
+      "answer_chars": 10320,
+      "tests_passed_of_24": 24,
+      "verified": true,
+      "status": "ok"
+    },
+    {
+      "item_id": "train_1292",
+      "family_id": "rfc8446_tls13",
+      "baseten_hard_negative": false,
+      "reasoning_chars": 816,
+      "answer_chars": 10374,
+      "tests_passed_of_24": 24,
+      "verified": true,
+      "status": "ok"
+    },
+    {
+      "item_id": "train_0399",
+      "family_id": "rfc7515_jws",
+      "baseten_hard_negative": false,
+      "reasoning_chars": 838,
+      "answer_chars": 10357,
+      "tests_passed_of_24": 24,
+      "verified": true,
+      "status": "ok"
+    },
+    {
+      "item_id": "train_0153",
+      "family_id": "rfc9111_http_caching",
+      "baseten_hard_negative": true,
+      "reasoning_chars": 1088,
+      "answer_chars": 10449,
+      "tests_passed_of_24": 24,
+      "verified": true,
+      "status": "ok"
+    },
+    {
+      "item_id": "train_1540",
+      "family_id": "rfc8446_tls13",
+      "baseten_hard_negative": false,
+      "reasoning_chars": 817,
+      "answer_chars": 10409,
+      "tests_passed_of_24": 24,
+      "verified": true,
+      "status": "ok"
+    },
+    {
+      "item_id": "replay_gsm8k_train_2735",
+      "family_id": "replay_gsm8k_train",
+      "baseten_hard_negative": false,
+      "reasoning_chars": 493,
+      "answer_chars": 8,
+      "tests_passed_of_24": null,
+      "verified": true,
+      "status": "replay_ok"
+    },
+    {
+      "item_id": "train_0148",
+      "family_id": "rfc8446_tls13",
+      "baseten_hard_negative": true,
+      "reasoning_chars": 978,
+      "answer_chars": 10381,
+      "tests_passed_of_24": 24,
+      "verified": true,
+      "status": "ok"
+    },
+    {
+      "item_id": "train_0295",
+      "family_id": "rfc7515_jws",
+      "baseten_hard_negative": true,
+      "reasoning_chars": 1099,
+      "answer_chars": 10301,
+      "tests_passed_of_24": 24,
+      "verified": true,
+      "status": "ok"
+    },
+    {
+      "item_id": "train_0894",
+      "family_id": "rfc9457_problem_details",
+      "baseten_hard_negative": false,
+      "reasoning_chars": 842,
+      "answer_chars": 10524,
+      "tests_passed_of_24": 24,
+      "verified": true,
+      "status": "ok"
+    },
+    {
+      "item_id": "train_1443",
+      "family_id": "rfc7519_8725_jwt",
+      "baseten_hard_negative": false,
+      "reasoning_chars": 828,
+      "answer_chars": 10306,
+      "tests_passed_of_24": 24,
+      "verified": true,
+      "status": "ok"
+    },
+    {
+      "item_id": "replay_gsm8k_train_0111",
+      "family_id": "replay_gsm8k_train",
+      "baseten_hard_negative": false,
+      "reasoning_chars": 157,
+      "answer_chars": 6,
+      "tests_passed_of_24": null,
+      "verified": true,
+      "status": "replay_ok"
+    },
+    {
+      "item_id": "train_0699",
+      "family_id": "rfc7519_8725_jwt",
+      "baseten_hard_negative": false,
+      "reasoning_chars": 833,
+      "answer_chars": 10347,
+      "tests_passed_of_24": 24,
+      "verified": true,
+      "status": "ok"
+    },
+    {
+      "item_id": "train_0125",
+      "family_id": "rfc6265_cookies",
+      "baseten_hard_negative": true,
+      "reasoning_chars": 1056,
+      "answer_chars": 10319,
+      "tests_passed_of_24": 24,
+      "verified": true,
+      "status": "ok"
+    },
+    {
+      "item_id": "train_0449",
+      "family_id": "rfc9111_http_caching",
+      "baseten_hard_negative": false,
+      "reasoning_chars": 816,
+      "answer_chars": 10498,
+      "tests_passed_of_24": 24,
+      "verified": true,
+      "status": "ok"
+    },
+    {
+      "item_id": "train_1468",
+      "family_id": "rfc8446_tls13",
+      "baseten_hard_negative": false,
+      "reasoning_chars": 810,
+      "answer_chars": 10394,
+      "tests_passed_of_24": 24,
+      "verified": true,
+      "status": "ok"
+    },
+    {
+      "item_id": "train_0242",
+      "family_id": "rfc6749_7636_oauth_pkce",
+      "baseten_hard_negative": true,
+      "reasoning_chars": 1098,
+      "answer_chars": 10408,
+      "tests_passed_of_24": 24,
+      "verified": true,
+      "status": "ok"
+    },
+    {
+      "item_id": "train_1237",
+      "family_id": "rfc6265_cookies",
+      "baseten_hard_negative": false,
+      "reasoning_chars": 850,
+      "answer_chars": 10327,
+      "tests_passed_of_24": 24,
+      "verified": true,
+      "status": "ok"
+    },
+    {
+      "item_id": "train_0274",
+      "family_id": "rfc6749_7636_oauth_pkce",
+      "baseten_hard_negative": true,
+      "reasoning_chars": 991,
+      "answer_chars": 10513,
+      "tests_passed_of_24": 24,
+      "verified": true,
+      "status": "ok"
+    },
+    {
+      "item_id": "train_0365",
+      "family_id": "rfc6265_cookies",
+      "baseten_hard_negative": false,
+      "reasoning_chars": 847,
+      "answer_chars": 10369,
+      "tests_passed_of_24": 24,
+      "verified": true,
+      "status": "ok"
+    },
+    {
+      "item_id": "replay_gsm8k_train_4134",
+      "family_id": "replay_gsm8k_train",
+      "baseten_hard_negative": false,
+      "reasoning_chars": 748,
+      "answer_chars": 7,
+      "tests_passed_of_24": null,
+      "verified": true,
+      "status": "replay_ok"
+    },
+    {
+      "item_id": "train_0115",
+      "family_id": "rfc7519_8725_jwt",
+      "baseten_hard_negative": true,
+      "reasoning_chars": 1074,
+      "answer_chars": 10318,
+      "tests_passed_of_24": 24,
+      "verified": true,
+      "status": "ok"
+    },
+    {
+      "item_id": "replay_gsm8k_train_1419",
+      "family_id": "replay_gsm8k_train",
+      "baseten_hard_negative": false,
+      "reasoning_chars": 231,
+      "answer_chars": 6,
+      "tests_passed_of_24": null,
+      "verified": true,
+      "status": "replay_ok"
+    },
+    {
+      "item_id": "train_0034",
+      "family_id": "rfc6749_7636_oauth_pkce",
+      "baseten_hard_negative": true,
+      "reasoning_chars": 1098,
+      "answer_chars": 10478,
+      "tests_passed_of_24": 24,
+      "verified": true,
+      "status": "ok"
+    },
+    {
+      "item_id": "replay_gsm8k_train_1983",
+      "family_id": "replay_gsm8k_train",
+      "baseten_hard_negative": false,
+      "reasoning_chars": 703,
+      "answer_chars": 7,
+      "tests_passed_of_24": null,
+      "verified": true,
+      "status": "replay_ok"
+    },
+    {
+      "item_id": "train_0852",
+      "family_id": "rfc8446_tls13",
+      "baseten_hard_negative": false,
+      "reasoning_chars": 805,
+      "answer_chars": 10424,
+      "tests_passed_of_24": 24,
+      "verified": true,
+      "status": "ok"
+    },
+    {
+      "item_id": "replay_gsm8k_train_1815",
+      "family_id": "replay_gsm8k_train",
+      "baseten_hard_negative": false,
+      "reasoning_chars": 205,
+      "answer_chars": 7,
+      "tests_passed_of_24": null,
+      "verified": true,
+      "status": "replay_ok"
+    },
+    {
+      "item_id": "replay_gsm8k_train_3309",
+      "family_id": "replay_gsm8k_train",
+      "baseten_hard_negative": false,
+      "reasoning_chars": 229,
+      "answer_chars": 7,
+      "tests_passed_of_24": null,
+      "verified": true,
+      "status": "replay_ok"
+    },
+    {
+      "item_id": "train_0807",
+      "family_id": "rfc7515_jws",
+      "baseten_hard_negative": false,
+      "reasoning_chars": 827,
+      "answer_chars": 10367,
+      "tests_passed_of_24": 24,
+      "verified": true,
+      "status": "ok"
+    },
+    {
+      "item_id": "train_0216",
+      "family_id": "rfc9110_http_semantics",
+      "baseten_hard_negative": false,
+      "reasoning_chars": 831,
+      "answer_chars": 10489,
+      "tests_passed_of_24": 24,
+      "verified": true,
+      "status": "ok"
+    },
+    {
+      "item_id": "train_0278",
+      "family_id": "rfc9457_problem_details",
+      "baseten_hard_negative": true,
+      "reasoning_chars": 1106,
+      "answer_chars": 10561,
+      "tests_passed_of_24": 24,
+      "verified": true,
+      "status": "ok"
+    },
+    {
+      "item_id": "train_0389",
+      "family_id": "rfc6265_cookies",
+      "baseten_hard_negative": false,
+      "reasoning_chars": 833,
+      "answer_chars": 10390,
+      "tests_passed_of_24": 24,
+      "verified": true,
+      "status": "ok"
+    },
+    {
+      "item_id": "train_0572",
+      "family_id": "rfc8446_tls13",
+      "baseten_hard_negative": false,
+      "reasoning_chars": 805,
+      "answer_chars": 10392,
+      "tests_passed_of_24": 24,
+      "verified": true,
+      "status": "ok"
+    },
+    {
+      "item_id": "train_0936",
+      "family_id": "rfc9110_http_semantics",
+      "baseten_hard_negative": false,
+      "reasoning_chars": 830,
+      "answer_chars": 10475,
+      "tests_passed_of_24": 24,
+      "verified": true,
+      "status": "ok"
+    },
+    {
+      "item_id": "train_0954",
+      "family_id": "rfc6749_7636_oauth_pkce",
+      "baseten_hard_negative": false,
+      "reasoning_chars": 827,
+      "answer_chars": 10467,
+      "tests_passed_of_24": 24,
+      "verified": true,
+      "status": "ok"
+    },
+    {
+      "item_id": "train_1517",
+      "family_id": "rfc6265_cookies",
+      "baseten_hard_negative": false,
+      "reasoning_chars": 837,
+      "answer_chars": 10379,
+      "tests_passed_of_24": 24,
+      "verified": true,
+      "status": "ok"
+    },
+    {
+      "item_id": "train_0196",
+      "family_id": "rfc8446_tls13",
+      "baseten_hard_negative": true,
+      "reasoning_chars": 1057,
+      "answer_chars": 10359,
+      "tests_passed_of_24": 24,
+      "verified": true,
+      "status": "ok"
+    },
+    {
+      "item_id": "replay_gsm8k_train_0996",
+      "family_id": "replay_gsm8k_train",
+      "baseten_hard_negative": false,
+      "reasoning_chars": 344,
+      "answer_chars": 8,
+      "tests_passed_of_24": null,
+      "verified": true,
+      "status": "replay_ok"
+    },
+    {
+      "item_id": "replay_gsm8k_train_0292",
+      "family_id": "replay_gsm8k_train",
+      "baseten_hard_negative": false,
+      "reasoning_chars": 258,
+      "answer_chars": 7,
+      "tests_passed_of_24": null,
+      "verified": true,
+      "status": "replay_ok"
+    },
+    {
+      "item_id": "train_0134",
+      "family_id": "rfc9457_problem_details",
+      "baseten_hard_negative": false,
+      "reasoning_chars": 848,
+      "answer_chars": 10530,
+      "tests_passed_of_24": 24,
+      "verified": true,
+      "status": "ok"
+    },
+    {
+      "item_id": "train_1567",
+      "family_id": "rfc7515_jws",
+      "baseten_hard_negative": false,
+      "reasoning_chars": 827,
+      "answer_chars": 10337,
+      "tests_passed_of_24": 24,
+      "verified": true,
+      "status": "ok"
+    },
+    {
+      "item_id": "replay_gsm8k_train_0123",
+      "family_id": "replay_gsm8k_train",
+      "baseten_hard_negative": false,
+      "reasoning_chars": 298,
+      "answer_chars": 7,
+      "tests_passed_of_24": null,
+      "verified": true,
+      "status": "replay_ok"
+    },
+    {
+      "item_id": "replay_gsm8k_train_4763",
+      "family_id": "replay_gsm8k_train",
+      "baseten_hard_negative": false,
+      "reasoning_chars": 158,
+      "answer_chars": 8,
+      "tests_passed_of_24": null,
+      "verified": true,
+      "status": "replay_ok"
+    },
+    {
+      "item_id": "train_1058",
+      "family_id": "rfc6749_7636_oauth_pkce",
+      "baseten_hard_negative": false,
+      "reasoning_chars": 823,
+      "answer_chars": 10469,
+      "tests_passed_of_24": 24,
+      "verified": true,
+      "status": "ok"
+    },
+    {
+      "item_id": "train_0123",
+      "family_id": "rfc7519_8725_jwt",
+      "baseten_hard_negative": false,
+      "reasoning_chars": 838,
+      "answer_chars": 10310,
+      "tests_passed_of_24": 24,
+      "verified": true,
+      "status": "ok"
+    },
+    {
+      "item_id": "train_0184",
+      "family_id": "rfc9110_http_semantics",
+      "baseten_hard_negative": true,
+      "reasoning_chars": 997,
+      "answer_chars": 10454,
+      "tests_passed_of_24": 24,
+      "verified": true,
+      "status": "ok"
+    },
+    {
+      "item_id": "train_1078",
+      "family_id": "rfc9457_problem_details",
+      "baseten_hard_negative": false,
+      "reasoning_chars": 843,
+      "answer_chars": 10572,
+      "tests_passed_of_24": 24,
+      "verified": true,
+      "status": "ok"
+    },
+    {
+      "item_id": "train_1454",
+      "family_id": "rfc9457_problem_details",
+      "baseten_hard_negative": false,
+      "reasoning_chars": 849,
+      "answer_chars": 10521,
+      "tests_passed_of_24": 24,
+      "verified": true,
+      "status": "ok"
+    },
+    {
+      "item_id": "replay_gsm8k_train_1531",
+      "family_id": "replay_gsm8k_train",
+      "baseten_hard_negative": false,
+      "reasoning_chars": 283,
+      "answer_chars": 7,
+      "tests_passed_of_24": null,
+      "verified": true,
+      "status": "replay_ok"
+    },
+    {
+      "item_id": "replay_gsm8k_train_2758",
+      "family_id": "replay_gsm8k_train",
+      "baseten_hard_negative": false,
+      "reasoning_chars": 124,
+      "answer_chars": 6,
+      "tests_passed_of_24": null,
+      "verified": true,
+      "status": "replay_ok"
+    },
+    {
+      "item_id": "train_0695",
+      "family_id": "rfc7515_jws",
+      "baseten_hard_negative": false,
+      "reasoning_chars": 828,
+      "answer_chars": 10269,
+      "tests_passed_of_24": 24,
+      "verified": true,
+      "status": "ok"
+    },
+    {
+      "item_id": "train_1297",
+      "family_id": "rfc9111_http_caching",
+      "baseten_hard_negative": false,
+      "reasoning_chars": 825,
+      "answer_chars": 10441,
+      "tests_passed_of_24": 24,
+      "verified": true,
+      "status": "ok"
+    },
+    {
+      "item_id": "train_0652",
+      "family_id": "rfc8446_tls13",
+      "baseten_hard_negative": false,
+      "reasoning_chars": 819,
+      "answer_chars": 10386,
+      "tests_passed_of_24": 24,
+      "verified": true,
+      "status": "ok"
+    },
+    {
+      "item_id": "train_1268",
+      "family_id": "rfc8446_tls13",
+      "baseten_hard_negative": false,
+      "reasoning_chars": 815,
+      "answer_chars": 10347,
+      "tests_passed_of_24": 24,
+      "verified": true,
+      "status": "ok"
+    },
+    {
+      "item_id": "train_0083",
+      "family_id": "rfc7519_8725_jwt",
+      "baseten_hard_negative": false,
+      "reasoning_chars": 834,
+      "answer_chars": 10291,
+      "tests_passed_of_24": 24,
+      "verified": true,
+      "status": "ok"
+    },
+    {
+      "item_id": "train_0011",
+      "family_id": "rfc7519_8725_jwt",
+      "baseten_hard_negative": false,
+      "reasoning_chars": 839,
+      "answer_chars": 10286,
+      "tests_passed_of_24": 24,
+      "verified": true,
+      "status": "ok"
+    },
+    {
+      "item_id": "train_0316",
+      "family_id": "rfc8446_tls13",
+      "baseten_hard_negative": true,
+      "reasoning_chars": 1077,
+      "answer_chars": 10355,
+      "tests_passed_of_24": 24,
+      "verified": true,
+      "status": "ok"
+    },
+    {
+      "item_id": "train_0110",
+      "family_id": "rfc9457_problem_details",
+      "baseten_hard_negative": true,
+      "reasoning_chars": 1101,
+      "answer_chars": 10499,
+      "tests_passed_of_24": 24,
+      "verified": true,
+      "status": "ok"
+    },
+    {
+      "item_id": "train_0026",
+      "family_id": "rfc6749_7636_oauth_pkce",
+      "baseten_hard_negative": true,
+      "reasoning_chars": 998,
+      "answer_chars": 10416,
+      "tests_passed_of_24": 24,
+      "verified": true,
+      "status": "ok"
+    },
+    {
+      "item_id": "replay_gsm8k_train_0450",
+      "family_id": "replay_gsm8k_train",
+      "baseten_hard_negative": false,
+      "reasoning_chars": 215,
+      "answer_chars": 6,
+      "tests_passed_of_24": null,
+      "verified": true,
+      "status": "replay_ok"
+    },
+    {
+      "item_id": "train_1584",
+      "family_id": "rfc9110_http_semantics",
+      "baseten_hard_negative": false,
+      "reasoning_chars": 834,
+      "answer_chars": 10458,
+      "tests_passed_of_24": 24,
+      "verified": true,
+      "status": "ok"
+    },
+    {
+      "item_id": "train_1371",
+      "family_id": "rfc7519_8725_jwt",
+      "baseten_hard_negative": false,
+      "reasoning_chars": 831,
+      "answer_chars": 10321,
+      "tests_passed_of_24": 24,
+      "verified": true,
+      "status": "ok"
+    },
+    {
+      "item_id": "train_1049",
+      "family_id": "rfc9111_http_caching",
+      "baseten_hard_negative": false,
+      "reasoning_chars": 820,
+      "answer_chars": 10420,
+      "tests_passed_of_24": 24,
+      "verified": true,
+      "status": "ok"
+    },
+    {
+      "item_id": "train_0734",
+      "family_id": "rfc9457_problem_details",
+      "baseten_hard_negative": false,
+      "reasoning_chars": 854,
+      "answer_chars": 10544,
+      "tests_passed_of_24": 24,
+      "verified": true,
+      "status": "ok"
+    },
+    {
+      "item_id": "train_0563",
+      "family_id": "rfc7519_8725_jwt",
+      "baseten_hard_negative": false,
+      "reasoning_chars": 834,
+      "answer_chars": 10317,
+      "tests_passed_of_24": 24,
+      "verified": true,
+      "status": "ok"
+    },
+    {
+      "item_id": "train_1201",
+      "family_id": "rfc9111_http_caching",
+      "baseten_hard_negative": false,
+      "reasoning_chars": 836,
+      "answer_chars": 10448,
+      "tests_passed_of_24": 24,
+      "verified": true,
+      "status": "ok"
+    },
+    {
+      "item_id": "train_0260",
+      "family_id": "rfc8446_tls13",
+      "baseten_hard_negative": false,
+      "reasoning_chars": 818,
+      "answer_chars": 10363,
+      "tests_passed_of_24": 24,
+      "verified": true,
+      "status": "ok"
+    },
+    {
+      "item_id": "replay_gsm8k_train_1420",
+      "family_id": "replay_gsm8k_train",
+      "baseten_hard_negative": false,
+      "reasoning_chars": 312,
+      "answer_chars": 7,
+      "tests_passed_of_24": null,
+      "verified": true,
+      "status": "replay_ok"
+    },
+    {
+      "item_id": "replay_gsm8k_train_2139",
+      "family_id": "replay_gsm8k_train",
+      "baseten_hard_negative": false,
+      "reasoning_chars": 230,
+      "answer_chars": 8,
+      "tests_passed_of_24": null,
+      "verified": true,
+      "status": "replay_ok"
+    },
+    {
+      "item_id": "train_1526",
+      "family_id": "rfc9457_problem_details",
+      "baseten_hard_negative": false,
+      "reasoning_chars": 843,
+      "answer_chars": 10558,
+      "tests_passed_of_24": 24,
+      "verified": true,
+      "status": "ok"
+    },
+    {
+      "item_id": "train_0202",
+      "family_id": "rfc6749_7636_oauth_pkce",
+      "baseten_hard_negative": true,
+      "reasoning_chars": 1101,
+      "answer_chars": 10456,
+      "tests_passed_of_24": 24,
+      "verified": true,
+      "status": "ok"
+    },
+    {
+      "item_id": "replay_gsm8k_train_3521",
+      "family_id": "replay_gsm8k_train",
+      "baseten_hard_negative": false,
+      "reasoning_chars": 196,
+      "answer_chars": 8,
+      "tests_passed_of_24": null,
+      "verified": true,
+      "status": "replay_ok"
+    },
+    {
+      "item_id": "train_1022",
+      "family_id": "rfc9457_problem_details",
+      "baseten_hard_negative": false,
+      "reasoning_chars": 844,
+      "answer_chars": 10538,
+      "tests_passed_of_24": 24,
+      "verified": true,
+      "status": "ok"
+    },
+    {
+      "item_id": "replay_gsm8k_train_2654",
+      "family_id": "replay_gsm8k_train",
+      "baseten_hard_negative": false,
+      "reasoning_chars": 171,
+      "answer_chars": 6,
+      "tests_passed_of_24": null,
+      "verified": true,
+      "status": "replay_ok"
+    },
+    {
+      "item_id": "replay_gsm8k_train_1602",
+      "family_id": "replay_gsm8k_train",
+      "baseten_hard_negative": false,
+      "reasoning_chars": 157,
+      "answer_chars": 9,
+      "tests_passed_of_24": null,
+      "verified": true,
+      "status": "replay_ok"
+    },
+    {
+      "item_id": "replay_gsm8k_train_4313",
+      "family_id": "replay_gsm8k_train",
+      "baseten_hard_negative": false,
+      "reasoning_chars": 183,
+      "answer_chars": 6,
+      "tests_passed_of_24": null,
+      "verified": true,
+      "status": "replay_ok"
+    },
+    {
+      "item_id": "train_0510",
+      "family_id": "rfc9457_problem_details",
+      "baseten_hard_negative": false,
+      "reasoning_chars": 838,
+      "answer_chars": 10557,
+      "tests_passed_of_24": 24,
+      "verified": true,
+      "status": "ok"
+    },
+    {
+      "item_id": "train_0093",
+      "family_id": "rfc6265_cookies",
+      "baseten_hard_negative": true,
+      "reasoning_chars": 1111,
+      "answer_chars": 10325,
+      "tests_passed_of_24": 24,
+      "verified": true,
+      "status": "ok"
+    },
+    {
+      "item_id": "train_0002",
+      "family_id": "rfc6749_7636_oauth_pkce",
+      "baseten_hard_negative": false,
+      "reasoning_chars": 834,
+      "answer_chars": 10428,
+      "tests_passed_of_24": 24,
+      "verified": true,
+      "status": "ok"
+    },
+    {
+      "item_id": "train_1398",
+      "family_id": "rfc9457_problem_details",
+      "baseten_hard_negative": false,
+      "reasoning_chars": 839,
+      "answer_chars": 10576,
+      "tests_passed_of_24": 24,
+      "verified": true,
+      "status": "ok"
+    },
+    {
+      "item_id": "train_0109",
+      "family_id": "rfc6265_cookies",
+      "baseten_hard_negative": true,
+      "reasoning_chars": 1084,
+      "answer_chars": 10332,
+      "tests_passed_of_24": 24,
+      "verified": true,
+      "status": "ok"
+    },
+    {
+      "item_id": "train_1101",
+      "family_id": "rfc6265_cookies",
+      "baseten_hard_negative": false,
+      "reasoning_chars": 835,
+      "answer_chars": 10355,
+      "tests_passed_of_24": 24,
+      "verified": true,
+      "status": "ok"
+    },
+    {
+      "item_id": "train_0136",
+      "family_id": "rfc9110_http_semantics",
+      "baseten_hard_negative": true,
+      "reasoning_chars": 995,
+      "answer_chars": 10485,
+      "tests_passed_of_24": 24,
+      "verified": true,
+      "status": "ok"
+    },
+    {
+      "item_id": "train_0517",
+      "family_id": "rfc6265_cookies",
+      "baseten_hard_negative": false,
+      "reasoning_chars": 843,
+      "answer_chars": 10375,
+      "tests_passed_of_24": 24,
+      "verified": true,
+      "status": "ok"
+    },
+    {
+      "item_id": "train_0176",
+      "family_id": "rfc9110_http_semantics",
+      "baseten_hard_negative": true,
+      "reasoning_chars": 1008,
+      "answer_chars": 10487,
+      "tests_passed_of_24": 24,
+      "verified": true,
+      "status": "ok"
+    },
+    {
+      "item_id": "train_0264",
+      "family_id": "rfc9110_http_semantics",
+      "baseten_hard_negative": true,
+      "reasoning_chars": 993,
+      "answer_chars": 10466,
+      "tests_passed_of_24": 24,
+      "verified": true,
+      "status": "ok"
+    },
+    {
+      "item_id": "train_1411",
+      "family_id": "rfc7519_8725_jwt",
+      "baseten_hard_negative": false,
+      "reasoning_chars": 834,
+      "answer_chars": 10352,
+      "tests_passed_of_24": 24,
+      "verified": true,
+      "status": "ok"
+    },
+    {
+      "item_id": "train_0049",
+      "family_id": "rfc9111_http_caching",
+      "baseten_hard_negative": true,
+      "reasoning_chars": 1085,
+      "answer_chars": 10419,
+      "tests_passed_of_24": 24,
+      "verified": true,
+      "status": "ok"
+    },
+    {
+      "item_id": "replay_gsm8k_train_2465",
+      "family_id": "replay_gsm8k_train",
+      "baseten_hard_negative": false,
+      "reasoning_chars": 214,
+      "answer_chars": 7,
+      "tests_passed_of_24": null,
+      "verified": true,
+      "status": "replay_ok"
+    },
+    {
+      "item_id": "train_0151",
+      "family_id": "rfc7515_jws",
+      "baseten_hard_negative": true,
+      "reasoning_chars": 1098,
+      "answer_chars": 10355,
+      "tests_passed_of_24": 24,
+      "verified": true,
+      "status": "ok"
+    },
+    {
+      "item_id": "train_1186",
+      "family_id": "rfc6749_7636_oauth_pkce",
+      "baseten_hard_negative": false,
+      "reasoning_chars": 821,
+      "answer_chars": 10481,
+      "tests_passed_of_24": 24,
+      "verified": true,
+      "status": "ok"
+    },
+    {
+      "item_id": "train_0996",
+      "family_id": "rfc8446_tls13",
+      "baseten_hard_negative": false,
+      "reasoning_chars": 819,
+      "answer_chars": 10388,
+      "tests_passed_of_24": 24,
+      "verified": true,
+      "status": "ok"
+    },
+    {
+      "item_id": "train_1570",
+      "family_id": "rfc6749_7636_oauth_pkce",
+      "baseten_hard_negative": false,
+      "reasoning_chars": 829,
+      "answer_chars": 10528,
+      "tests_passed_of_24": 24,
+      "verified": true,
+      "status": "ok"
+    },
+    {
+      "item_id": "train_0288",
+      "family_id": "rfc9110_http_semantics",
+      "baseten_hard_negative": false,
+      "reasoning_chars": 825,
+      "answer_chars": 10509,
+      "tests_passed_of_24": 24,
+      "verified": true,
+      "status": "ok"
+    },
+    {
+      "item_id": "train_1102",
+      "family_id": "rfc9457_problem_details",
+      "baseten_hard_negative": false,
+      "reasoning_chars": 846,
+      "answer_chars": 10533,
+      "tests_passed_of_24": 24,
+      "verified": true,
+      "status": "ok"
+    },
+    {
+      "item_id": "train_1264",
+      "family_id": "rfc9110_http_semantics",
+      "baseten_hard_negative": false,
+      "reasoning_chars": 844,
+      "answer_chars": 10485,
+      "tests_passed_of_24": 24,
+      "verified": true,
+      "status": "ok"
+    },
+    {
+      "item_id": "train_0604",
+      "family_id": "rfc8446_tls13",
+      "baseten_hard_negative": false,
+      "reasoning_chars": 806,
+      "answer_chars": 10397,
+      "tests_passed_of_24": 24,
+      "verified": true,
+      "status": "ok"
+    },
+    {
+      "item_id": "train_0977",
+      "family_id": "rfc9111_http_caching",
+      "baseten_hard_negative": false,
+      "reasoning_chars": 832,
+      "answer_chars": 10502,
+      "tests_passed_of_24": 24,
+      "verified": true,
+      "status": "ok"
+    },
+    {
+      "item_id": "train_0204",
+      "family_id": "rfc8446_tls13",
+      "baseten_hard_negative": true,
+      "reasoning_chars": 1051,
+      "answer_chars": 10472,
+      "tests_passed_of_24": 24,
+      "verified": true,
+      "status": "ok"
+    },
+    {
+      "item_id": "train_0719",
+      "family_id": "rfc7515_jws",
+      "baseten_hard_negative": false,
+      "reasoning_chars": 825,
+      "answer_chars": 10344,
+      "tests_passed_of_24": 24,
+      "verified": true,
+      "status": "ok"
+    }
+  ]
+}
