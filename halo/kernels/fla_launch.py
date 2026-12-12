@@ -11,6 +11,7 @@ from triton.runtime.autotuner import Autotuner
 
 from halo.env import env_flag
 from halo.kernels.gated_delta_backward import register_torch_gated_backward
+from halo.models.families.qwen3_5_fast import install_qwen35_fast_path
 
 _L2NORM_KERNELS = ("l2norm_fwd_kernel", "l2norm_bwd_kernel")
 _L2NORM_LAUNCH_NB = 1
@@ -109,7 +110,9 @@ def warm_fla_l2norm(model: nn.Module) -> None:
 
 def apply_fla_launch_options() -> None:
     """Idempotent; run before a loaded model's first FLA launch: the Hopper gated chunk backward fla selects where it
-    refuses its Triton kernel, and the constant-NB q/k norm under ``HALO_FLA_L2NORM_FIXED_NB``."""
+    refuses its Triton kernel, the Hopper Qwen3.5 fused training path, and the constant-NB q/k norm under
+    ``HALO_FLA_L2NORM_FIXED_NB``."""
     register_torch_gated_backward()
+    install_qwen35_fast_path()
     if uses_fla_l2norm_fixed_nb():
         patch_fla_l2norm_nb()

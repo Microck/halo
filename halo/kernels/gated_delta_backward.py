@@ -315,12 +315,12 @@ def _chunk_bwd_hopper(
     dq = q.new_empty(batch, length, value_heads, width)
     dk = torch.empty_like(dq)
     dw = w.new_empty(w.shape) if w is not None else None
-    key_tile = 32
+    key_tile = 64
     partial = g.new_empty(width // key_tile, batch, length, value_heads)
     scores = q.new_empty(chunks, value_heads, chunk_size, chunk_size)
     do, v, g = do.contiguous(), v.contiguous(), g.contiguous()
     _gated_score_bwd[(chunks, value_heads)](
-        v, do, g, scores, cu_seqlens, chunk_indices, length, scale, value_heads, width, chunk_size
+        v, do, g, scores, cu_seqlens, chunk_indices, length, scale, value_heads, width, chunk_size, num_warps=4
     )
     _gated_state_bwd[(chunks, value_heads, width // key_tile)](
         q.contiguous(),
@@ -347,6 +347,8 @@ def _chunk_bwd_hopper(
         chunk_size,
         key_tile,
         state_v_first,
+        num_warps=4,
+        num_stages=2,
     )
     if heads != value_heads:
         dq = dq.view(batch, length, heads, value_heads // heads, width).sum(3)
