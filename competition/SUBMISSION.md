@@ -27,7 +27,7 @@ The rest comes from the previous release (f5e4d009): Tekken tables built from th
 
 On 221018b3, whose encoder and reader the measured commit keeps, every token ID and mask matched Hugging Face on 10,661 adversarial rows (59,199 tokens), 261 nullable rows (5,754 tokens) and the 100,000 pinned rows (104,641,092 tokens), once with that commit's library and once with an AddressSanitizer and UndefinedBehaviorSanitizer build, which reported nothing. A seeded set of 56,549 generated rows (229,132,638 tokens, seed 20261211) matched through both builds; all 4,028 tables that held malformed UTF-8 raised the decode error, and the five tables with null rows matched Hugging Face. The measured commit limits the merge workers and helpers to the map worker count and ships library `eb9ac2f6b48d8ec5ec2b26b80d118f36e0f30c5e5a2b051d95f5a03800c1aa00`. With that library, the 100,000 pinned rows gave the same output (content SHA-256 `f6aa78075f564e8613b6ae08cf685a05d70a7bf597e2ace2ef23305636bce804`), 200,000 rows made to put character-class changes at every offset of a 64-byte window (seed 7, 13,894,277 tokens) matched IDs and masks exactly, and a sanitizer build of the table build and of a 31-page two-column decode at 1 and 16 workers matched exactly with no report. Traced on the Mistral Small 4 vocabulary, the table build starts 1, 2, 4 and 8 threads at map worker limits of 1, 2, 4 and 16, with the same table hash.
 
-An audit on 26 generated Parquet layouts (web, code, math, chat, markers, logs, Unicode, long documents, empty and null rows, dictionary, v2 and delta encodings, zstd, uncompressed, multiple row groups, very large pages and large_string) found no mismatched row against stock through the kit's tokenize stage. On the layout of only empty rows, both sides raised the same error. [Differential](https://github.com/Microck/halo/blob/9653d77a75c6ca4d6eb1475a6bc33ea55a7fe3b9/competition/artifacts/differential.txt)
+An audit on 26 generated Parquet layouts (web, code, math, chat, markers, logs, Unicode, long documents, empty and null rows, dictionary, v2 and delta encodings, zstd, uncompressed, multiple row groups, very large pages and large_string) found no mismatched row against stock through the kit's tokenize stage. On the layout of only empty rows, both sides raised the same error. [Differential](https://github.com/Microck/halo/blob/f3c1772497e5fb16cfe8ebd9a18cfad87130b6fa/competition/artifacts/differential.txt)
 
 ## Reproduce
 
@@ -52,7 +52,7 @@ The prebuilt library `halo/data/preprocessed/tekken-cpu-x86_64.so` (92,056 bytes
 sh scripts/build-tekken-cpu.sh
 ```
 
-Sources: [branch](https://github.com/Microck/halo/tree/opt/nemotron-native-tokenization) · [submission.yaml](https://github.com/Microck/halo/blob/e4fb7fe0b02ff00e8b1e2431d1dfaf5f695a2b40/competition/submission.yaml) · [build script](https://github.com/Microck/halo/blob/9653d77a75c6ca4d6eb1475a6bc33ea55a7fe3b9/scripts/build-tekken-cpu.sh)
+Sources: [branch](https://github.com/Microck/halo/tree/opt/nemotron-native-tokenization) · [submission.yaml](https://github.com/Microck/halo/blob/f3c1772497e5fb16cfe8ebd9a18cfad87130b6fa/competition/submission.yaml) · [build script](https://github.com/Microck/halo/blob/9653d77a75c6ca4d6eb1475a6bc33ea55a7fe3b9/scripts/build-tekken-cpu.sh)
 
 ## Builds on
 
