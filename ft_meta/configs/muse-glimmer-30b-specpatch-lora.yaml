@@ -1,0 +1,62 @@
+# Halo 1.3.0 LoRA SFT config for meta-models/Muse-Glimmer-30B on SpecPatch (1x H200).
+# Launch:
+#   PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True \
+#   python scripts/training/sft.py ft_meta/configs/muse-glimmer-30b-specpatch-lora.yaml
+
+model_name_or_path: meta-models/Muse-Glimmer-30B
+model_revision: 1297fd7dfeac4598948a5d15886968435c81c2b7
+use_liger_kernel: false
+
+# Dataset path is overridden via CLI or pointed at HuggingFace dataset repo in final submission
+dataset:
+  - /mnt/halo/ft-meta/data/train_sft_baseten_arm_b.jsonl
+conversation_field: messages
+reasoning_effort_field: reasoning_effort
+
+# Muse Glimmer reasoning-effort template & completion marker (trains both to=self and to=user)
+chat_template: jinja-templates/muse-glimmer/muse-glimmer-reasoning-effort.jinja
+force_chat_template: true
+assistant_message_template: "<|start|>assistant"
+train_on_completions_only: true
+remove_unused_columns: false
+
+# LoRA on language model's 7 linear projections (vision tower + projector stay frozen)
+use_peft: true
+lora_r: 64
+lora_alpha: 128
+lora_dropout: 0.05
+lora_target_modules: '.*language_model\.layers\.\d+\.(self_attn\.(original_attention\.)?(q_proj|k_proj|v_proj|o_proj)|mlp\.(gate_proj|up_proj|down_proj))'
+
+# Training schedule (1,160 rows x 2 epochs / effective batch 16 = 145 steps)
+per_device_train_batch_size: 2
+per_device_eval_batch_size: 2
+gradient_accumulation_steps: 8
+num_train_epochs: 2.0
+learning_rate: 6.0e-05
+lr_scheduler_type: cosine
+warmup_steps: 10
+weight_decay: 0.01
+max_grad_norm: 1.0
+optim: adamw_torch_fused
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: false
+
+max_length: 2560
+packing: false
+
+seed: 42
+data_seed: 42
+
+output_dir: /mnt/halo/ft-meta/checkpoints/specpatch-arm-b
+eval_strategy: "no"
+save_strategy: steps
+save_steps: 72
+save_total_limit: 3
+save_only_model: true
+
+logging_steps: 5
+logging_first_step: true
+report_to: none
+dataloader_num_workers: 4
+enable_efficiency_metrics: true
