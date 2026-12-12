@@ -9,17 +9,20 @@ track: "ft-nemotron"
 partner_tracks:
   - "modal"
   - "nebius"
-title: "LoRA SFT with self-distilled thinking replay lifts Nemotron-3-Nano-4B +44.17pp on unseen incident diagnosis and patching with zero control regression"
+title: "LoRA SFT with self-distilled thinking replay lifts Nemotron-3-Nano-4B +45.62pp combined (+49.69pp cold) on unseen incident diagnosis with zero control regression"
 description: >-
   Post-trained nvidia/NVIDIA-Nemotron-3-Nano-4B-BF16 with 1-GPU Halo LoRA SFT (r=32, alpha=64, 200 steps,
-  9.5 min cold on 1x H200) on IncidentPatch, a deterministic microservice incident-trace root-cause diagnosis
+  9.2 min cold on 1x H200) on IncidentPatch, a deterministic microservice incident-trace root-cause diagnosis
   and minimal config-patch synthesis task verified by an executable traffic/fault simulator. Mixing 880
-  verified IncidentPatch traces with 270 self-distilled base-model <think> replay anchors (GSM8K train and
-  disjoint instruction constraints) raises combined held-out strict pass rate from 27.71% to 62.71% (+35.00pp),
-  including +44.17pp on organizer-fresh unseen fault families (35.83% to 80.00%, 95% CI [+38.12, +50.42]) and
-  +25.83pp on held-out test families (19.58% to 45.42%, 95% CI [+19.37, +32.29]), while preserving GSM8K
-  (95.5% to 95.0%, -0.50pp) and IFEval controls (97.5% to 97.5%, +0.00pp). Removing replay anchors collapses
-  GSM8K by -34.00pp and IFEval by -30.00pp.
+  verified IncidentPatch traces (balanced guardrail-ceiling proofs, explicit numeric bound checks, and
+  generalized cross-service pool/connection coupling across 11 train-only families) with 270 self-distilled
+  base-model <think> replay anchors (GSM8K train and disjoint instruction constraints) raises combined
+  held-out strict pass rate from 27.71% to 73.33% (+45.62pp), including +47.50pp on organizer-fresh unseen
+  fault families (35.62% to 83.12%, 95% CI [+40.21, +54.58]) and +43.75pp on held-out test unseen families
+  (19.79% to 63.54%, 95% CI [+37.08, +50.21]), while preserving GSM8K (95.5% to 95.5%, +0.00pp) and lifting
+  IFEval controls (97.5% to 100.0%, +2.50pp). A cold clean-checkout rehearsal reproduces training in 9.20 min
+  and paired 3-seed eval in 8.90 min, scoring 78.02% combined (+49.69pp: 73.75% test, 82.29% fresh, 96.5%
+  GSM8K, 99.17% IFEval). Removing replay anchors collapses GSM8K by -34.00pp and IFEval by -30.00pp.
 base_commit: "db5cca3f2f529557a50dc9c76d116469dfbbdb32"
 
 # ------------------------------------------------------------------------------------------------------------
@@ -27,11 +30,11 @@ base_commit: "db5cca3f2f529557a50dc9c76d116469dfbbdb32"
 # ------------------------------------------------------------------------------------------------------------
 run:
   command: >-
-    bash -lc 'python3 -c "from huggingface_hub import snapshot_download; snapshot_download(\"Microck/halo-incident-patch-nemotron\", repo_type=\"dataset\", revision=\"8c8e86ed5075bb71f6853d057a1deead5f08da1a\", local_dir=\"/tmp/incident-patch-data\")" && PYTHONPATH="$PWD" python scripts/training/sft.py examples/sft/nemotron_h/nemotron-3-nano-4b-incident-patch-lora.yaml'
+    bash -lc 'python3 -c "from huggingface_hub import snapshot_download; snapshot_download(\"Microck/halo-incident-patch-nemotron\", repo_type=\"dataset\", revision=\"c6634ece11a07e38f0013c65370d1231e7847d67\", local_dir=\"/tmp/incident-patch-data\")" && PYTHONPATH="$PWD" python scripts/training/sft.py examples/sft/nemotron_h/nemotron-3-nano-4b-incident-patch-lora.yaml'
   config: "examples/sft/nemotron_h/nemotron-3-nano-4b-incident-patch-lora.yaml"
   gpus: 1
   hardware: "H200"
-  minutes: 9.5
+  minutes: 9.2
 
 # ------------------------------------------------------------------------------------------------------------
 # 3. What you measured                                                                          (every track)
@@ -40,7 +43,7 @@ result:
   metric: "strict executable pass rate (combined held-out test and organizer-fresh)"
   unit: "%"
   baseline: 27.71
-  value: 62.71
+  value: 73.33
   repeats: 3
   seed: 42
   conditions: >-
@@ -50,23 +53,24 @@ result:
     top_p=0.95, max_tokens=3072, 3 seeds (1, 2, 3) across 160 held-out test items and 160 organizer-fresh items
     (960 paired calls per arm), plus GSM8K (n=200) and deterministic IFEval (n=120) controls.
   points:
-    - {label: "combined held-out strict pass (320 items x 3 seeds)", baseline: 27.71, value: 62.71}
-    - {label: "organizer-fresh unseen families (160 items x 3 seeds, 95% CI [+38.12, +50.42])", baseline: 35.83, value: 80.0}
-    - {label: "held-out test unseen families (160 items x 3 seeds, 95% CI [+19.37, +32.29])", baseline: 19.58, value: 45.42}
-    - {label: "cold rehearsal: organizer-fresh (160 items x 3 seeds, 95% CI [+32.92, +48.75])", baseline: 37.08, value: 77.92}
-    - {label: "cold rehearsal: held-out test (160 items x 3 seeds, 95% CI [+21.25, +34.58])", baseline: 20.0, value: 47.92}
-    - {label: "fresh family: CONCURRENCY_DEADLOCK_CAP (n=120)", baseline: 0.0, value: 72.5}
-    - {label: "fresh family: ESCALATE_EXTERNAL_OUTAGE (n=120)", baseline: 80.83, value: 88.33}
-    - {label: "fresh family: INBOUND_CONN_SATURATION (n=120)", baseline: 27.5, value: 75.83}
-    - {label: "fresh family: KEEPALIVE_THRASH (n=120)", baseline: 35.0, value: 83.33}
-    - {label: "test family: CIRCUIT_BREAKER_HAIRTRIGGER (n=120)", baseline: 21.67, value: 59.17}
-    - {label: "test family: COMPOUND_CASCADE (n=120)", baseline: 0.83, value: 20.83}
-    - {label: "test family: ESCALATE_CAPACITY_CEILING (n=120)", baseline: 35.0, value: 44.17}
-    - {label: "test family: MEMORY_BATCH_OOM (n=120)", baseline: 20.83, value: 57.5}
-    - {label: "control: GSM8K test accuracy (n=200)", baseline: 95.5, value: 95.0}
-    - {label: "control: IFEval deterministic suite (n=120)", baseline: 97.5, value: 97.5}
-    - {label: "cold rehearsal control: GSM8K test accuracy (n=200)", baseline: 95.0, value: 95.0}
-    - {label: "cold rehearsal control: IFEval deterministic suite (n=120)", baseline: 98.33, value: 98.33}
+    - {label: "combined held-out strict pass (320 items x 3 seeds)", baseline: 27.71, value: 73.33}
+    - {label: "organizer-fresh unseen families (160 items x 3 seeds, 95% CI [+40.21, +54.58])", baseline: 35.62, value: 83.12}
+    - {label: "held-out test unseen families (160 items x 3 seeds, 95% CI [+37.08, +50.21])", baseline: 19.79, value: 63.54}
+    - {label: "cold rehearsal: combined held-out (320 items x 3 seeds)", baseline: 28.33, value: 78.02}
+    - {label: "cold rehearsal: organizer-fresh (160 items x 3 seeds, 95% CI [+38.96, +53.33])", baseline: 36.04, value: 82.29}
+    - {label: "cold rehearsal: held-out test (160 items x 3 seeds, 95% CI [+46.88, +58.96])", baseline: 20.62, value: 73.75}
+    - {label: "fresh family: CONCURRENCY_DEADLOCK_CAP (n=120)", baseline: 0.0, value: 85.83}
+    - {label: "fresh family: ESCALATE_EXTERNAL_OUTAGE (n=120)", baseline: 80.83, value: 82.5}
+    - {label: "fresh family: INBOUND_CONN_SATURATION (n=120)", baseline: 25.0, value: 85.83}
+    - {label: "fresh family: KEEPALIVE_THRASH (n=120)", baseline: 36.67, value: 78.33}
+    - {label: "test family: CIRCUIT_BREAKER_HAIRTRIGGER (n=120)", baseline: 17.5, value: 67.5}
+    - {label: "test family: COMPOUND_CASCADE (n=120)", baseline: 0.83, value: 35.83}
+    - {label: "test family: ESCALATE_CAPACITY_CEILING (n=120)", baseline: 33.33, value: 86.67}
+    - {label: "test family: MEMORY_BATCH_OOM (n=120)", baseline: 27.5, value: 64.17}
+    - {label: "control: GSM8K test accuracy (n=200)", baseline: 95.5, value: 95.5}
+    - {label: "control: IFEval deterministic suite (n=120)", baseline: 97.5, value: 100.0}
+    - {label: "cold rehearsal control: GSM8K test accuracy (n=200)", baseline: 94.5, value: 96.5}
+    - {label: "cold rehearsal control: IFEval deterministic suite (n=120)", baseline: 99.17, value: 99.17}
     - {label: "ablation (no replay): held-out test (160 items x 3 seeds)", baseline: 19.58, value: 23.12}
     - {label: "ablation (no replay): organizer-fresh (160 items x 3 seeds)", baseline: 35.83, value: 60.83}
     - {label: "ablation (no replay): GSM8K control (n=200)", baseline: 95.5, value: 61.5}
@@ -89,13 +93,13 @@ finetune:
   checkpoint: "https://huggingface.co/Microck/nemotron-3-nano-4b-incident-patch-lora"
   recipe: "examples/sft/nemotron_h/nemotron-3-nano-4b-incident-patch-lora.yaml"
   command: >-
-    bash -lc 'python3 -c "from huggingface_hub import snapshot_download; snapshot_download(\"Microck/halo-incident-patch-nemotron\", repo_type=\"dataset\", revision=\"8c8e86ed5075bb71f6853d057a1deead5f08da1a\", local_dir=\"/tmp/incident-patch-data\")" && PYTHONPATH="$PWD" python scripts/training/sft.py examples/sft/nemotron_h/nemotron-3-nano-4b-incident-patch-lora.yaml'
+    bash -lc 'python3 -c "from huggingface_hub import snapshot_download; snapshot_download(\"Microck/halo-incident-patch-nemotron\", repo_type=\"dataset\", revision=\"c6634ece11a07e38f0013c65370d1231e7847d67\", local_dir=\"/tmp/incident-patch-data\")" && PYTHONPATH="$PWD" python scripts/training/sft.py examples/sft/nemotron_h/nemotron-3-nano-4b-incident-patch-lora.yaml'
   dataset: "https://huggingface.co/datasets/Microck/halo-incident-patch-nemotron"
   dataset_code: "scripts/incident_patch/build_dataset.py"
   generated_with:
     - "nebius: Qwen/Qwen3-30B-A3B-Instruct-2507"
   eval_command: >-
-    bash -lc 'python3 -c "from huggingface_hub import snapshot_download; snapshot_download(\"Microck/halo-incident-patch-nemotron\", repo_type=\"dataset\", revision=\"8c8e86ed5075bb71f6853d057a1deead5f08da1a\", local_dir=\"/tmp/incident-patch-data\")" && A=$(python3 -c "from huggingface_hub import snapshot_download; print(snapshot_download(\"Microck/nemotron-3-nano-4b-incident-patch-lora\"))") && PYTHONPATH="$PWD" python3 -m scripts.incident_patch.run_eval --base-model nvidia/NVIDIA-Nemotron-3-Nano-4B-BF16 --adapter "$A" --items /tmp/incident-patch-data/eval/test_items.jsonl /tmp/incident-patch-data/eval/fresh_items.jsonl --seeds 1 2 3 --temperature 0.6 --top-p 0.95 --max-tokens 3072 --concurrency 96 --controls --gsm8k-n 200 --ifeval-n 120 --out /tmp/incident-patch-eval'
+    bash -lc 'python3 -c "from huggingface_hub import snapshot_download; snapshot_download(\"Microck/halo-incident-patch-nemotron\", repo_type=\"dataset\", revision=\"c6634ece11a07e38f0013c65370d1231e7847d67\", local_dir=\"/tmp/incident-patch-data\")" && A=$(python3 -c "from huggingface_hub import snapshot_download; print(snapshot_download(\"Microck/nemotron-3-nano-4b-incident-patch-lora\"))") && PYTHONPATH="$PWD" python3 -m scripts.incident_patch.run_eval --base-model nvidia/NVIDIA-Nemotron-3-Nano-4B-BF16 --adapter "$A" --items /tmp/incident-patch-data/eval/test_items.jsonl /tmp/incident-patch-data/eval/fresh_items.jsonl --seeds 1 2 3 --temperature 0.6 --top-p 0.95 --max-tokens 3072 --concurrency 96 --controls --gsm8k-n 200 --ifeval-n 120 --out /tmp/incident-patch-eval'
   eval_data: "https://huggingface.co/datasets/Microck/halo-incident-patch-nemotron"
   post: ""
 
@@ -108,7 +112,7 @@ partner:
     vllm-0.32.0-1.3.0 images for all SFT training runs, paired 3-seed vLLM evaluations, self-distilled base
     replay anchor generation, and cold clean-checkout training and eval rehearsals); Nebius Token Factory
     (Qwen/Qwen3-30B-A3B-Instruct-2507 to generate realistic SRE incident alert narratives on 60% of train,
-    dev, and test items under a strict deterministic non-leakage validator with 702/702 accepted).
+    dev, and test items under a strict deterministic non-leakage validator with 100% acceptance).
   url: ""
   video: ""
 
@@ -133,11 +137,11 @@ notes: >-
   Regex lora_target_modules ".*(q_proj|k_proj|v_proj|o_proj|in_proj|up_proj|down_proj)$" enables LoRA on
   dense nemotron_h MLP, Attention, and Mamba in_proj layers on unmodified Halo 1.3.0 while keeping the 66 MB
   adapter directly loadable in stock PEFT and vLLM --enable-lora. Cold clean-checkout rehearsal completed
-  training in 9.51 min (570.7s) and paired 3-seed evaluation + controls in 9.46 min (567.9s) on 1x H200.
+  training in 9.20 min (551.7s) and paired 3-seed evaluation + controls in 8.90 min (533.8s) on 1x H200,
+  scoring 78.02% combined held-out (+49.69pp over base) with zero control regression.
 limitations: >-
-  Two held-out test families still leave headroom: COMPOUND_CASCADE (20.83% primary, 28.33% cold) and
-  ESCALATE_CAPACITY_CEILING (44.17% primary, 42.50% cold) occasionally emit single-key boilerplate or miss
-  hard pool_size guardrail ceilings at step 200. Trained on synthetic deterministic microservice topologies
-  rather than live production clusters.
+  COMPOUND_CASCADE (35.83% primary, 59.17% cold rehearsal) remains the hardest unseen 2-key family on
+  multi-path graphs due to residual arithmetic slips under temperature=0.6 sampling. IncidentPatch verifies
+  against a deterministic microservice fault simulator rather than live production telemetry clusters.
 extra:
   model: "nvidia/NVIDIA-Nemotron-3-Nano-4B-BF16"
