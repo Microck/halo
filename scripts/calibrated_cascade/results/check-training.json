@@ -1,0 +1,35 @@
+{
+  "source_commit": "1e041c854d949087f77854a46ea4c1afac32f74f",
+  "recipe": "examples/sft/ministral3/ministral3-8b-calibrated-cascade-check-lora.yaml",
+  "gpu": "NVIDIA H200",
+  "image": "public.ecr.aws/whitecircle/halo@sha256:aaeab65bf047504335f83964f88e41575e0d7d4b7e3562392b68f297701425c5",
+  "seed": 1,
+  "epochs": 1,
+  "updates": 188,
+  "adapter_sha256": "c4b3bca0dcf89ac9b2cfa96e45f9d78bd0501e379f30c1224fe64110d575f75f",
+  "rows_sha256": "3dd53c9888436892b31fbfb2d7652a7473727942d214d431795db8912dce5216",
+  "selection": "Read Modal responses first, then HF Jobs. Keep qa, shift, check_a and check_b. Apply check.rows with seed 1 and take the first 3000 rows. The reconstructed JSONL matched train/train_check.jsonl byte for byte.",
+  "sources": [
+    {
+      "provider": "Modal",
+      "returned": 11840,
+      "selected": 2209,
+      "responses_sha256": "f7a5d0720b6316027aa46ab204623006c8746d4a8dc6715d12f18cdbbedd75b7"
+    },
+    {
+      "provider": "HF Jobs",
+      "returned": 3200,
+      "selected": 791,
+      "responses_sha256": "885469736b0405eefd2a5d3fbe940bc77651575aa792c86668fe651507344f55"
+    }
+  ],
+  "timing_source": "Wall seconds per process from the check training job. The trainer reported its own runtime separately.",
+  "step_seconds": {
+    "stage1_download": 3,
+    "merge": 91,
+    "train": 516,
+    "dev_score": 216
+  },
+  "trainer_runtime_seconds": 488.3,
+  "job_seconds": 834
+}
