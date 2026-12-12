@@ -57,7 +57,7 @@ run:
   command: "python scripts/benchmarks/reference/compare.py measure gemma4-26b-a4b-tokenization-cpu16"       # ONE command that reproduces your result
   config: "scripts/benchmarks/reference/configs/preparation-fineweb-edu.yaml"        # path of the configuration it uses, if any
   gpus: 1           # GPUs it needs, 1 to 8, on one node
-  hardware: "H100"      # GPU type you measured on: H100 | H200 | B200 | B300 | RTX 6000 PRO. You are ranked per type.
+  hardware: ""      # GPU type you measured on: H100 | H200 | B200 | B300 | RTX 6000 PRO. You are ranked per type.
   minutes: 1.03     # how long the command takes on that hardware
 
 # ------------------------------------------------------------------------------------------------------------

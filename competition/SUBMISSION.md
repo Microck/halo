@@ -54,6 +54,8 @@ The shared Parquet and Arrow code comes from the team's Mistral Small 4 implemen
 
 Modal ran the Hugging Face differential, the sanitizer runs, the generated-row checks, the generated-layout audit, the test suites and the CPU-only screen in the public Hopper 1.3.0 image. Both comparison pairs ran in one Modal H100 container with 16 pinned CPUs in the same image, and the four-launch cold rehearsal ran in a second one. nvidia-smi in each reported one NVIDIA H100 80GB HBM3, and lscpu reported 16 CPUs, one thread per core and the model name as unknown. The CPU16 kit records gpu_name as null.
 
+The row runs on CPUs only, so `run.hardware` is empty. Every comparison ran on 16 pinned CPUs (CPUs 0 to 15, one thread per core) of a Modal H100 container, with the row's 16 map workers. lscpu there reported the CPU model name as unknown.
+
 ## Acknowledgment
 
 <!-- Filled once per participant, after reading the Competition Terms and the README of this branch. -->
