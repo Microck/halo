@@ -14,7 +14,7 @@ Halo trained an attention LoRA adapter to write a short policy-resolution note b
 
 ## Reproduction
 
-The [training recipe](api-worlds/resolve-sft.yaml) used seed 13. The [H200 job](artifacts/resolve-training.json) took 21.25 minutes, including 555 seconds of training. Run `finetune.command` inside `public.ecr.aws/whitecircle/halo:hopper-1.3.0` from this checkout. For the [held-out protocol](artifacts/heldout-protocol.json), `finetune.eval_command` scores both arms once with greedy decoding on three fixed panels generated with seeds 9801, 9802 and 9803. The [original protocol](artifacts/resolve-protocol.json) covers the trained rules.
+The [training recipe](api-worlds/resolve-sft.yaml) used seed 13. The [H200 job](artifacts/resolve-training.json) took 21.25 minutes, including 555 seconds of training. Run `finetune.command` inside `public.ecr.aws/whitecircle/halo:hopper-1.3.0` from this checkout. For the [held-out protocol](artifacts/heldout-protocol.json), `finetune.eval_command` scores both arms once with greedy decoding on three panels generated with seeds 9801, 9802 and 9803. The [original protocol](artifacts/resolve-protocol.json) covers the trained rules.
 
 ### Optional short check
 
