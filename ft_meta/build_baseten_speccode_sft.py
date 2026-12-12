@@ -112,7 +112,8 @@ def main() -> None:
     ap.add_argument("--out-dir", required=True)
     ap.add_argument("--screen-n", type=int, default=900)
     ap.add_argument("--spec-n", type=int, default=800)
-    ap.add_argument("--replay-n", type=int, default=160)
+    ap.add_argument("--replay-n", type=int, default=320)
+    ap.add_argument("--replay-jsonl", default="")
     ap.add_argument("--models", default="deepseek-ai/DeepSeek-V4.1-Flash,openai/gpt-oss-120b")
     ap.add_argument("--workers", type=int, default=12)
     ap.add_argument("--seed", type=int, default=20261212)
@@ -124,7 +125,8 @@ def main() -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
 
     train_items = [json.loads(l) for l in (data_dir / "train_pool.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
-    replay_rows = [json.loads(l) for l in (data_dir / "replay_gsm8k_train.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
+    replay_src = Path(args.replay_jsonl) if args.replay_jsonl else (data_dir / "replay_gsm8k_train.jsonl")
+    replay_rows = [json.loads(l) for l in replay_src.read_text(encoding="utf-8").splitlines() if l.strip()]
     item_map = {it["item_id"]: it for it in train_items}
 
     api_key = load_env_key(args.env_file, "BASETEN_API_KEY")

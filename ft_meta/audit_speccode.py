@@ -61,7 +61,10 @@ def run_speccode_audit(
             baseten_guarded += 1
 
         if fam.startswith("replay_"):
-            ok = bool(reasoning.strip()) and "####" in content
+            if "mmlu" in fam:
+                ok = bool(reasoning.strip()) and bool(content.strip())
+            else:
+                ok = bool(reasoning.strip()) and "####" in content
             status = "replay_ok" if ok else "replay_malformed"
             leaked = False
             tests_passed = None
