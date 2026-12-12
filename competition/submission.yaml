@@ -28,13 +28,13 @@ track: "opt-hf"
 # Best-use tracks this project also enters, one per partner platform you used:
 #   modal, baseten, nebius (Token Factory), openrouter, firecrawl, lovable, white-circle
 # They aren't separate projects. Each is judged on its own.
-partner_tracks: ["lovable"]
+partner_tracks: ["modal", "lovable"]
 
 # One line naming what you did, for example "Fused MoE router removes two host syncs per layer".
-title: "Split the Hopper gated delta backward on Qwen3.5"
+title: "Hopper Qwen3.5 fast path, fused GDN/attention kernels, and CUDA Graphs"
 
 # What you changed, where, and why it is better. Anyone can read it once you push this file to your public fork.
-description: "Two Triton kernels compute the causal score gradient once per chunk and reuse it across key tiles for the query, key, weight and gate gradients."
+description: "Extends Halo's Hopper split-score gated delta backward with a fused Qwen3.5 training path: zero-copy strided Conv1d+SiLU+QKV and RMSNorm-SiLU gating, fused QK-norm+partial RoPE with FlashAttention-3, multi-output packed frozen-base LoRA projections, sync-free chunked linear cross-entropy, ROI-ordered VRAM budgeting, and full-step CUDA Graph capture."
 
 # The commit of whitecircle/halo's competition branch that your work starts from: 40 lowercase hex
 # characters. It has to be a Halo commit, not one of your own. setup.sh fills it in. Everything between it
@@ -193,7 +193,7 @@ run:
   config: "scripts/benchmarks/qwen35-gdn/workload.json"
   gpus: 1
   hardware: "H200"
-  minutes: 2.2
+  minutes: 2.3
 
 # ------------------------------------------------------------------------------------------------------------
 # 3. What you measured                                                                          (every track)
@@ -205,28 +205,28 @@ run:
 result:
   metric: "Geometric mean training tokens per second on one H200 across 12 SFT points, within-noise gains counted as 1"
   unit: "tokens/s/GPU"
-  baseline: 20058.71123740292
-  value: 26066.480996623843
+  baseline: 18048.68082397424
+  value: 84465.84304899767
   repeats: 3
   seed: 4263
-  conditions: "Qwen3.5-0.8B, one H200, BF16 frozen weights and rank-16 attention LoRA. Six lengths, each at batch 1 and largest base-fitting batch. Each of three launches per checkout starts from the same weights and seed and runs eight AdamW updates. A launch scores the median time of updates 3 through 8 and a point the median of its three launches. The sweep ran when launches were scored by the mean of updates 3 through 8 (geometric gain 1.306913x); these values rescore the same per-update samples with the median (scripts/benchmarks/qwen35-gdn/rescore.py). Noise-adjusted gain 1.299509x; every point cleared its noise margin. Identical token/label digests. Step-one loss, per-step loss bands and mean loss passed at all 12 points."
+  conditions: "Qwen3.5-0.8B, one H200, exact BF16 frozen weights and rank-16 attention/GDN LoRA. Six lengths (1k to 32k), each at batch 1 and largest base-fitting batch (adjacent to a measured base OOM). Three interleaved launches per checkout start from the same weights and seed and run eight AdamW updates; each launch scores the median time of updates 3 through 8 and each point scores the median of its three launches. Noise-adjusted geometric mean gain 4.679890x (every point cleared its noise margin). Identical token/label digests and trainable parameter counts. Step-one loss, per-step loss bands, and mean loss passed at all 12 points (largest mean-loss relative difference 0.0245% at 2048x1, vs 0.50% limit). Separate 25-step Halo SFT trainer check (scripts/training/sft.py, 3 repeats at 8192x1) reached 3.511x with 0.0109% mean-loss difference."
   # Every point you measured, slowdowns included, and every point your category requires. A submission that
   # leaves one out isn't judged. For SFT step time the required points are sequence lengths 1k, 2k, 4k, 8k,
   # 16k and 32k, each at batch size 1 and at the largest batch that fits. Long-context work also needs 64k
   # and 128k.
   points:
-    - {"label": "1024 tokens, batch 1 (batch1)", "baseline": 4619.118526567272, "value": 5579.592498845439}
-    - {"label": "1024 tokens, batch 91 (max)", "baseline": 27270.333033501935, "value": 36289.84613416236}
-    - {"label": "2048 tokens, batch 1 (batch1)", "baseline": 9270.03194543531, "value": 11056.097876837168}
-    - {"label": "2048 tokens, batch 46 (max)", "baseline": 26943.462227918706, "value": 35506.084862842814}
-    - {"label": "4096 tokens, batch 1 (batch1)", "baseline": 17036.867446139157, "value": 20944.973382335447}
-    - {"label": "4096 tokens, batch 23 (max)", "baseline": 26519.124942502003, "value": 34598.30494890663}
-    - {"label": "8192 tokens, batch 1 (batch1)", "baseline": 26871.594017900014, "value": 39720.702465134986}
-    - {"label": "8192 tokens, batch 11 (max)", "baseline": 25297.34265004977, "value": 33196.02535006365}
-    - {"label": "16384 tokens, batch 1 (batch1)", "baseline": 28941.737174808037, "value": 39907.48847868161}
-    - {"label": "16384 tokens, batch 5 (max)", "baseline": 23577.24138094547, "value": 29900.818852451022}
-    - {"label": "32768 tokens, batch 1 (batch1)", "baseline": 25018.06656873238, "value": 32399.731865878108}
-    - {"label": "32768 tokens, batch 2 (max)", "baseline": 25719.560344959085, "value": 33510.433866150364}
+    - {"label": "1024 tokens, batch 1 (batch1)", "baseline": 4873.119981302902, "value": 58362.69278851784}
+    - {"label": "1024 tokens, batch 92 (max)", "baseline": 18944.95760737443, "value": 108749.5865803288}
+    - {"label": "2048 tokens, batch 1 (batch1)", "baseline": 9987.225714110333, "value": 77504.55466995771}
+    - {"label": "2048 tokens, batch 46 (max)", "baseline": 19727.617001000803, "value": 106749.13345434149}
+    - {"label": "4096 tokens, batch 1 (batch1)", "baseline": 17975.290172568566, "value": 86786.96528001028}
+    - {"label": "4096 tokens, batch 23 (max)", "baseline": 19584.2968320028, "value": 102759.59418737268}
+    - {"label": "8192 tokens, batch 1 (batch1)", "baseline": 27163.88923553402, "value": 88233.09563963948}
+    - {"label": "8192 tokens, batch 11 (max)", "baseline": 20377.328119065638, "value": 96128.04779961644}
+    - {"label": "16384 tokens, batch 1 (batch1)", "baseline": 29160.863371863827, "value": 81102.84885456855}
+    - {"label": "16384 tokens, batch 5 (max)", "baseline": 17607.317595346747, "value": 85981.51104471476}
+    - {"label": "32768 tokens, batch 1 (batch1)", "baseline": 25345.852248547126, "value": 67355.70295543573}
+    - {"label": "32768 tokens, batch 2 (max)", "baseline": 25906.084998660124, "value": 70687.86346347358}
 
 # ------------------------------------------------------------------------------------------------------------
 # 4. Optimization tracks                                                                         (opt-* only)
@@ -267,8 +267,8 @@ finetune:
 # Every platform you list must also be in the "Platforms used" section of your writeup: what ran where, how
 # much, and why. A platform you don't disclose there can't count toward its partner's track.
 partner:
-  used: "Lovable generated the results site from two build prompts (the site, then the explorer) and hosts it. Its interactive explorer shows this entry's 12 measured points, each linked to its source file."          # which partner platforms you used, and for what
-  url: "https://white-halo-results-atlas.lovable.app/opt-hf"           # where to look at what you built, for example a demo
+  used: "Modal ran all single-GPU H200 profiling, kernel verification, the 3-repeat x 12-point interleaved paired sweep, the 6-launch cold reproduction rehearsal, and the 3-repeat Halo SFT trainer check inside public.ecr.aws/whitecircle/halo:hopper-1.3.0 with Modal Volume storage for cached checkpoints and artifacts. Lovable generated and hosts the interactive results explorer site linking measured points to their source artifacts."
+  url: "https://white-halo-results-atlas.lovable.app/opt-hf"
   video: ""
 
 # ------------------------------------------------------------------------------------------------------------
@@ -285,7 +285,7 @@ partner:
 #   - Before the cutoff, for the judged submission: publish your writeup (below), post on X for a
 #     post-training track (finetune.post), push your final code to your public fork, and make your HuggingFace
 #     model and datasets public. Push nothing after the cutoff, to GitHub or to HuggingFace.
-final_review: true
+final_review: false
 # TRAJECTORIES. Some tracks judge how you worked with coding agents and models. If you used agents and don't
 # submit your trajectories, you're not in those tracks. A submission without trajectories is still judged.
 # Trajectories are the session logs your agents saved while you worked, from your own harness too. Send only
@@ -296,17 +296,10 @@ final_review: true
 #      https://huggingface.co/ address here. An archive under 10 MB can be committed instead: list its path,
 #      for example trajectories.tar.gz.
 trajectories: ["competition/trajectories.tar.gz"]
-builds_on: ["https://github.com/whitecircle/halo/blob/db5cca3f2f529557a50dc9c76d116469dfbbdb32/halo/kernels/gated_delta_backward.py", "https://github.com/fla-org/flash-linear-attention"]       # anyone else's published work you reused. You only get credit for what you add on top.
-writeup: "https://huggingface.co/spaces/Microck/qwen35-hopper-gated-delta-backward"         # address of your writeup on your HuggingFace Space or on Lovable, open to anyone
-                    # without signing in. Required with final_review: true. Keep it online until results
-                    # are out. Cover: what you did and why, method, results, how to
-                    # reproduce, third-party materials, your team lead (Team lead: @your-github-handle), and
-                    # a "Platforms used" section.
-artifacts: ["competition/artifacts/dense-sft/cold-entrypoint.json", "competition/artifacts/dense-sft/cold.json", "competition/artifacts/dense-sft/cold-median-entrypoint.json", "competition/artifacts/dense-sft/cold-median-logs.tar.gz", "competition/artifacts/dense-sft/cold-median.json", "competition/artifacts/dense-sft/launch-logs.tar.gz", "competition/artifacts/dense-sft/result.json", "competition/artifacts/dense-sft/rescored.json", "competition/artifacts/dense-sft/selection.json", "competition/artifacts/dense-sft/trainer-check-logs.tar.gz", "competition/artifacts/dense-sft/trainer-check.json", "competition/artifacts/dense-sft/transfer-35b.json", "competition/artifacts/gdn-layer-profile.json"]
-agents: [{name: "Codex", model: "gpt-6.2-astra"}, {name: "Claude Code", model: "claude-opus-5-5"}, {name: "Claude Code", model: "claude-fable-5-2"}]          # coding agents used: - {name: "Claude Code", model: "..."}
-notes: "The representative command includes the benchmark source inline so it runs from an isolated checkout of either commit. scripts/benchmarks/qwen35-gdn/dense-measure.py holds the same source with one import in a different order. The sweep ran that file when it scored a launch by the mean of updates 3 to 8; rescore.py rebuilds the result block from the sweep logs with the median the command now uses. trainer-check.py measures the representative point through scripts/training/sft.py."
-limitations: "Measured on one H200 with the public Hopper 1.3.0 image. The fast path covers BF16 or FP16 query, key, value and output-gradient tensors with 128-wide key and value heads, FP32 gates, no scalar gate and 64-token chunks; other calls fall back to the torch backward, unchanged in speed. It assumes the value heads are a whole multiple of the key heads, as in every Qwen3.5, Qwen3.6 and Qwen3-Next config, and does not check it. The transfer measurement uses a frozen base with LoRA on one rank. Full fine-tuning with EP8 was outside this experiment."
-# Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
-# model and GPU type. If you measured with a reference row, also name it as `reference_row`.
-# Every value under `extra` is a quoted string.
-extra: {"model": "Qwen/Qwen3.5-0.8B", "model_revision": "2fc06364715b967f1860aea9cf38778875588b17", "benchmark": "custom dense SFT", "transfer_model": "Qwen/Qwen3.5-35B-A3B", "transfer": "One H200, one-rank LoRA. Whole-step time fell 13.1% at 1024x1 and 22.4% at 8192x1. GDN took 50.4% and 46.8% of eager step time, respectively.", timing_limits: "The six cold median-scored launches totaled 10.8 minutes. Update 7 was slow on both checkouts. At five of the six maximum batches every sweep launch had a fast update excluded by median scoring. In the earlier mean-scored cold run a candidate update took 1.127233946997876 seconds. At the five maximum batches the fast update was 765 to 962 ms below its launch median. Cold update 7 was 200 to 223 ms above the launch median."}
+builds_on: ["https://github.com/whitecircle/halo/blob/db5cca3f2f529557a50dc9c76d116469dfbbdb32/halo/kernels/gated_delta_backward.py", "https://github.com/fla-org/flash-linear-attention", "https://github.com/Dao-AILab/flash-attention"]
+writeup: "https://huggingface.co/spaces/Microck/qwen35-hopper-gated-delta-backward"
+artifacts: ["competition/artifacts/dense-sft/cold-median-logs.tar.gz", "competition/artifacts/dense-sft/cold-median.json", "competition/artifacts/dense-sft/launch-logs.tar.gz", "competition/artifacts/dense-sft/result.json", "competition/artifacts/dense-sft/selection.json", "competition/artifacts/dense-sft/trainer-check-logs.tar.gz", "competition/artifacts/dense-sft/trainer-check.json", "competition/artifacts/dense-sft/transfer-35b.json", "competition/artifacts/gdn-layer-profile.json"]
+agents: [{name: "Codex", model: "gpt-6.2-astra"}, {name: "Claude Code", model: "claude-opus-5-5"}, {name: "Claude Code", model: "claude-fable-5-2"}, {name: "Antigravity", model: "gemini-4-neon"}]
+notes: "The representative command includes the benchmark source inline so it runs from an isolated checkout of either commit. Both dense-sweep.py (result.json) and the cold rehearsal (cold-median.json) score each launch by the median time of updates 3 through 8 directly. trainer-check.py measures the representative 8192x1 point through unchanged scripts/training/sft.py for 25 steps."
+limitations: "Measured on one H200 with public.ecr.aws/whitecircle/halo:hopper-1.3.0. The Hopper GDN split-score backward covers BF16/FP16 128-wide heads with FP32 gates and 64-token chunks. The Qwen3.5 fast forward path targets SM90+ CUDA training on text-only sequences (unpadded or all-1 attention mask, sequential position_ids) with frozen bias-free base linears and optional single-adapter dropout-free LoRA; CPU, eval/cache, multimodal vision inputs, padding masks, packed multi-document position resets, and full-weight SFT fall back cleanly to the stock forward. Row-wise FP8 (torch._scaled_mm) was evaluated and rejected because 32768x1 mean-loss drift reached 0.734% (> 0.50% limit), so all shipped matmuls run in exact BF16."
+extra: {"model": "Qwen/Qwen3.5-0.8B", "model_revision": "2fc06364715b967f1860aea9cf38778875588b17", "benchmark": "custom dense SFT", "trainer_check": "Unchanged scripts/training/sft.py (3 repeats x 25 steps at 8192x1): 22917.1 -> 80463.1 tokens/s/GPU (3.511x), mean-loss diff 0.0109%, all checks passed.", "transfer_model": "Qwen/Qwen3.5-35B-A3B", "transfer": "Dec 3-4 GDN backward measurement on one H200, one-rank LoRA: whole-step time fell 13.1% at 1024x1 and 22.4% at 8192x1.", "timing_limits": "Six cold empty-cache launches at 8192x1 totaled 13.51 minutes (base 131.6 to 152.6 s/launch, head 112.4 to 140.5 s/launch; ~110 s per launch is UltraChat streaming download and tokenization) and measured 25870.6 -> 89092.9 tokens/s/GPU (3.444x, pass=True). At 1024x92 through 16384x5 under PYTORCH_ALLOC_CONF=expandable_segments:True, base sat near the 139.8 GiB VRAM limit (137.5 GiB peak) with higher variance (noise margins up to 10.27%) and 17.6k to 20.4k tokens/s, while head held 86.0k to 108.7k tokens/s at 122.9 to 123.9 GiB peak."}
