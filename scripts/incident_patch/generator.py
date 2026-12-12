@@ -463,9 +463,10 @@ def _inject_fault(
         patch_q = backlog + 100
         patches = [{"service": worker, "key": "queue_limit", "value": patch_q}]
         expl = (
-            f"{worker} receives {rps} rps and drains {actual_drain} rps (threads={threads}, batch={batch}), "
-            f"building backlog ({rps}-{actual_drain})*{burst_s}s = {backlog} > queue_limit={broken_qlim}. "
-            f"Raise {worker}.queue_limit to {patch_q} (or increase worker throughput within memory limit)."
+            f"{worker} receives {rps} rps and drains {threads}*{batch}*1000//100 = {actual_drain} rps "
+            f"(threads={threads}, batch={batch}), building backlog ({rps}-{actual_drain})*{burst_s}s = {backlog} > "
+            f"queue_limit={broken_qlim}. Guardrail queue_limit max={guardrails[worker]['queue_limit']['max']} >= {backlog}, "
+            f"so raising {worker}.queue_limit to {patch_q} resolves the overflow cleanly with zero OOM risk."
         )
         return patches, "PATCH", None, expl
 
@@ -705,39 +706,88 @@ def build_reference_reasoning(
     gt: dict[str, Any],
     expl: str,
 ) -> str:
-    """Build a concise, exact step-by-step <think> trace matching Nemotron native format."""
+    """Build an exact topological, step-by-step <think> derivation matching Nemotron native format."""
+    from scripts.incident_patch.simulator import _cache_miss_pct, _topological_order
+
     root_ev = next(e for e in sim.events if e["event_id"] == gt["root_event_id"])
     err_events = [e for e in sim.events if e["level"] == "ERROR"]
     non_err_events = [e for e in sim.events if e["level"] != "ERROR"]
 
-    err_list_str = ", ".join(f"{e['event_id']}:{e['service']}({e['code']}, parent={e['parent_event_id'] or 'none'})" for e in err_events)
+    # Step 1: Enumerate every ERROR event and verify affected_services set
+    err_lines = [
+        f"  - {e['event_id']}: svc={e['service']}, code={e['code']}, parent={e['parent_event_id'] or 'none'}"
+        for e in err_events
+    ]
     warn_svcs = sorted({e["service"] for e in non_err_events if e["service"] not in set(gt["affected_services"])})
-    warn_note = f" Non-ERROR services ({warn_svcs}) only logged WARN/INFO and remain HEALTHY." if warn_svcs else ""
 
-    # Top-down RPS summary across all services so the model always computes exact load propagation
-    rps_all = ", ".join(f"{s}={sim.service_rps[s]}" for s in sorted(spec["services"].keys()))
+    # Step 2: True topological edge-by-edge RPS derivation (never alphabetical!)
+    topo = _topological_order(sorted(spec["services"].keys()), spec["edges"])
+    rps_steps: list[str] = []
+    for svc, rps in sorted(spec["workload"]["ingress_rps"].items()):
+        rps_steps.append(f"  - Ingress {svc} = {rps} rps")
+    edges_by_callee: dict[str, list[dict[str, Any]]] = {s: [] for s in topo}
+    for e in spec["edges"]:
+        edges_by_callee[e["callee"]].append(e)
+    for v in topo:
+        if not edges_by_callee[v]:
+            continue
+        terms = []
+        for e in edges_by_callee[v]:
+            u = e["caller"]
+            u_rps = sim.service_rps[u]
+            fan = int(e.get("fanout", 1))
+            if e.get("cache_bypass"):
+                mp = _cache_miss_pct(spec["configs"][u], spec["services"][u])
+                base_e = (u_rps * fan * mp + 99) // 100
+                term = f"{u}({u_rps})*fan{fan}*miss{mp}%={base_e}"
+            else:
+                base_e = u_rps * fan
+                term = f"{u}({u_rps})*{fan}={base_e}" if fan != 1 else f"{u}({u_rps})"
+            if e.get("uses_retries") and e.get("transient_jitter_pct", 0) > 0:
+                ret = int(spec["configs"][u].get("max_retries", 0))
+                jit = int(e["transient_jitter_pct"])
+                extra = (base_e * ret * jit) // 25
+                term += f" + retry({base_e}*{ret}*{jit}//25={extra})={base_e + extra}"
+            terms.append(term)
+        rps_steps.append(f"  - {v} = {' + '.join(terms)} = {sim.service_rps[v]} rps")
 
+    # Step 3 & 4: Explicit config ownership, physics check, and guardrail verification
     lines = [
-        f"1. Scan all ERROR events: {err_list_str}.",
-        f"2. Root cause & affected set: Sole local ERROR with parent=none is {root_ev['event_id']} on {root_ev['service']} ({root_ev['code']}). "
-        f"Unique services with level=ERROR sorted alphabetically: {gt['affected_services']}.{warn_note}",
-        f"3. Top-down RPS ({rps_all}) & physics check: {expl}",
+        "Step 1 - Scan chronological trace for level=ERROR events:",
+        *err_lines,
+        f"Root cause: sole local ERROR with parent=none is {root_ev['event_id']} on {root_ev['service']} ({root_ev['code']}).",
+        f"Affected services (unique level=ERROR services, sorted): {gt['affected_services']}."
+        + (f" Non-ERROR services ({warn_svcs}) only logged WARN/INFO -> HEALTHY." if warn_svcs else ""),
+        "",
+        "Step 2 - Compute top-down RPS in topological order:",
+        *rps_steps,
+        "",
+        f"Step 3 - Check root-cause physics & guardrails on {gt['root_service']}:",
+        f"  {expl}",
     ]
     if gt["action"] == "PATCH":
         p_checks = []
         for p in gt["reference_patches"]:
+            cur_v = spec["configs"][p["service"]][p["key"]]
             gr = spec.get("guardrails", {}).get(p["service"], {}).get(p["key"], {})
             p_checks.append(
-                f"{p['service']}.{p['key']}={p['value']} in [{gr.get('min', '-inf')},{gr.get('max', 'inf')}]"
+                f"  - {p['service']}.{p['key']}: {cur_v} -> {p['value']} (key exists on {p['service']}, guardrail [{gr.get('min', '-inf')}, {gr.get('max', 'inf')}] OK)"
             )
-        lines.append(
-            f"4. Guardrail & minimality check ({gt['min_patches']} key(s)): {'; '.join(p_checks)}. "
-            f"Verify no secondary limit (memory, max_connections, queue_limit, timeout_ms) breaks -> action=PATCH."
+        lines.extend(
+            [
+                "",
+                f"Step 4 - Verify minimal patch ({gt['min_patches']} key(s)) & side effects (OOM/connections/timeouts):",
+                *p_checks,
+                "All guardrails and secondary constraints hold -> action=PATCH.",
+            ]
         )
     else:
-        lines.append(
-            f"4. Guardrail/feasibility proof: Even at guardrail limits, no config restores health -> "
-            f"action=ESCALATE, escalation_reason={gt['escalation_reason']}, patches=[]."
+        lines.extend(
+            [
+                "",
+                "Step 4 - Feasibility proof:",
+                f"  Even at hard guardrail boundaries, no legal config change restores full health -> action=ESCALATE, escalation_reason={gt['escalation_reason']}, patches=[].",
+            ]
         )
     return "\n".join(lines)
 
