@@ -8,9 +8,9 @@
 model_name_or_path: nvidia/NVIDIA-Nemotron-3-Nano-4B-BF16
 trust_remote_code: false
 
-# --- Dataset (overridden via --dataset or relative to downloaded fixture dir) ---
+# --- Dataset (staged to /tmp/incident-patch-data by run.command from Microck/halo-incident-patch-nemotron) ---
 dataset:
-  - train/sft_full.jsonl
+  - /tmp/incident-patch-data/train/sft_full.jsonl
 conversation_field: messages
 
 # --- LoRA (Attention + Mamba in_proj + Dense MLP; omits Mamba out_proj for stock PEFT & vLLM --enable-lora compatibility) ---
@@ -28,20 +28,21 @@ max_length: 8192
 per_device_train_batch_size: 1
 per_device_eval_batch_size: 1
 gradient_accumulation_steps: 2
-max_steps: 220
+max_steps: 200
 seed: 42
 
 # --- Optimizer & LR schedule ---
-learning_rate: 9.0e-05
+learning_rate: 1.0e-04
 lr_scheduler_type: cosine
 warmup_steps: 15
 weight_decay: 0.01
 
 # --- Checkpointing ---
 save_strategy: steps
-save_steps: 110
+save_steps: 100
 save_total_limit: 3
 save_only_model: true
+overwrite_output_dir: true
 output_dir: /tmp/incident-patch-checkpoints
 
 # --- Logging ---

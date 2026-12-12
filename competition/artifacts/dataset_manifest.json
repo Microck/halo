@@ -1,0 +1,139 @@
+{
+  "counts": {
+    "train_task": 880,
+    "replay_anchors": 270,
+    "sft_full": 1150,
+    "dev": 128,
+    "test": 160,
+    "fresh": 160
+  },
+  "seeds": {
+    "train": 1001,
+    "dev": 2002,
+    "test": 3003,
+    "fresh": 9901
+  },
+  "nebius": {
+    "train": {
+      "provider": "nebius",
+      "model": "Qwen/Qwen3-30B-A3B-Instruct-2507",
+      "requested": 528,
+      "accepted": 528,
+      "rejected": 0,
+      "errors": 0,
+      "prompt_tokens": 81653,
+      "completion_tokens": 16979
+    },
+    "dev": {
+      "provider": "nebius",
+      "model": "Qwen/Qwen3-30B-A3B-Instruct-2507",
+      "requested": 78,
+      "accepted": 78,
+      "rejected": 0,
+      "errors": 0,
+      "prompt_tokens": 12051,
+      "completion_tokens": 2267
+    },
+    "test": {
+      "provider": "nebius",
+      "model": "Qwen/Qwen3-30B-A3B-Instruct-2507",
+      "requested": 96,
+      "accepted": 96,
+      "rejected": 0,
+      "errors": 0,
+      "prompt_tokens": 15038,
+      "completion_tokens": 3185
+    }
+  },
+  "audit": {
+    "ok": true,
+    "counts": {
+      "train": 880,
+      "dev": 128,
+      "test": 160,
+      "fresh": 160
+    },
+    "checks": {
+      "exact_prompt_hash_overlaps": {
+        "dev_vs_fresh": 0,
+        "dev_vs_test": 0,
+        "dev_vs_train": 0,
+        "fresh_vs_test": 0,
+        "fresh_vs_train": 0,
+        "test_vs_train": 0
+      },
+      "domain_overlaps": {
+        "dev_vs_fresh": [],
+        "dev_vs_test": [],
+        "dev_vs_train": [],
+        "fresh_vs_test": [],
+        "fresh_vs_train": [],
+        "test_vs_train": []
+      },
+      "service_name_overlaps": {
+        "dev_vs_fresh": [],
+        "dev_vs_test": [],
+        "dev_vs_train": [],
+        "fresh_vs_test": [],
+        "fresh_vs_train": [],
+        "test_vs_train": []
+      },
+      "heldout_family_overlaps": {
+        "train_vs_test": [],
+        "train_vs_fresh": [],
+        "test_vs_fresh": []
+      },
+      "families_per_split": {
+        "train": [
+          "CACHE_STAMPEDE",
+          "ESCALATE_CODE_REGRESSION",
+          "ESCALATE_QUEUE_CEILING",
+          "ESCALATE_TIMEOUT_CEILING",
+          "POOL_CONN_COUPLED",
+          "POOL_EXHAUSTION",
+          "QUEUE_BACKPRESSURE",
+          "RETRY_STORM",
+          "TIMEOUT_INVERSION",
+          "UPSTREAM_CONN_CAP",
+          "WORKER_OOM_CAP"
+        ],
+        "dev": [
+          "CACHE_STAMPEDE",
+          "CIRCUIT_BREAKER_HAIRTRIGGER",
+          "ESCALATE_CAPACITY_CEILING",
+          "ESCALATE_CODE_REGRESSION",
+          "POOL_EXHAUSTION",
+          "QUEUE_BACKPRESSURE",
+          "RETRY_STORM",
+          "TIMEOUT_INVERSION"
+        ],
+        "test": [
+          "CIRCUIT_BREAKER_HAIRTRIGGER",
+          "COMPOUND_CASCADE",
+          "ESCALATE_CAPACITY_CEILING",
+          "MEMORY_BATCH_OOM"
+        ],
+        "fresh": [
+          "CONCURRENCY_DEADLOCK_CAP",
+          "ESCALATE_EXTERNAL_OUTAGE",
+          "INBOUND_CONN_SATURATION",
+          "KEEPALIVE_THRASH"
+        ]
+      },
+      "max_5gram_jaccard_body": {
+        "train_vs_dev": 0.1917,
+        "train_vs_test": 0.143,
+        "train_vs_fresh": 0.095,
+        "test_vs_fresh": 0.0933
+      }
+    }
+  },
+  "sha256": {
+    "train_raw": "2b5769ed91a1aa3fe28c3245df410380735411d096cee761e9dda424b1f574cc",
+    "dev_eval": "d5f2a5fb639bcf3d5542205977d6c36dcff82a24fa1b9398e89ac8a4087717ed",
+    "test_eval": "b8787c248c6738f16ae776ea0fb187957ac8cb870f4f45234638b4c3999d8e03",
+    "fresh_eval": "72812df3a10226a155de4d4135bf6faa53e774ff1c0b2b5d9b4ac4153fbfed0f",
+    "sft_task_only": "c747e66bfa35636478e035821100d7f760634d904940dfe34db3c4f84149ea8c",
+    "sft_full": "f97d200027636d4e5c1cccee6e9f80498ed43a35609c7b662d6fc7c48ea5b22f"
+  }
+}

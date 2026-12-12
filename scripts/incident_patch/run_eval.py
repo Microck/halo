@@ -146,7 +146,7 @@ def _start_vllm(
     print(f"[vLLM] Launching: {' '.join(cmd)}", flush=True)
     logf = open(log_path, "w")
     proc = subprocess.Popen(cmd, stdout=logf, stderr=subprocess.STDOUT)
-    for _ in range(240):
+    for _ in range(360):
         if proc.poll() is not None:
             logf.flush()
             tail = Path(log_path).read_text()[-2500:]
