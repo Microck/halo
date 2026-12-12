@@ -1,0 +1,25 @@
+{
+  "train_rehearsal": {
+    "check": "run.command_cold_train_2step",
+    "staged_head": "db7f2cc838fd1d1b5cc6078ee302e3d004535769",
+    "hf_dataset_loaded": "Microck/speccode-rfc-dataset",
+    "saved_adapter_verified": true,
+    "elapsed_seconds": 141.17
+  },
+  "eval_rehearsal": {
+    "check": "finetune.eval_command_cold_repro",
+    "staged_head": "db7f2cc838fd1d1b5cc6078ee302e3d004535769",
+    "hf_dataset": "Microck/speccode-rfc-dataset@1ad96ac6bc4a53c1275438598e6005738b6bb8d7",
+    "elapsed_seconds": 623.82,
+    "test_base_strict_pct": 38.0,
+    "test_tuned_strict_pct": 78.0,
+    "paired_delta": {
+      "base_pct": 38.0,
+      "tuned_pct": 78.0,
+      "delta_pp": 40.0,
+      "ci95_low_pp": 29.33,
+      "ci95_high_pp": 50.0,
+      "n_items": 150
+    }
+  }
+}
