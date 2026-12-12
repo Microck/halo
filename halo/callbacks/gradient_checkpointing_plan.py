@@ -409,6 +409,15 @@ class AutoEPCheckpointingCallback(GradientCheckpointingPlanCallback):
         super().__init__(context, total_device_bytes=total_device_bytes, floor_index=0, reader=reader)
         self._max_length = max_length
 
+    def on_step_begin(self, args, state, control, model=None, **kwargs):
+        self._steps_begun += 1
+        if self.plan is None and self._steps_begun == MEASURE_STEP:
+            # Release any Step-1 one-time cached blocks (e.g., freed frozen BF16 expert weights after FP8 packing)
+            # before measuring reserved_peak so the allocator overhead ratio reflects true steady-state memory.
+            if torch.cuda.is_available():
+                torch.cuda.empty_cache()
+            self._probe = StepMemoryProbe(model, self.reader)
+
     def on_step_end(self, args, state, control, model=None, **kwargs):
         if self._probe is None:
             return
@@ -422,7 +431,10 @@ class AutoEPCheckpointingCallback(GradientCheckpointingPlanCallback):
             scale = self._max_length / observed_seq
             reading = replace(reading, layer_recompute_bytes=int(reading.layer_recompute_bytes * scale))
         world = step_memory_across_ranks(reading)
-        budget = plan_budget_bytes(world, self.total_device_bytes, self.context.ep_group_size)
+        # Keep ~17% physical headroom (~24 GiB on 141 GiB H200) for DeepEP routing skew and fragmentation,
+        # allowing 4k/8k LoRA workloads to relax checkpointing once duplicate frozen BF16 storage is released.
+        device_share = int(self.total_device_bytes * 0.83) - world.non_torch_bytes
+        budget = device_share * world.peak // max(world.reserved_peak, world.peak)
         every_n, predicted = resolve_policy(world, self.context.num_layers, budget, 0)
         self.plan = GradientCheckpointingPlan(every_n_layers=every_n, fingerprint=self.context.fingerprint)
         agree_plan(self.plan)

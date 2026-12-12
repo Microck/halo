@@ -23,7 +23,7 @@ _HOPPER_FROZEN_FP8_ENABLED = env_flag("HALO_HOPPER_FROZEN_FP8", True)
 _HOPPER_FP8_FAST_ACCUM = env_flag("HALO_HOPPER_FP8_FAST_ACCUM", False)
 
 # Below this total routed-token row count, PyTorch's BF16 small-tile grouped GEMM is faster than FP8 + quant.
-FROZEN_FP8_GROUPED_MM_MIN_ROWS = 6144
+FROZEN_FP8_GROUPED_MM_MIN_ROWS = 5632
 # Below this row or inner dimension, 2D BF16 cuBLAS beats FP8 + rowwise quant.
 FROZEN_FP8_LINEAR_MIN_ROWS = 1024
 FROZEN_FP8_LINEAR_MIN_K = 1024
@@ -87,7 +87,7 @@ def quant_rowwise_fp8(x: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
     return y, s
 
 
-def _quantize_expert_weight_pair(w_ekn: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
+def quantize_expert_weight_pair(w_ekn: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
     """Quantize a frozen 3D expert bank ``[E, K, N]`` into column-major FP8 forward and backward layouts.
 
     ``torch._scaled_grouped_mm`` requires ``mat2`` to be ``[E, K, N]`` with unit stride along ``K`` (column-major
@@ -109,12 +109,24 @@ def _quantize_expert_weight_pair(w_ekn: torch.Tensor) -> tuple[torch.Tensor, tor
     return w_fwd, s_fwd, w_bwd, s_bwd
 
 
+def dequantize_expert_weight_bf16(w_fwd: torch.Tensor, s_fwd: torch.Tensor) -> torch.Tensor:
+    """Reconstruct ``[E, K, N]`` BF16 expert weights from a quantized forward pair ``(w_fwd, s_fwd)``."""
+    with torch.no_grad():
+        return (w_fwd.transpose(1, 2).float() * s_fwd.unsqueeze(-1)).transpose(1, 2).to(torch.bfloat16).contiguous()
+
+
+def dequantize_linear_weight_bf16(w_fwd: torch.Tensor, s_fwd: torch.Tensor) -> torch.Tensor:
+    """Reconstruct ``[N, K]`` BF16 linear weights from a quantized forward pair ``(w_fwd, s_fwd)``."""
+    with torch.no_grad():
+        return (w_fwd.t().float() * s_fwd.t()).to(torch.bfloat16).contiguous()
+
+
 def _get_cached_expert_fp8(weight: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
     key = (weight.data_ptr(), weight._version)
     cached = getattr(weight, _EXPERT_CACHE_ATTR, None)
     if cached is not None and cached[0] == key[0] and cached[1] == key[1]:
         return cached[2]
-    packed = _quantize_expert_weight_pair(weight.detach())
+    packed = quantize_expert_weight_pair(weight.detach())
     setattr(weight, _EXPERT_CACHE_ATTR, (key[0], key[1], packed))
     return packed
 
@@ -214,13 +226,23 @@ class _FrozenFP8Linear(torch.autograd.Function):
         return dx.view(ctx.in_shape), None, None, None, None, None
 
 
+def frozen_fp8_grouped_mm_packed(
+    x: torch.Tensor,
+    packed: tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor],
+    offs: torch.Tensor,
+    *,
+    use_fast_accum: bool | None = None,
+) -> torch.Tensor:
+    """Compute ``grouped_mm(x, weight, offs)`` via Hopper FP8 using a pre-quantized ``(w_fwd, s_fwd, w_bwd, s_bwd)``."""
+    fast_acc = _HOPPER_FP8_FAST_ACCUM if use_fast_accum is None else use_fast_accum
+    return _FrozenFP8GroupedMM.apply(x, *packed, offs, fast_acc)
+
+
 def frozen_fp8_grouped_mm(
     x: torch.Tensor, weight: torch.Tensor, offs: torch.Tensor, *, use_fast_accum: bool | None = None
 ) -> torch.Tensor:
     """Compute ``grouped_mm(x, weight, offs)`` via Hopper FP8 using lazily cached quantized weights."""
-    w_fwd, s_fwd, w_bwd, s_bwd = _get_cached_expert_fp8(weight)
-    fast_acc = _HOPPER_FP8_FAST_ACCUM if use_fast_accum is None else use_fast_accum
-    return _FrozenFP8GroupedMM.apply(x, w_fwd, s_fwd, w_bwd, s_bwd, offs, fast_acc)
+    return frozen_fp8_grouped_mm_packed(x, _get_cached_expert_fp8(weight), offs, use_fast_accum=use_fast_accum)
 
 
 def frozen_fp8_linear_packed(
@@ -254,7 +276,12 @@ def warm_hopper_fp8_kernels(
     offs[-1] = rows
     for k_dim, n_dim in ((hidden, 2 * intermediate), (intermediate, hidden)):
         w_dummy = torch.zeros((num_experts, k_dim, n_dim), device=device, dtype=dtype)
-        w_fwd, s_fwd, w_bwd, s_bwd = _quantize_expert_weight_pair(w_dummy)
+        w_fwd, s_fwd, w_bwd, s_bwd = quantize_expert_weight_pair(w_dummy)
         x = torch.zeros((rows, k_dim), device=device, dtype=dtype, requires_grad=True)
         out = _FrozenFP8GroupedMM.apply(x, w_fwd, s_fwd, w_bwd, s_bwd, offs, _HOPPER_FP8_FAST_ACCUM)
         torch.autograd.grad(out.sum(), (x,))
+        # Also warm 2D _scaled_mm used by frozen shared experts.
+        lin_packed = quantize_linear_weight_pair(torch.zeros((n_dim, k_dim), device=device, dtype=dtype))
+        xl = torch.zeros((16, k_dim), device=device, dtype=dtype, requires_grad=True)
+        out_l = _FrozenFP8Linear.apply(xl, *lin_packed, _HOPPER_FP8_FAST_ACCUM)
+        torch.autograd.grad(out_l.sum(), (xl,))
