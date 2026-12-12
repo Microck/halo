@@ -248,12 +248,13 @@ def extract_normative_summary(markdown: str) -> dict[str, Any]:
 
 
 def main() -> None:
+    corpus_dir = Path(__file__).resolve().parent / "corpus"
     ap = argparse.ArgumentParser()
-    ap.add_argument("--env-file", default="/home/ubuntu/halo-competition/.env")
-    ap.add_argument("--raw-dir", default="/home/ubuntu/halo-scratch/sprint/ft-meta/firecrawl_raw")
+    ap.add_argument("--env-file", default=".env")
+    ap.add_argument("--raw-dir", default="data/firecrawl_raw")
     ap.add_argument(
         "--ledger-out",
-        default="/home/ubuntu/halo-worktrees/sprint-ft-meta/ft_meta/corpus/spec_sources.json",
+        default=str(corpus_dir / "spec_sources.json"),
     )
     args = ap.parse_args()
 

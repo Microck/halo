@@ -1,6 +1,6 @@
 """Baseten Model API client for difficulty calibration & contrastive hard-negative synthesis.
 
-Reads `BASETEN_API_KEY` from environment or `/home/ubuntu/halo-competition/.env` (never prints keys).
+Reads `BASETEN_API_KEY` from environment or `--env-file` (default `.env`, never prints keys).
 Logs every request ID, model ID, token usage, latency, and exact deterministic verifier outcome.
 """
 
@@ -131,7 +131,7 @@ def main() -> None:
     ap.add_argument("--max-tokens", type=int, default=1536)
     ap.add_argument("--temperature", type=float, default=0.0)
     ap.add_argument("--workers", type=int, default=6)
-    ap.add_argument("--env-file", default="/home/ubuntu/halo-competition/.env")
+    ap.add_argument("--env-file", default=".env")
     args = ap.parse_args()
 
     api_key = load_env_key(args.env_file, "BASETEN_API_KEY")

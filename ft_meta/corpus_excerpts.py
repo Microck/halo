@@ -83,9 +83,17 @@ def clean_markdown_excerpt(md: str, target_chars: int = 10000) -> list[dict[str,
 
 
 def main() -> None:
-    raw_dir = Path("/home/ubuntu/halo-scratch/sprint/ft-meta/firecrawl_raw")
-    ledger_path = Path("/home/ubuntu/halo-worktrees/sprint-ft-meta/ft_meta/corpus/spec_sources.json")
-    out_path = Path("/home/ubuntu/halo-worktrees/sprint-ft-meta/ft_meta/corpus/spec_excerpts.json")
+    import argparse
+
+    corpus_dir = Path(__file__).resolve().parent / "corpus"
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--raw-dir", default="data/firecrawl_raw")
+    ap.add_argument("--ledger-path", default=str(corpus_dir / "spec_sources.json"))
+    ap.add_argument("--out-path", default=str(corpus_dir / "spec_excerpts.json"))
+    args = ap.parse_args()
+    raw_dir = Path(args.raw_dir)
+    ledger_path = Path(args.ledger_path)
+    out_path = Path(args.out_path)
 
     ledger = json.loads(ledger_path.read_text(encoding="utf-8"))
     excerpts: dict[str, Any] = {}

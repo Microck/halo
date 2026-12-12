@@ -117,7 +117,7 @@ def main() -> None:
     ap.add_argument("--models", default="deepseek-ai/DeepSeek-V4.1-Flash,openai/gpt-oss-120b")
     ap.add_argument("--workers", type=int, default=12)
     ap.add_argument("--seed", type=int, default=20261212)
-    ap.add_argument("--env-file", default="/home/ubuntu/halo-competition/.env")
+    ap.add_argument("--env-file", default=".env")
     args = ap.parse_args()
 
     data_dir = Path(args.data_dir)
