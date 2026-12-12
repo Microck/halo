@@ -13,7 +13,7 @@ Both pairs ran in one Modal H100 container. Each pair measured the previous rele
 
 ## What changed
 
-The table build, the merges reader and the Parquet page decoder below are common code with the team's Mistral Small 4 release (`7fa5bb18`). Apart from `tekken.py` and part of `tekken-native.c`, which hold each release's encoding schedule, the two branches carry the same native sources, written once and measured on each row separately. The releases differ in how they schedule encoding: this one encodes fixed blocks on one OpenMP team, and the Mistral release cuts the column into chunks of shrinking size for Python worker threads.
+The table build, the merges reader and the Parquet page decoder below are common code with the team's Mistral Small 4 tokenization release. Apart from `tekken.py` and part of `tekken-native.c`, which hold each release's encoding schedule, the two branches carry the same native sources, written once and measured on each row separately. The releases differ in how they schedule encoding: this one encodes fixed blocks on one OpenMP team, and the Mistral release cuts the column into chunks of shrinking size for Python worker threads.
 
 The merge table is built by spelling. ByteLevel spellings are unique and join without a separator, so each merge resolves to its two parent symbols and its result in symbol space while the encoder builds its byte tables, and every match compares the whole string. The merges array of tokenizer.json, about two thirds of it indentation, is parsed in slices on up to min(3, map workers, CPUs) threads: each slice starts at a guessed pair boundary, skips whitespace and copies string bytes 16 at a time with SSE2 compares, and the split is kept only when every slice ends exactly where the next begins. Any other outcome reads the array on one thread, so the accepted input does not change.
 
@@ -56,7 +56,7 @@ Sources: [branch](https://github.com/Microck/halo/tree/opt/nemotron-native-token
 
 ## Builds on
 
-The Tekken encoder, its tables, the added-token handling and the Unicode class table come from the team's earlier Nemotron 3.5 releases at 4ed7ff842538599713780079ec6b2dce8e9f357e, 6de0bab8129dad2fa15a0428421d954001db2199 and f5e4d009f3fb67b30a67cd275983073178936c35. The 64-byte class-mask splitter, the batched vocabulary probes, the native Parquet page decoder and the shared table of BPE results follow the team's GPT-OSS encoder (release 9c551417), and the block scheduler, the Arrow batches over encoder regions and the paired Snappy decoder its commit 56e4c8f508b21b289bdf5886d8676675f1b702bb. The packed Arrow output and row filter come from the opt-mistral releases (59146346, d69113f1) and the team's shared tokenizer engine (private repository).
+The Tekken encoder, its tables, the added-token handling and the Unicode class table come from the team's earlier Nemotron 3.5 releases at 4ed7ff842538599713780079ec6b2dce8e9f357e, 6de0bab8129dad2fa15a0428421d954001db2199 and f5e4d009f3fb67b30a67cd275983073178936c35. The 64-byte class-mask splitter, the batched vocabulary probes, the native Parquet page decoder and the shared table of BPE results follow the team's GPT-OSS encoder (release 9c551417), and the block scheduler, the Arrow batches over encoder regions and the paired Snappy decoder its commit 56e4c8f508b21b289bdf5886d8676675f1b702bb. The packed Arrow output and row filter come from the team's Mistral Small 4 tokenization release and the team's shared tokenizer engine (private repository).
 
 ## Platforms used
 
