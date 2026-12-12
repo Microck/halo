@@ -132,7 +132,7 @@ The prebuilt library `halo/data/preprocessed/harmony-cpu-x86_64.so` (137,112 byt
 sh scripts/build-harmony-cpu.sh
 ```
 
-Sources: [branch](https://github.com/Microck/halo/tree/opt/gpt-oss-native-tokenization) · [submission.yaml](https://github.com/Microck/halo/blob/991001d2be7d7b99b9614851b3ca400abece13a8/competition/submission.yaml) · [build script](https://github.com/Microck/halo/blob/71859d9a6b393d7375b1fde4466900c7c7560cc6/scripts/build-harmony-cpu.sh)
+Sources: [branch](https://github.com/Microck/halo/tree/opt/gpt-oss-native-tokenization) · [submission.yaml](https://github.com/Microck/halo/blob/433b120d371f9bc4127caae364d9f496765c4bf6/competition/submission.yaml) · [build script](https://github.com/Microck/halo/blob/71859d9a6b393d7375b1fde4466900c7c7560cc6/scripts/build-harmony-cpu.sh)
 
 ## Platforms used
 
