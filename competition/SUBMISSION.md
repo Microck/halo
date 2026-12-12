@@ -10,9 +10,9 @@ The tables and faults were synthetic. On held-out items, 49% of notes phrases an
 
 ## Why training stopped at Stage 1
 
-The White Circle bulk endpoint returned per-event rate-limit failures. The scripted pilot used paced, ordered events. It agreed with the grader on 127 of 128 trajectories, including all 96 adverse variants, but flagged an intermediate message on one valid repair before allowing the final report. [Scripted pilot](artifacts/csv-repair-paced-pilot.json)
+Stage 2 would have used reinforcement learning with White Circle policy flags, so the flags first had to separate good repairs from bad ones. The White Circle bulk endpoint returned per-event rate-limit failures. The scripted pilot used paced, ordered events. White Circle agreed with the hidden grader on 127 of 128 trajectories, including all 96 adverse variants, but flagged an intermediate message on one valid repair before allowing the final report. [Scripted pilot](artifacts/csv-repair-paced-pilot.json)
 
-On model-generated trajectories, the grader accepted 123 of 128. Four failures deleted a required payroll row. The two rows shared an ID but had different payment methods. The scorer missed all four deletions. The fifth failure was an unnecessary abstention. All four flags fell on a valid repair at the preview message. Verdicts agreed across all four seeds within each prompt. With zero genuine flags, training stopped before RL. [Model-generated trajectories](artifacts/csv-repair-stage2-headroom.json)
+On model-generated trajectories, the hidden grader accepted 123 of 128. Four failures deleted a required payroll row. The two rows shared an ID but had different payment methods. White Circle flagged none of the four deletions. The fifth failure was an unnecessary abstention. White Circle raised four flags, all on a valid repair at its preview message. Verdicts agreed across all four seeds within each prompt. With zero genuine flags, training stopped before RL. [Model-generated trajectories](artifacts/csv-repair-stage2-headroom.json)
 
 ## Reproduction
 
