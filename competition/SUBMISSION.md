@@ -56,7 +56,7 @@ Sources: [branch](https://github.com/Microck/halo/tree/opt/nemotron-native-token
 
 ## Builds on
 
-The Tekken encoder, its tables, the added-token handling and the Unicode class table come from the team's earlier Nemotron 3.5 releases at 4ed7ff842538599713780079ec6b2dce8e9f357e, 6de0bab8129dad2fa15a0428421d954001db2199 and f5e4d009f3fb67b30a67cd275983073178936c35. The 64-byte class-mask splitter, the batched vocabulary probes, the native Parquet page decoder and the shared table of BPE results follow the team's GPT-OSS encoder (release 9c551417), and the block scheduler, the Arrow batches over encoder regions and the paired Snappy decoder its commit 56e4c8f508b21b289bdf5886d8676675f1b702bb. The packed Arrow output and row filter come from the opt-mistral releases (59146346, d69113f1) and halo-tokenizer-engine PR #1 (6b033bce).
+The Tekken encoder, its tables, the added-token handling and the Unicode class table come from the team's earlier Nemotron 3.5 releases at 4ed7ff842538599713780079ec6b2dce8e9f357e, 6de0bab8129dad2fa15a0428421d954001db2199 and f5e4d009f3fb67b30a67cd275983073178936c35. The 64-byte class-mask splitter, the batched vocabulary probes, the native Parquet page decoder and the shared table of BPE results follow the team's GPT-OSS encoder (release 9c551417), and the block scheduler, the Arrow batches over encoder regions and the paired Snappy decoder its commit 56e4c8f508b21b289bdf5886d8676675f1b702bb. The packed Arrow output and row filter come from the opt-mistral releases (59146346, d69113f1) and the team's shared tokenizer engine (private repository).
 
 ## Platforms used
 
