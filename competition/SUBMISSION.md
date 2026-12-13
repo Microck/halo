@@ -1,6 +1,6 @@
 # Hopper Qwen3.5 fast path, fused GDN/attention kernels, and CUDA Graphs
 
-Track `opt-hf`, SFT step time. Private sprint branch `opt/hf-qwen35-08b-v2` (fast-forwarding [`opt/hf-hopper-gdn-bwd`](https://github.com/Microck/halo/tree/opt/hf-hopper-gdn-bwd)). Team lead: @Microck.
+Track `opt-hf`, SFT step time. Public branch [`opt/hf-hopper-gdn-bwd`](https://github.com/Microck/halo/tree/opt/hf-hopper-gdn-bwd). Team lead: @Microck.
 
 The custom `Qwen/Qwen3.5-0.8B` workload reached **4.68x baseline throughput** on one H200, the geometric mean across all 12 SFT points (18,048.7 to 84,465.8 tokens/s/GPU, exact BF16). Both checkouts trained rank-16 attention and GDN LoRA on identical masked UltraChat rows. Each point ran three interleaved launches per side, scoring each launch by the median time of updates 3 through 8 (including gradient clipping and fused AdamW) and each point by the median of its three launches. Every point cleared its timing-noise margin and passed all data, parameter-count, step-one loss, per-step loss-band, and mean-loss checks. At every sequence length the next batch above the reported maximum exhausted base memory. [Per-point results](artifacts/dense-sft/result.json)
 
