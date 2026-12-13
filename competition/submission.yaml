@@ -119,7 +119,7 @@ partner:
 # ------------------------------------------------------------------------------------------------------------
 # 7. Which submission is judged, and the rest                                                   (every track)
 # ------------------------------------------------------------------------------------------------------------
-final_review: false
+final_review: true
 trajectories: []
 builds_on:
   - "https://huggingface.co/nvidia/NVIDIA-Nemotron-3-Nano-4B-BF16"
