@@ -104,7 +104,7 @@ partner:
 final_review: true
 trajectories: ["competition/trajectories.tar.gz"]
 builds_on: []
-writeup: ""
+writeup: "https://huggingface.co/spaces/Microck/mistral-small4-ep8-sft"
 artifacts:
   - "competition/artifacts/sweep_report.json"
   - "competition/artifacts/cold_rehearsal.json"
