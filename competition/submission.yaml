@@ -295,7 +295,7 @@ final_review: true
 #   3. Upload the archive to a Hugging Face repository, public by your final submission, and list its
 #      https://huggingface.co/ address here. An archive under 10 MB can be committed instead: list its path,
 #      for example trajectories.tar.gz.
-trajectories: ["competition/trajectories.tar.gz"]
+trajectories: ["competition/trajectories.tar.gz", "competition/trajectories-sprint.tar.gz"]
 builds_on: ["https://github.com/whitecircle/halo/blob/db5cca3f2f529557a50dc9c76d116469dfbbdb32/halo/kernels/gated_delta_backward.py", "https://github.com/fla-org/flash-linear-attention", "https://github.com/Dao-AILab/flash-attention"]
 writeup: "https://huggingface.co/spaces/Microck/qwen35-hopper-gated-delta-backward"
 artifacts: ["competition/artifacts/dense-sft/cold-median-logs.tar.gz", "competition/artifacts/dense-sft/cold-median.json", "competition/artifacts/dense-sft/launch-logs.tar.gz", "competition/artifacts/dense-sft/result.json", "competition/artifacts/dense-sft/selection.json", "competition/artifacts/dense-sft/trainer-check-logs.tar.gz", "competition/artifacts/dense-sft/trainer-check.json", "competition/artifacts/dense-sft/transfer-35b.json", "competition/artifacts/gdn-layer-profile.json"]
