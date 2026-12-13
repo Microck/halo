@@ -101,7 +101,7 @@ finetune:
   eval_command: >-
     bash -lc 'python3 -c "from huggingface_hub import snapshot_download; snapshot_download(\"Microck/halo-incident-patch-nemotron\", repo_type=\"dataset\", revision=\"c6634ece11a07e38f0013c65370d1231e7847d67\", local_dir=\"/tmp/incident-patch-data\")" && A=$(python3 -c "from huggingface_hub import snapshot_download; print(snapshot_download(\"Microck/nemotron-3-nano-4b-incident-patch-lora\"))") && PYTHONPATH="$PWD" python3 -m scripts.incident_patch.run_eval --base-model nvidia/NVIDIA-Nemotron-3-Nano-4B-BF16 --adapter "$A" --items /tmp/incident-patch-data/eval/test_items.jsonl /tmp/incident-patch-data/eval/fresh_items.jsonl --seeds 1 2 3 --temperature 0.6 --top-p 0.95 --max-tokens 3072 --concurrency 96 --controls --gsm8k-n 200 --ifeval-n 120 --out /tmp/incident-patch-eval'
   eval_data: "https://huggingface.co/datasets/Microck/halo-incident-patch-nemotron"
-  post: ""
+  post: "https://x.com/JustMicrock/status/2132214981869605114"
 
 # ------------------------------------------------------------------------------------------------------------
 # 6. Best-use tracks                                                               (anything in partner_tracks)
