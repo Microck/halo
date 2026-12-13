@@ -88,7 +88,7 @@ finetune:
     - "baseten: meta-models/muse-spark-open (train-pool difficulty screening and failure taxonomy)"
   eval_command: "python -m ft_meta.speccode_eval --hf-dataset Microck/speccode-rfc-dataset --splits test,fresh,swap,control_gsm8k,control_mmlu --out-dir outputs/speccode_eval --adapter tuned=Microck/muse-glimmer-30b-speccode-rfc-lora --arms base,tuned --seeds 42,101,2026 --reasoning-effort low --temperature 0.15 --max-tokens 5120"
   eval_data: "https://huggingface.co/datasets/Microck/speccode-rfc-dataset"
-  post: ""
+  post: "https://x.com/JustMicrock/status/2132214951154483262"
 
 # ------------------------------------------------------------------------------------------------------------
 # 6. Best-use tracks                                                               (anything in partner_tracks)
