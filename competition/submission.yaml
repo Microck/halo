@@ -101,7 +101,7 @@ partner:
   video: ""
 
 # 7. Which submission is judged, and the rest
-final_review: false
+final_review: true
 trajectories: []
 builds_on: []
 writeup: ""
