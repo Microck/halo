@@ -120,7 +120,7 @@ partner:
 # 7. Which submission is judged, and the rest                                                   (every track)
 # ------------------------------------------------------------------------------------------------------------
 final_review: true
-trajectories: []
+trajectories: ["competition/trajectories.tar.gz"]
 builds_on:
   - "https://huggingface.co/nvidia/NVIDIA-Nemotron-3-Nano-4B-BF16"
   - "https://huggingface.co/datasets/openai/gsm8k"
