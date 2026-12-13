@@ -109,7 +109,7 @@ builds_on:
   - "https://huggingface.co/datasets/cais/mmlu"
   - "https://www.rfc-editor.org/"
   - "https://www.w3.org/TR/"
-writeup: ""
+writeup: "https://huggingface.co/spaces/Microck/muse-glimmer-speccode-rfc"
 artifacts:
   - "competition/artifacts/final_eval_summary.json"
   - "competition/artifacts/audit_100.json"
