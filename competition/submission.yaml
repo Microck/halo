@@ -124,7 +124,7 @@ trajectories: ["competition/trajectories.tar.gz"]
 builds_on:
   - "https://huggingface.co/nvidia/NVIDIA-Nemotron-3-Nano-4B-BF16"
   - "https://huggingface.co/datasets/openai/gsm8k"
-writeup: ""
+writeup: "https://huggingface.co/spaces/Microck/nemotron-nano-incident-patch"
 artifacts:
   - "competition/artifacts/eval_summary.json"
   - "competition/artifacts/ablation_summary.json"
