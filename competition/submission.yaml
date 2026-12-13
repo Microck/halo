@@ -102,7 +102,7 @@ partner:
 
 # 7. Which submission is judged, and the rest
 final_review: true
-trajectories: []
+trajectories: ["competition/trajectories.tar.gz"]
 builds_on: []
 writeup: ""
 artifacts:
