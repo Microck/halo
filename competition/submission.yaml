@@ -76,10 +76,10 @@ optimization:
 # 5. Post-training tracks                                                                         (ft-* only)
 # ------------------------------------------------------------------------------------------------------------
 finetune:
-  checkpoint: "Microck/muse-glimmer-30b-speccode-rfc-lora"
+  checkpoint: "https://huggingface.co/Microck/muse-glimmer-30b-speccode-rfc-lora"
   recipe: "ft_meta/configs/muse-glimmer-30b-speccode-lora.yaml"
   command: "PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True python scripts/training/sft.py ft_meta/configs/muse-glimmer-30b-speccode-lora.yaml"
-  dataset: "Microck/speccode-rfc-dataset"
+  dataset: "https://huggingface.co/datasets/Microck/speccode-rfc-dataset"
   dataset_code: "ft_meta/build_speccode_datasets.py"
   generated_with:
     - "local: meta-models/Muse-Glimmer-30B (on-policy GSM8K-train and MMLU-auxiliary_train replay)"
@@ -87,7 +87,7 @@ finetune:
     - "baseten: openai/gpt-oss-120b (train-pool difficulty screening and failure taxonomy)"
     - "baseten: meta-models/muse-spark-open (train-pool difficulty screening and failure taxonomy)"
   eval_command: "python -m ft_meta.speccode_eval --hf-dataset Microck/speccode-rfc-dataset --splits test,fresh,swap,control_gsm8k,control_mmlu --out-dir outputs/speccode_eval --adapter tuned=Microck/muse-glimmer-30b-speccode-rfc-lora --arms base,tuned --seeds 42,101,2026 --reasoning-effort low --temperature 0.15 --max-tokens 5120"
-  eval_data: "Microck/speccode-rfc-dataset"
+  eval_data: "https://huggingface.co/datasets/Microck/speccode-rfc-dataset"
   post: ""
 
 # ------------------------------------------------------------------------------------------------------------
@@ -102,7 +102,7 @@ partner:
 # 7. Which submission is judged, and the rest                                                   (every track)
 # ------------------------------------------------------------------------------------------------------------
 final_review: true
-trajectories: []
+trajectories: ["competition/trajectories.tar.gz"]
 builds_on:
   - "https://huggingface.co/meta-models/Muse-Glimmer-30B"
   - "https://huggingface.co/datasets/openai/gsm8k"
